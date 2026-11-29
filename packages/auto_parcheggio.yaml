@@ -365,7 +365,7 @@ script:
                 nome: "{{ 'Casa' if rif == 'zone.home' else state_attr(rif, 'friendly_name') | default('Casa', true) }}"
                 lat: "{{ state_attr(rif, 'latitude') | float(0) }}"
                 lon: "{{ state_attr(rif, 'longitude') | float(0) }}"
-                acc: 0
+                acc: "{{ state_attr(rif, 'radius') | float(0) | round(0) }}"  # precisione = raggio della zona
           - stop: A casa
             response_variable: out
       - repeat:

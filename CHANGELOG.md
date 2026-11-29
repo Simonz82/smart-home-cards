@@ -2,7 +2,7 @@
 
 ## 2026-11-29 - 1.36.1: parking card accuracy row
 
-- **Parking card**: when the stop was saved at the centre of a zone (home or the usual parking zone, accuracy 0) the Accuracy row said "At home" even if the car was in another zone. It now says "Zone centre"; the zone name is already in the Address row.
+- **Parking card**: when the stop was saved at the centre of a zone (home or the usual parking zone, accuracy 0) the Accuracy row said "At home" even if the car was in another zone. The package now saves the zone radius as accuracy for zone-based stops, so the row shows e.g. "± 16 m"; older stops saved with 0 show "Zone centre". The zone name is already in the Address row.
 
 ## 2026-11-29 - 1.36.0: parking card - parking history pop-up, usual zone, Bluetooth priority
 
