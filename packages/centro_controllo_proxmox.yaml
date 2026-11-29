@@ -52,6 +52,7 @@ automation:
             state: "on"
         then:
           - action: telegram_bot.send_message
+            continue_on_error: true
             data:
               chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
               parse_mode: html

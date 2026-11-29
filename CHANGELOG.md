@@ -11,6 +11,7 @@ Requests from discussions #32 (water card) and #34 (appliance images, Proxmox VE
 - **`shc-proxmox-card` - Proxmox VE integration of the core**: the card now finds its entities by itself (entity registry: integration and translation key, not the entity names), for the core integration added from the UI and for `proxmoxve_custom`; anything written in `sensors` still wins. With the core integration, which no longer has the number of running VMs and containers, the card **counts the guests** whose *Status* is `running` (same node); the disk percentage is calculated from *Disk usage* / *Max disk usage*. New `node` option for several nodes.
 - **`shc-proxmox-card` - GPU and CPU temperature bars**: they are hidden when the entity does not exist and with `show_gpu: false` / `show_cpu_temp: false` (editor checkboxes). **Meters without a sensor are now hidden; before they showed 0 %** (the GPU bar always did). The status badge shows "—" when there is no status entity or it is unavailable (it used to say ONLINE); the core `node_status` sensor (`online`) is also understood.
 - `docs/proxmox.md`: table of the entities used by the two integrations; `packages/proxmox_ve.yaml` notes that YAML setup is no longer possible with the recent core integration.
+- Packages: every `telegram_bot.send_message` action now has `continue_on_error: true`, so an empty or wrong Telegram chat ID no longer stops the push notification of the same run.
 
 ## 2026-11-29 - 1.36.1: parking card accuracy row
 
