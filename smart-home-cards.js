@@ -20900,6 +20900,13 @@ Object.assign(SHC_I18N.it, {
   "pk.m_attivita": "In auto",
   "pk.m_manuale": "Pulsante",
   "pk.at_home": "A casa",
+  "pk.history": "Storico soste",
+  "pk.h_loading": "Caricamento…",
+  "pk.h_none": "Nessuna sosta registrata",
+  "pk.h_zone": "zona",
+  "pk.h_error": "Storico non disponibile",
+  "pk.ed_history_days": "Giorni di storico (default 10)",
+  "pk.h_range": "Ultimi {n} giorni",
   "pk.no_pos_hint": "Appena scolleghi il Bluetooth dell'auto, o premi il pulsante, la posizione viene salvata.",
   "pk.ed_entity": "Sensore posizione auto",
   "pk.ed_person": "Persona (distanza e pulsante)",
@@ -20965,6 +20972,13 @@ Object.assign(SHC_I18N.en, {
   "pk.m_attivita": "In vehicle",
   "pk.m_manuale": "Button",
   "pk.at_home": "At home",
+  "pk.history": "Parking history",
+  "pk.h_loading": "Loading…",
+  "pk.h_none": "No parking recorded",
+  "pk.h_zone": "zone",
+  "pk.h_error": "History not available",
+  "pk.ed_history_days": "History days (default 10)",
+  "pk.h_range": "Last {n} days",
   "pk.no_pos_hint": "As soon as you disconnect from the car Bluetooth, or press the button, the position is saved.",
   "pk.ed_entity": "Car position sensor",
   "pk.ed_person": "Person (distance and button)",
@@ -21030,6 +21044,13 @@ Object.assign(SHC_I18N.nl, {
   "pk.m_attivita": "In voertuig",
   "pk.m_manuale": "Knop",
   "pk.at_home": "Thuis",
+  "pk.history": "Parkeergeschiedenis",
+  "pk.h_loading": "Laden…",
+  "pk.h_none": "Geen parkeerplek geregistreerd",
+  "pk.h_zone": "zone",
+  "pk.h_error": "Geschiedenis niet beschikbaar",
+  "pk.ed_history_days": "Dagen geschiedenis (standaard 10)",
+  "pk.h_range": "Laatste {n} dagen",
   "pk.no_pos_hint": "Zodra je de auto-Bluetooth loskoppelt, of op de knop drukt, wordt de positie opgeslagen.",
   "pk.ed_entity": "Positiesensor auto",
   "pk.ed_person": "Persoon (afstand en knop)",
@@ -21068,6 +21089,15 @@ Object.assign(SHC_I18N.nl, {
 });
 
 const PK_STYLE = `
+.shc-ap-dialog .pk-h-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.shc-ap-dialog .pk-h-row{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;border:1px solid rgba(100,116,139,.25);color:inherit;text-decoration:none}
+.shc-ap-dialog .pk-h-row:hover{background:rgba(100,116,139,.12)}
+.shc-ap-dialog .pk-h-row ha-icon{flex:none;margin-top:1px;color:var(--shc-blue,#3b82f6)}
+.shc-ap-dialog .pk-h-main{display:flex;flex-direction:column;min-width:0;gap:1px}
+.shc-ap-dialog .pk-h-when{font-size:.82em;opacity:.75}
+.shc-ap-dialog .pk-h-street{font-weight:600;overflow-wrap:anywhere}
+.shc-ap-dialog .pk-h-city{font-size:.9em;opacity:.85}
+.shc-ap-dialog .pk-h-meta{font-size:.74em;opacity:.65}
 .shc-ap-dialog .pk-set-input{flex:1 1 150px;min-width:0;max-width:60%;padding:7px 10px;border-radius:10px;border:1px solid rgba(100,116,139,.35);background:transparent;color:inherit;font:inherit;font-size:13px}
 .shc-pk-card .pk-hero{position:relative;height:190px;border-radius:18px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 8%,rgba(224,242,254,.65),rgba(241,245,249,.35) 60%,transparent)}
 .shc-pk-card .pk-hero img.pk-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -21138,6 +21168,7 @@ class ShcParkingCard extends ShcDeviceCardBase {
           <span class="shc-ap-headings"><span class="shc-ap-name"></span></span>
           <span class="shc-ap-badge"><i class="shc-ap-dot"></i><span class="shc-ap-badge-label"></span></span>
           <span class="shc-ap-tools">
+            <button type="button" class="shc-ap-tool pk-hist-tool" title="${esc(T("pk.history"))}" data-i18n-title="pk.history"><ha-icon icon="mdi:history" style="--mdc-icon-size:19px"></ha-icon></button>
             <button type="button" class="shc-ap-tool pk-photo-tool" title="${esc(T("pk.photo"))}" data-i18n-title="pk.photo"><ha-icon icon="mdi:camera" style="--mdc-icon-size:19px"></ha-icon></button>
             <button type="button" class="shc-ap-tool shc-ap-settings" title="${esc(T("fritz.settings"))}" data-i18n-title="fritz.settings">${ICON_GEAR}</button>
           </span>
@@ -21166,6 +21197,10 @@ class ShcParkingCard extends ShcDeviceCardBase {
     this._q(".pk-photo-tool").addEventListener("click", (e) => {
       e.stopPropagation();
       this._openPhoto();
+    });
+    this._q(".pk-hist-tool").addEventListener("click", (e) => {
+      e.stopPropagation();
+      this._openHistory();
     });
     this._q(".shc-ap-settings").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -21451,6 +21486,81 @@ class ShcParkingCard extends ShcDeviceCardBase {
     );
   }
 
+  // storico delle soste: letto dal recorder solo all'apertura del pop-up (una riga per ogni valore distinto dello stato)
+  async _openHistory() {
+    const T = (k, v) => shcT(this._hass, k, v);
+    const dn = Math.round(Number(this._config.history_days));
+    const days = this._config.history_days != null && this._config.history_days !== "" && Number.isFinite(dn) ? Math.min(365, Math.max(1, dn)) : 10;
+    const req = (this._histReq = {});
+    const o = this._openDialog(T("pk.history"), `<p class="shc-cl-note">${esc(T("pk.h_loading"))}</p>`);
+    const body = o.querySelector(".shc-ap-dialog-body");
+    let res;
+    try {
+      res = await this._hass.callWS({
+        type: "history/history_during_period",
+        entity_ids: [this._config.entity],
+        start_time: new Date(Date.now() - days * 86400000).toISOString(),
+        end_time: new Date().toISOString(),
+        minimal_response: false,
+        no_attributes: false,
+        significant_changes_only: false,
+      });
+    } catch (e) {
+      console.warn("shc-parking-card: history", e);
+      if (this._histReq === req && body.isConnected) body.innerHTML = `<p class="shc-cl-note">${esc(T("pk.h_error"))}</p>`;
+      return;
+    }
+    if (this._histReq !== req || !body.isConnected) return;
+    const rows = this._histRows(res?.[this._config.entity] || [], Date.now() - days * 86400000);
+    const loc = shcLoc(this._hass);
+    const item = (r) => {
+      const when = r.t.toLocaleString(loc, { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      const place = r.street || r.city ? `<span class="pk-h-street">${esc(r.street || r.city)}</span>${r.street && r.city ? `<span class="pk-h-city">${esc(r.city)}</span>` : ""}` : `<span class="pk-h-street">${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}</span>`;
+      const acc = r.acc > 0 ? `± ${Math.round(r.acc)} m` : T("pk.h_zone");
+      const me = r.method ? T("pk.m_" + r.method) : "";
+      const meta = [acc, me !== "pk.m_" + r.method ? me : r.method].filter(Boolean).join(" · ");
+      return `<a class="pk-h-row" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lon}"><ha-icon icon="mdi:map-marker" style="--mdc-icon-size:18px"></ha-icon><span class="pk-h-main"><span class="pk-h-when">${esc(when)}</span>${place}<span class="pk-h-meta">${esc(meta)}</span></span></a>`;
+    };
+    body.innerHTML = rows.length
+      ? `<p class="shc-cl-note">${esc(T("pk.h_range", { n: days }))}</p><div class="pk-h-list">${rows.map(item).join("")}</div>`
+      : `<p class="shc-cl-note">${esc(T("pk.h_none"))}</p>`;
+  }
+
+  // dalla risposta del recorder: una sosta per ogni stato distinto (cambi dei soli attributi uniti, vale l'ultimo attributo valido), dal piu' recente
+  _histRows(list, since = 0) {
+    const by = new Map();
+    for (const e of list) {
+      const st = e.s ?? e.state;
+      if (!st || ["unknown", "unavailable"].includes(st)) continue;
+      const t = new Date(st);
+      if (Number.isNaN(t.getTime()) || t.getTime() < since) continue;
+      const a = e.a ?? e.attributes ?? {};
+      const lat = Number(a.latitude);
+      const lon = Number(a.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        if (!by.has(st)) by.set(st, null);
+        continue;
+      }
+      const n = { t, lat, lon, acc: Number(a.gps_accuracy) || 0, method: a.method || "", address: a.address || "", city: a.city || a["città"] || a.citta || "" };
+      const o = by.get(st);
+      if (o) for (const k of ["method", "address", "city"]) if (!n[k]) n[k] = o[k];
+      by.set(st, n);
+    }
+    const out = [];
+    for (const r of by.values()) {
+      if (!r) continue;
+      let street = String(r.address || "").trim();
+      let city = String(r.city || "").trim();
+      if (street && !city && street.includes(",")) {
+        const parts = street.split(",").map((x) => x.trim()).filter(Boolean);
+        street = parts.shift();
+        city = parts.join(", ");
+      }
+      out.push({ ...r, street, city });
+    }
+    return out.sort((x, y) => y.t - x.t);
+  }
+
   _openPhoto() {
     const T = (k) => shcT(this._hass, k);
     const o = this._openDialog(
@@ -21538,6 +21648,7 @@ class ShcParkingCardEditor extends ShcSimpleCardEditorBase {
         { key: "image", label: T("pk.ed_image"), kind: "text" },
         { key: "car_color", label: T("pk.ed_color"), kind: "text", placeholder: "#3b82f6" },
         { key: "hide_map", label: T("pk.ed_hide_map"), kind: "bool" },
+        { key: "history_days", label: T("pk.ed_history_days"), kind: "number", placeholder: "10" },
       ]},
     ];
   }

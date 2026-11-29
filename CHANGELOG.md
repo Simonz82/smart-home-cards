@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 - 1.36.0: parking card - parking history pop-up
+
+- **`shc-parking-card`**: new **history** button (`mdi:history`) in the top bar, next to the camera. It opens a pop-up with the parking history of the selected car, newest first: date and time, street and city (split from `address` when there is no separate city), GPS accuracy in metres (0 or missing = "zone"), method (Bluetooth / in vehicle / Android Auto / CarPlay / button). Tap a row to open the spot in Google Maps; without an address the coordinates are shown. "No parking recorded" when there is no data.
+- Data: recorder history of the position sensor (`history/history_during_period`), read only when the pop-up opens (no polling). One row per distinct state; attribute-only changes are merged, the last valid attributes are kept.
+- New option `history_days` (default 10, 1-365) and a field in the visual editor. Home Assistant's recorder keeps 10 days by default: raise `purge_keep_days` to see more. Italian / English / Dutch. Guide: `docs/auto-parcheggiata.md`.
+
 ## 2026-11-29 - 1.35.1: parking package saves the position away from home again
 
 - **`packages/auto_parcheggio.yaml`**: `script.auto_parcheggio_leggi` stored the start time as a string and compared it with the tracker's `last_updated` (a datetime), so the script failed with `TypeError: '>' not supported between instances of 'datetime.datetime' and 'str'` every time the car was parked away from home: no position was saved (Bluetooth, activity and Android Auto triggers alike). Now both sides are timestamps. The home branch was not affected. Update the package file and reload scripts.

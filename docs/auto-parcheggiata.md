@@ -182,6 +182,7 @@ person: person.anna               # per la distanza; se manca, la persona dell'u
 image: /local/auto.jpg            # foto fissa (ha la precedenza sulla foto caricata dalla card)
 car_color: "#3b82f6"              # colore del disegno
 hide_map: false
+history_days: 10                  # giorni di storico soste nel pop-up (default 10)
 ```
 
 ## Più auto (fino a 3)
@@ -205,6 +206,14 @@ Metodo ispirato al video https://www.youtube.com/watch?v=JF5k4Pg0IEY (sensore Bl
 L'ingranaggio in alto a destra della card apre le impostazioni dell'auto della card, come nelle altre card smart-home-cards: **nome dell'auto**, **persona associata**, **notifica a ogni parcheggio** (spento = la posizione si registra comunque, senza notifica), **nome Bluetooth dell'auto**, **anche quando scendo dall'auto** e **precisione GPS massima**. Sono gli helper `auto_parcheggio_auto<N>_*` del package; le righe compaiono solo se l'helper esiste. Entità personalizzabili con `entity`, `name_entity`, `phone_entity`, `notify_entity`, `activity_entity`, `threshold_entity`, `bt_entity`, `photo_entity`.
 
 **EN** — The gear icon opens the settings of the car of that card: car name, linked person, notify on every parking (off = position still saved, no notification), car Bluetooth name, also detect when leaving the car (activity) and maximum GPS accuracy. Rows only appear when the helper exists; every entity can be overridden in the card config.
+
+## Storico delle soste
+
+Il pulsante con l'icona **storico** (orologio con freccia), in alto nella card accanto alla fotocamera, apre un pop-up con tutte le volte che l'auto è stata lasciata, dalla più recente: **data e ora**, **via e città**, **precisione GPS** in metri (se è 0 o manca, la sosta è in una zona e compare "zona"), il **metodo** di rilevamento (Bluetooth, In auto, Android Auto, CarPlay, Pulsante). Toccando una riga si apre il punto su Google Maps. Se l'indirizzo non c'è, vedi le coordinate.
+
+I dati arrivano dallo storico di Home Assistant (recorder) del sensore posizione dell'auto e vengono letti solo quando apri il pop-up. Con `history_days` scegli quanti giorni mostrare (default **10**, da 1 a 365). Attenzione: il recorder di Home Assistant tiene **10 giorni** di storico in modo predefinito, quindi per vedere più giorni alza `purge_keep_days` nella sezione `recorder:` di `configuration.yaml` (e riavvia).
+
+**EN** — The **history** button (top of the card, next to the camera) opens a pop-up listing every time the car was left, newest first: date and time, street and city, GPS accuracy in metres (0 or missing = a zone, shown as "zone") and the detection method. Tap a row to open the spot in Google Maps; without an address you see the coordinates. Data comes from the recorder history of the car position sensor and is loaded only when the pop-up opens. `history_days` sets how many days to show (default **10**, 1-365). Home Assistant's recorder keeps **10 days** by default: raise `purge_keep_days` under `recorder:` to see more.
 
 ## Foto dell'auto
 
