@@ -12244,6 +12244,10 @@ function shcProxmoxAuto(hass, nodeHint) {
     if (x.dom === "binary_sensor" && x.tk === "status" && !out.sensors.status) out.sensors.status = x.id;
     if (x.dom === "sensor" && !x.tk && !out.sensors.last_boot && /_(uptime|last_boot)$/.test(x.id)) out.sensors.last_boot = x.id;
   }
+  if (!out.sensors.status) {
+    const ns = list.find((x) => x.dom === "sensor" && x.tk === "node_status");
+    if (ns) out.sensors.status = ns.id;
+  }
   const dUsed = list.find((x) => x.tk === "node_disk");
   const dMax = list.find((x) => x.tk === "node_max_disk");
   if (!out.sensors.disk_pct && dUsed && dMax) out.diskCalc = { used: dUsed.id, max: dMax.id };
@@ -12278,6 +12282,7 @@ class ShcProxmoxCard extends HTMLElement {
       ...config,
     };
     this._root = this._root || this.attachShadow({ mode: "open" });
+    this._auto = null;
     this._heroId = "px" + Math.random().toString(36).slice(2, 8);
     const hero = shcHeroImage((HERO_BUILDERS[this._config.artwork] || HERO_BUILDERS.proxmox)(this._heroId), this._config.image);
     const chip = CHIP_SVGS[this._config.artwork] || CHIP_SVGS.server;
@@ -12915,11 +12920,14 @@ class ShcProxmoxCard extends HTMLElement {
     const s = this._sens(hass);
     const dh = cfg.disk_health || {};
 
-    const online = s.status ? hass.states[s.status]?.state === "on" : true;
+    // stato: binary_sensor (on) o sensore "node_status" (online); senza entita' di stato o non disponibile mostra "—"
+    const stSt = s.status ? hass.states[s.status]?.state : undefined;
+    const statusKnown = stSt !== undefined && !["unavailable", "unknown"].includes(stSt);
+    const online = statusKnown ? stSt === "on" || stSt === "online" : true;
     const badge = this._root.querySelector(".shc-ap-badge");
     badge.classList.remove("run", "standby", "off", "unavailable");
-    badge.classList.add(online ? "run" : "off");
-    this._root.querySelector(".shc-ap-badge-label").textContent = online ? "ONLINE" : "OFFLINE";
+    badge.classList.add(!statusKnown ? "unavailable" : online ? "run" : "off");
+    this._root.querySelector(".shc-ap-badge-label").textContent = !statusKnown ? "\u2014" : online ? "ONLINE" : "OFFLINE";
     this._root.querySelector(".shc-px-ct").textContent = this._guestCount(hass, s, false);
     this._root.querySelector(".shc-px-vm").textContent = this._guestCount(hass, s, true);
     this._root.querySelector(".shc-px-boot").textContent = this._fmtDateTime(hass.states[s.last_boot]?.state, true);
@@ -23107,7 +23115,7 @@ class ShcWaterCard extends HTMLElement {
       leak_liters: Math.max(0, num(config.leak_liters, 0)),
       night_enabled: !(config.night_enabled === false || ["false", "off", "no", "0"].includes(String(config.night_enabled).toLowerCase())),
       night_from: Math.min(23.99, Math.max(0, shcWtMinutes(config.night_from) === null ? 1 : shcWtMinutes(config.night_from) / 60)),
-      night_to: Math.min(24, Math.max(0.01, shcWtMinutes(config.night_to) === null ? 5 : shcWtMinutes(config.night_to) / 60)),
+      night_to: shcWtMinutes(config.night_to) === null ? 5 : shcWtMinutes(config.night_to) === 0 ? 24 : Math.min(24, shcWtMinutes(config.night_to) / 60),
       night_limit: Math.max(0, num(config.night_limit, 0)),
       flow_minutes: Math.min(30, Math.max(1, num(config.flow_minutes, 2))),
       price_per_m3: Math.max(0, num(config.price_per_m3 ?? config.price, 0)),
@@ -23125,6 +23133,7 @@ class ShcWaterCard extends HTMLElement {
     this._resolved = null;
     this._nightKey = null;
     this._leakKey = null;
+    this._setOpen = false;
     this._per = null;
     this._chart = null;
     this._night = null;

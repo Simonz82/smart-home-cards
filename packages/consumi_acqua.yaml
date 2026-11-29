@@ -151,10 +151,12 @@ automation:
     triggers:
       - trigger: state
         entity_id: binary_sensor.acqua_in_uso
+        from: "off"
         to: "on"
         id: inizio
       - trigger: state
         entity_id: binary_sensor.acqua_in_uso
+        from: "off"
         to: "on"
         for:
           minutes: "{{ states('input_number.acqua_perdita_minuti') | int(0) }}"
@@ -187,17 +189,6 @@ automation:
                     ({{ ((states('sensor.acqua_totale_litri') | float(0) - states('input_number.acqua_flusso_inizio_litri') | float(0)) | round(0)) | int }} litri).
                     Controlla rubinetti, sciacquoni e tubi.
               - if:
-                  - condition: state
-                    entity_id: input_boolean.notifiche_telegram
-                    state: "on"
-                then:
-                  - action: telegram_bot.send_message
-                    data:
-                      parse_mode: html
-                      chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
-                      title: "<b>{{ msg_title }}</b>"
-                      message: "{{ msg_body }}"
-              - if:
                   - condition: not
                     conditions:
                       - condition: state
@@ -211,6 +202,18 @@ automation:
                       data:
                         color: "#ff0000"
                         priority: high
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_telegram
+                    state: "on"
+                then:
+                  - action: telegram_bot.send_message
+                    continue_on_error: true
+                    data:
+                      parse_mode: html
+                      chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+                      title: "<b>{{ msg_title }}</b>"
+                      message: "{{ msg_body }}"
 
   # Consumo di notte: se la sorveglianza e' accesa e l'acqua sale tra "dalle" e "alle", al massimo un avviso all'ora
   - id: acqua_consumo_notturno
@@ -238,17 +241,6 @@ automation:
           msg_title: "💧 Acqua - consumo di notte"
           msg_body: "Sta passando acqua di notte. Controlla rubinetti e sciacquoni."
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_telegram
-            state: "on"
-        then:
-          - action: telegram_bot.send_message
-            data:
-              parse_mode: html
-              chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
-              title: "<b>{{ msg_title }}</b>"
-              message: "{{ msg_body }}"
-      - if:
           - condition: not
             conditions:
               - condition: state
@@ -261,5 +253,17 @@ automation:
               message: "{{ msg_body }}"
               data:
                 color: "#ff8800"
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_telegram
+            state: "on"
+        then:
+          - action: telegram_bot.send_message
+            continue_on_error: true
+            data:
+              parse_mode: html
+              chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+              title: "<b>{{ msg_title }}</b>"
+              message: "{{ msg_body }}"
       - delay:
           hours: 1
