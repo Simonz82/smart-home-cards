@@ -1,0 +1,265 @@
+# ==============================================================================
+#  CONSUMI ACQUA - impostazioni e avvisi (perdita e consumo di notte)
+#  Autore: Simonz82  ·  https://github.com/Simonz82/smart-home-cards
+#  Guida: docs/acqua.md
+#
+#  Cosa fa
+#   - Crea gli helper che la card shc-water-card legge e scrive con l'ingranaggio:
+#       minuti di flusso continuo e litri per l'avviso perdita,
+#       interruttore e orari della sorveglianza notturna.
+#   - Manda gli avvisi (perdita e consumo di notte) con GLI STESSI valori della card.
+#   - Rispetta i canali di notifica: input_boolean.notifiche_push (spento = niente push)
+#     e input_boolean.notifiche_telegram (acceso = anche Telegram), vedi notifiche_canali.yaml.
+#
+#  Cosa serve
+#   - Un sensore del totale acqua IN LITRI: qui si chiama sensor.acqua_totale_litri
+#     (e' quello creato da examples/acqua_contatore_impulsi.yaml). Se il tuo ha un altro
+#     nome, cerca e sostituisci "sensor.acqua_totale_litri" in tutto il file; il sensore
+#     deve essere in litri (se e' in m3 crea prima un sensore template in litri).
+#   - Home Assistant 2024.10 o piu' recente (sintassi triggers: / actions:).
+#
+#  COSA DEVI ADATTARE
+#   1. sensor.acqua_totale_litri  -> il tuo sensore del totale in litri (se diverso, cerca e sostituisci)
+#   2. notify.mobile_app_il_tuo_telefono -> il tuo servizio notify (2 punti)
+#   3. Copia il file in /config/packages/ e riavvia Home Assistant (riavvio completo).
+#   4. Nella card non serve scrivere nulla: i nomi degli helper sono quelli predefiniti.
+#      Compare l'ingranaggio e da li' cambi tutto.
+#
+#  Valori iniziali (la prima volta, poi non li tocca piu'): perdita dopo 120 minuti,
+#  0 litri (conta solo la durata), sorveglianza notturna accesa dalle 01:00 alle 05:00.
+# ==============================================================================
+
+input_number:
+  acqua_perdita_minuti:
+    name: "Acqua: avviso perdita dopo (minuti di flusso continuo)"
+    min: 0
+    max: 720
+    step: 5
+    unit_of_measurement: min
+    mode: box
+    icon: mdi:water-alert
+  acqua_perdita_litri:
+    name: "Acqua: litri minimi per l'avviso perdita (0 = solo durata)"
+    min: 0
+    max: 5000
+    step: 10
+    unit_of_measurement: L
+    mode: box
+    icon: mdi:water-plus
+  # appoggio interno: totale acqua all'inizio del flusso (serve a contare i litri della perdita)
+  acqua_flusso_inizio_litri:
+    name: "Acqua: totale a inizio flusso (interno)"
+    min: 0
+    max: 1000000000
+    step: 1
+    mode: box
+    icon: mdi:flag-checkered
+
+input_boolean:
+  acqua_sorveglianza_notturna:
+    name: "Acqua: sorveglianza notturna"
+    icon: mdi:weather-night
+
+input_datetime:
+  acqua_notte_dalle:
+    name: "Acqua: notte dalle"
+    has_date: false
+    has_time: true
+    icon: mdi:weather-sunset-down
+  acqua_notte_alle:
+    name: "Acqua: notte fino alle"
+    has_date: false
+    has_time: true
+    icon: mdi:weather-sunset-up
+
+input_text:
+  # appoggio interno: serve solo a scrivere i valori iniziali UNA volta
+  acqua_impostazioni_inizializzato:
+    name: "Acqua: impostazioni gia' inizializzate"
+    max: 5
+    icon: mdi:check
+
+sensor:
+  # litri contati negli ultimi 5 minuti: l'acqua e' "in uso" se e' maggiore di 0
+  - platform: statistics
+    name: Acqua litri ultimi 5 minuti
+    unique_id: acqua_litri_ultimi_5_minuti
+    entity_id: sensor.acqua_totale_litri
+    state_characteristic: change
+    max_age:
+      minutes: 5
+    sampling_size: 500
+    keep_last_sample: true
+
+template:
+  - binary_sensor:
+      - name: Acqua in uso
+        unique_id: acqua_in_uso
+        icon: mdi:water-pump
+        state: "{{ states('sensor.acqua_litri_ultimi_5_minuti') | float(0) > 0 }}"
+
+automation:
+  # Valori iniziali, una volta sola
+  - id: acqua_impostazioni_iniziali
+    alias: "Acqua: impostazioni iniziali"
+    description: "Alla prima installazione scrive 120 minuti, 0 litri, notte 01:00-05:00 accesa. Poi non tocca piu' le tue scelte."
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: automation_reloaded
+    conditions:
+      - condition: template
+        value_template: "{{ states('input_text.acqua_impostazioni_inizializzato') in ['', 'unknown'] }}"
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.acqua_perdita_minuti
+        data:
+          value: 120
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.acqua_perdita_litri
+        data:
+          value: 0
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.acqua_notte_dalle
+        data:
+          time: "01:00:00"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.acqua_notte_alle
+        data:
+          time: "05:00:00"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.acqua_sorveglianza_notturna
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.acqua_impostazioni_inizializzato
+        data:
+          value: "ok"
+
+  # Avviso perdita: l'acqua scorre senza fermarsi per N minuti (e almeno X litri, se X > 0)
+  - id: acqua_perdita_avviso
+    alias: "Acqua: avviso perdita"
+    description: "Scatta una volta per ogni flusso continuo piu' lungo dei minuti scelti nella card (0 minuti = spento), con i litri minimi scelti (0 = conta solo la durata)."
+    mode: parallel
+    max: 5
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.acqua_in_uso
+        to: "on"
+        id: inizio
+      - trigger: state
+        entity_id: binary_sensor.acqua_in_uso
+        to: "on"
+        for:
+          minutes: "{{ states('input_number.acqua_perdita_minuti') | int(0) }}"
+        id: perdita
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: inizio
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.acqua_flusso_inizio_litri
+                data:
+                  value: "{{ states('sensor.acqua_totale_litri') | float(0) | round(0) }}"
+          - conditions:
+              - condition: trigger
+                id: perdita
+              - condition: template
+                value_template: "{{ states('input_number.acqua_perdita_minuti') | int(0) > 0 }}"
+              - condition: template
+                value_template: >-
+                  {% set usati = states('sensor.acqua_totale_litri') | float(0) - states('input_number.acqua_flusso_inizio_litri') | float(0) %}
+                  {{ states('input_number.acqua_perdita_litri') | float(0) <= 0 or usati >= states('input_number.acqua_perdita_litri') | float(0) }}
+            sequence:
+              - variables:
+                  msg_title: "💧 Acqua - possibile perdita"
+                  msg_body: >-
+                    L'acqua scorre da almeno {{ states('input_number.acqua_perdita_minuti') | int(0) }} minuti senza fermarsi
+                    ({{ ((states('sensor.acqua_totale_litri') | float(0) - states('input_number.acqua_flusso_inizio_litri') | float(0)) | round(0)) | int }} litri).
+                    Controlla rubinetti, sciacquoni e tubi.
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_telegram
+                    state: "on"
+                then:
+                  - action: telegram_bot.send_message
+                    data:
+                      parse_mode: html
+                      chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+                      title: "<b>{{ msg_title }}</b>"
+                      message: "{{ msg_body }}"
+              - if:
+                  - condition: not
+                    conditions:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "off"
+                then:
+                  - action: notify.mobile_app_il_tuo_telefono   # <-- CAMBIA con il tuo servizio notify
+                    data:
+                      title: "{{ msg_title }}"
+                      message: "{{ msg_body }}"
+                      data:
+                        color: "#ff0000"
+                        priority: high
+
+  # Consumo di notte: se la sorveglianza e' accesa e l'acqua sale tra "dalle" e "alle", al massimo un avviso all'ora
+  - id: acqua_consumo_notturno
+    alias: "Acqua: consumo di notte"
+    description: "Usa l'interruttore e gli orari scelti nella card. Dalle e alle possono stare a cavallo della mezzanotte."
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: sensor.acqua_totale_litri
+    conditions:
+      - condition: state
+        entity_id: input_boolean.acqua_sorveglianza_notturna
+        state: "on"
+      - condition: time
+        after: input_datetime.acqua_notte_dalle
+        before: input_datetime.acqua_notte_alle
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none and trigger.from_state.state | float(none) is not none
+             and trigger.to_state.state | float(none) is not none
+             and trigger.to_state.state | float > trigger.from_state.state | float }}
+    actions:
+      - variables:
+          msg_title: "💧 Acqua - consumo di notte"
+          msg_body: "Sta passando acqua di notte. Controlla rubinetti e sciacquoni."
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_telegram
+            state: "on"
+        then:
+          - action: telegram_bot.send_message
+            data:
+              parse_mode: html
+              chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+              title: "<b>{{ msg_title }}</b>"
+              message: "{{ msg_body }}"
+      - if:
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono   # <-- CAMBIA con il tuo servizio notify
+            data:
+              title: "{{ msg_title }}"
+              message: "{{ msg_body }}"
+              data:
+                color: "#ff8800"
+      - delay:
+          hours: 1

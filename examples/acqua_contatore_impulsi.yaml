@@ -40,25 +40,8 @@ automation:
         target:
           entity_id: counter.acqua_litri_impulsi
 
-  # Avviso consumo di notte (tra l'1 e le 5): al massimo un messaggio all'ora
-  - id: acqua_consumo_notturno
-    alias: Acqua - consumo di notte
-    mode: single
-    max_exceeded: silent
-    triggers:
-      - trigger: state
-        entity_id: sensor.acqua_totale_litri
-    conditions:
-      - condition: time
-        after: "01:00:00"
-        before: "05:00:00"
-    actions:
-      - action: notify.notify   # <-- CAMBIA con il tuo servizio, es. notify.mobile_app_il_tuo_telefono
-        data:
-          title: Acqua
-          message: Sta passando acqua di notte. Controlla rubinetti e sciacquoni.
-      - delay:
-          hours: 1
+  # Gli avvisi (perdita e consumo di notte) sono nel package packages/consumi_acqua.yaml: orari, litri e
+  # interruttore si cambiano dall'ingranaggio della card e rispettano i canali push / Telegram.
 
 template:
   - sensor:

@@ -11,12 +11,12 @@ Nessun campo è tecnicamente obbligatorio (la card si carica comunque anche vuot
 ## Cosa ti serve prima di iniziare
 
 Un modo per portare in Home Assistant le statistiche del tuo host Proxmox VE — le due strade più comuni:
-- L'integrazione core/HACS **Proxmox VE** (espone CPU/RAM/disco/numero di VM e container per nodo).
+- L'integrazione **Proxmox VE** del core (si aggiunge da **Impostazioni > Dispositivi e servizi**, non più da YAML) oppure l'integrazione HACS `proxmoxve_custom`. Dalla 1.37.0 la card le riconosce da sola (vedi sotto).
 - In alternativa, un piccolo script/`command_line` sensor che interroga l'API di Proxmox (`https://<host>:8006/api2/json/...`) se preferisci non installare integrazioni extra.
 
 ## 🚀 Metodo veloce: usa i miei file originali
 
-- [`packages/proxmox_ve.yaml`](../packages/proxmox_ve.yaml) — configurazione dell'integrazione Proxmox VE via YAML (utile perché, a differenza della UI, sopravvive ai riavvii senza perdere l'entry). Cambia `host` con l'IP del tuo Proxmox, `username`/`realm` con il tuo utente (io uso un utente dedicato di sola lettura, consigliato), e crea un `secrets.yaml` con `proxmox_ha_psw: la_tua_password`.
+- [`packages/proxmox_ve.yaml`](../packages/proxmox_ve.yaml) — configurazione dell'integrazione Proxmox VE via YAML (**solo per le versioni vecchie dell'integrazione**: con quella recente del core non è più possibile, aggiungila dall'interfaccia) (utile perché, a differenza della UI, sopravvive ai riavvii senza perdere l'entry). Cambia `host` con l'IP del tuo Proxmox, `username`/`realm` con il tuo utente (io uso un utente dedicato di sola lettura, consigliato), e crea un `secrets.yaml` con `proxmox_ha_psw: la_tua_password`.
 - [`packages/centro_controllo_proxmox.yaml`](../packages/centro_controllo_proxmox.yaml) — automazione di notifica se CPU/RAM superano il 90% per più di 2 minuti. Cambia `sensor.node_proxmox_cpu_usata`/`sensor.node_proxmox_percentuale_memoria_usata` con i TUOI sensori (i nomi dipendono da come hai chiamato il nodo), `notify.mobile_app_il_tuo_telefono` con il tuo, e se non usi Telegram cancella il blocco `telegram_bot.send_message` (o metti il tuo `chat_id`).
 
 `cpu_temp` e `gpu_pct` **non** fanno parte delle statistiche standard di Proxmox: se vuoi mostrarli ti serve qualcosa che legga i sensori hardware dell'host (es. `lm-sensors` + un sensore `command_line`/SSH, oppure un agente tipo Glances/System Bridge installato sull'host). Se non ti interessano, ometti semplicemente questi due campi.
@@ -30,6 +30,30 @@ Non serve scrivere configurazione a mano: "Aggiungi card" → cerca **"Proxmox"*
 Nella sezione **Sistema** dell'editor trovi tutti i sensori della card: stato del nodo, CPU, RAM (%, usata, libera), disco, contenitori e VM attive, ultimo avvio, temperatura CPU e GPU. Il disegno mostrato è quello di Proxmox (`artwork: proxmox`, già il valore predefinito).
 
 ⚠️ **Non scrive `settings_sections` / `actions`**: sono elenchi troppo complessi per un editor a campi. Senza quelli, l'icona ⚙️ sulla card si apre ma mostra solo "Nessuna impostazione configurata" — non è un errore, è normale finché non li aggiungi a mano dal blocco YAML qui sotto (o dal paragrafo "🚀 Metodo veloce" in cima alla guida).
+
+## 🔎 Entità trovate da sole, anche con l'integrazione nuova (1.37.0)
+
+Se lasci vuoti i campi `sensors`, la card cerca da sola le entità tramite il registro di Home Assistant (integrazione e tipo di entità, non il nome che hai scelto), quindi funziona sia con l'integrazione **Proxmox VE del core** sia con **`proxmoxve_custom`**. Quello che scrivi tu in `sensors` ha sempre la precedenza.
+
+| Voce della card | Integrazione del core (nuova) | `proxmoxve_custom` |
+|---|---|---|
+| CPU | CPU usage del nodo | CPU usata |
+| RAM % | Memory usage percentage | Percentuale memoria usata |
+| Disco % | calcolato: *Disk usage* ÷ *Max disk usage* (due sensori in byte, **disattivati di default**: attivali dalla pagina del dispositivo) | Percentuale disco usato |
+| Stato ONLINE/OFFLINE | sensore binario *Status* del nodo | sensore binario *Stato* |
+| Avviato il | *Uptime* del nodo | Ultimo avvio |
+| Contenitori e VM attivi | **contati dalla card**: le entità *Status* dei container e delle VM con stato `running` (l'integrazione nuova non ha più il numero) | sensori *in funzione* |
+
+- **Più nodi**: la card sceglie il primo; per sceglierne uno scrivi `node: pve` (nome del nodo, anche una parte del nome delle entità).
+- **GPU e temperatura CPU**: l'integrazione non le espone. Le barre **GPU** e **Temp. CPU** compaiono solo se configuri `sensors.gpu_pct` / `sensors.cpu_temp`, e puoi nasconderle anche così: `show_gpu: false`, `show_cpu_temp: false` (anche dall'editor).
+- Nell'integrazione nuova le entità VM/CT e quelle del nodo compaiono solo se l'utente Proxmox ha i permessi giusti (ruolo **PVEAuditor** sul percorso `/`): vedi la [documentazione ufficiale](https://www.home-assistant.io/integrations/proxmoxve/).
+
+```yaml
+type: custom:shc-proxmox-card
+name: Proxmox
+node: pve            # facoltativo, solo con più nodi
+show_gpu: false      # facoltativo, nasconde la barra GPU
+```
 
 ## Campo per campo
 

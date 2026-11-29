@@ -83,6 +83,9 @@ Per un tipo **domotico** (es. TV) compaiono anche i campi di stato/programma nat
 | `power_entity` | **Sì**, se manca `live.state_entity` | — | `sensor` in Watt che misura l'assorbimento attuale. Se è vuoto o l'entità non esiste, la banda della potenza non compare e lo stato viene solo da `live.state_entity` |
 | `name` | No | `"Elettrodomestico"` | Nome mostrato in alto |
 | `artwork` | No | `"dishwasher"` | Disegno (novità 1.20.0: `pellet`, `printer3d`, `battery`, `watermeter`, `pool`, `blind`, `xmastree`, `console`, vedi README): `dishwasher`, `washer`, `dryer`, `oven`, `tv`, `fridge`, `boiler` (anche `fritzbox`/`server`/`proxmox`/`nas`/`energy`/`ups`, condivisi con le altre card) |
+| `image` | No | — | Una tua immagine fissa (percorso `/local/...` o URL) al posto del disegno animato |
+| `image_off` | No | — | Immagine (anche GIF) quando l'apparecchio è **spento** (1.37.0). Anche dall'editor: "Immagine quando è spento" |
+| `image_on` | No | — | Immagine (anche GIF animata) quando l'apparecchio è **acceso**, cioè in funzione o in standby (1.37.0) |
 | `threshold_run` | No | `5` | Soglia in Watt sopra cui è "in funzione" |
 | `threshold_standby` | No | `1` | Soglia in Watt sopra cui è "in standby" (sotto è "spenta") |
 | `max_power` | No | `2200` | Fondo scala della barra di potenza |
@@ -750,6 +753,23 @@ settings_sections:
 ```
 
 Per il pattern notifiche push/Alexa, vedi [notifiche-personalizzate.md](notifiche-personalizzate.md).
+
+## 🖼️ Immagini personali per stato (1.37.0)
+
+Con `image_off` e `image_on` metti **la tua immagine** quando l'apparecchio è spento e quando è acceso, per esempio una foto del tuo forno con lo sportello chiuso e una GIF con il forno acceso:
+
+```yaml
+type: custom:shc-appliance-clone-card
+artwork: oven
+power_entity: sensor.forno_potenza
+image_off: /local/foto/forno-spento.png
+image_on: /local/foto/forno-acceso.gif
+```
+
+- **Acceso** = in funzione **o** in standby. **Spento** = tutto il resto.
+- Ordine di scelta: `image_on` / `image_off` (quella dello stato in cui è l'apparecchio), poi `image` (immagine fissa), poi il disegno animato. Se scrivi solo `image_on`, da spento resta `image` oppure il disegno animato.
+- Funziona con qualunque `artwork`. Percorso `/local/...` (cartella `www`) o URL completo; formati PNG, JPG, SVG e GIF animata.
+- Nell'editor visuale: **Immagine quando è spento** e **Immagine quando è acceso**.
 
 ## 🎛️ Layout classico o centrato
 

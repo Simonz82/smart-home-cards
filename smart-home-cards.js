@@ -2009,6 +2009,9 @@ const SHC_I18N = {
       "router.f_max_mbps": "Fondo scala barre in Mbps (vuoto = automatico)",
       "fritzcard.custom_image_optional": "Immagine personalizzata (opzionale)",
       "fritzcard.path_or_url_of": "Percorso o URL di una tua foto.",
+      "appledit.image_off": "Immagine quando è spento (opzionale)",
+      "appledit.image_on": "Immagine quando è acceso (opzionale)",
+      "appledit.image_state_hint": "Percorso o URL, anche una GIF animata. Se ne metti una sola, nell'altro stato resta l'immagine personalizzata qui sopra oppure il disegno animato.",
       "fritzcard.connection_sensor_onoff": "Sensore di connessione (acceso/spento)",
       "fritzcard.realtime_bandwidth": "Banda in tempo reale",
       "fritzcard.live_download_mbps": "Download live (Mbps)",
@@ -2039,6 +2042,10 @@ const SHC_I18N = {
       "nascard.optional_if_connected_the": "Facoltativo: se lo colleghi, il pulsante Consumi mostra anche i totali per periodo e gli istogrammi mese/anno.",
       "nascard.energy_cost_kwh": "Costo energia (€/kWh)",
       "proxmoxcard.cpu_temperature": "Temperatura CPU",
+      "proxmoxcard.show_gpu": "Mostra la barra GPU",
+      "proxmoxcard.show_cpu_temp": "Mostra la barra della temperatura CPU",
+      "proxmoxcard.node_name": "Nodo Proxmox (facoltativo)",
+      "proxmoxcard.auto_hint": "Se i sensori sotto restano vuoti, la card li cerca da sola (integrazione Proxmox VE aggiunta dall'interfaccia, oppure proxmoxve_custom). I campi riempiti hanno la precedenza. Con più nodi scrivi qui il nome del nodo.",
       "proxmoxcard.node_status_onlineoffline": "Stato del nodo (online/offline)",
       "proxmoxcard.active_containers_lxc": "Contenitori (LXC) attivi",
       "proxmoxcard.active_virtual_machines": "Macchine virtuali attive",
@@ -3216,6 +3223,9 @@ const SHC_I18N = {
       "router.f_max_mbps": "Bar full scale in Mbps (empty = automatic)",
       "fritzcard.custom_image_optional": "Custom image (optional)",
       "fritzcard.path_or_url_of": "Path or URL of your photo.",
+      "appledit.image_off": "Image when off (optional)",
+      "appledit.image_on": "Image when on (optional)",
+      "appledit.image_state_hint": "Path or URL, an animated GIF works too. If you set only one, the other state keeps the custom image above or the animated drawing.",
       "fritzcard.connection_sensor_onoff": "Connection sensor (on/off)",
       "fritzcard.realtime_bandwidth": "Real-time bandwidth",
       "fritzcard.live_download_mbps": "Live download (Mbps)",
@@ -3246,6 +3256,10 @@ const SHC_I18N = {
       "nascard.optional_if_connected_the": "Optional: if connected, the Consumption button also shows period totals and month/year bar charts.",
       "nascard.energy_cost_kwh": "Energy cost (€/kWh)",
       "proxmoxcard.cpu_temperature": "CPU temperature",
+      "proxmoxcard.show_gpu": "Show the GPU bar",
+      "proxmoxcard.show_cpu_temp": "Show the CPU temperature bar",
+      "proxmoxcard.node_name": "Proxmox node (optional)",
+      "proxmoxcard.auto_hint": "If the sensors below are left empty, the card looks for them by itself (the Proxmox VE integration added from the interface, or proxmoxve_custom). Filled fields win. With several nodes write the node name here.",
       "proxmoxcard.node_status_onlineoffline": "Node status (online/offline)",
       "proxmoxcard.active_containers_lxc": "Active containers (LXC)",
       "proxmoxcard.active_virtual_machines": "Active virtual machines",
@@ -4368,6 +4382,9 @@ const SHC_I18N = {
       "fritzcard.name": "Naam",
       "fritzcard.custom_image_optional": "Eigen afbeelding (optioneel)",
       "fritzcard.path_or_url_of": "Pad of URL van je foto.",
+      "appledit.image_off": "Afbeelding als uit (optioneel)",
+      "appledit.image_on": "Afbeelding als aan (optioneel)",
+      "appledit.image_state_hint": "Pad of URL, ook een geanimeerde GIF. Vul je er maar één in, dan houdt de andere status de eigen afbeelding hierboven of de geanimeerde tekening.",
       "fritzcard.connection_sensor_onoff": "Verbindingssensor (aan/uit)",
       "fritzcard.realtime_bandwidth": "Realtime bandbreedte",
       "fritzcard.live_download_mbps": "Live download (Mbps)",
@@ -4398,6 +4415,10 @@ const SHC_I18N = {
       "nascard.optional_if_connected_the": "Optioneel: indien gekoppeld toont de knop Verbruik ook totalen per periode en staafdiagrammen per maand/jaar.",
       "nascard.energy_cost_kwh": "Energiekosten (€/kWh)",
       "proxmoxcard.cpu_temperature": "CPU-temperatuur",
+      "proxmoxcard.show_gpu": "GPU-balk tonen",
+      "proxmoxcard.show_cpu_temp": "CPU-temperatuurbalk tonen",
+      "proxmoxcard.node_name": "Proxmox-node (optioneel)",
+      "proxmoxcard.auto_hint": "Laat je de sensoren hieronder leeg, dan zoekt de kaart ze zelf (de Proxmox VE-integratie via de interface, of proxmoxve_custom). Ingevulde velden gaan voor. Bij meerdere nodes schrijf je hier de naam van de node.",
       "proxmoxcard.node_status_onlineoffline": "Nodestatus (online/offline)",
       "proxmoxcard.active_containers_lxc": "Actieve containers (LXC)",
       "proxmoxcard.active_virtual_machines": "Actieve virtuele machines",
@@ -5778,7 +5799,10 @@ class ShcApplianceCloneCard extends HTMLElement {
     this._activePeriod = "today";
     this._root = this._root || this.attachShadow({ mode: "open" });
     this._heroId = "dw" + Math.random().toString(36).slice(2, 8);
-    const hero = shcHeroImage((HERO_BUILDERS[this._config.artwork] || HERO_BUILDERS.dishwasher)(this._heroId, this._config), this._config.image);
+    // immagini per stato: image_off / image_on > image (fissa) > disegno animato
+    this._heroBase = (HERO_BUILDERS[this._config.artwork] || HERO_BUILDERS.dishwasher)(this._heroId, this._config);
+    this._heroImg = this._config.image_off || this._config.image || "";
+    const hero = shcHeroImage(this._heroBase, this._heroImg);
     const chip = CHIP_SVGS[this._config.artwork] || CHIP_SVGS.dishwasher;
     this._root.innerHTML = `<style>${STYLE}</style>
       <article class="shc-ap-card">
@@ -5967,6 +5991,18 @@ class ShcApplianceCloneCard extends HTMLElement {
         shcOpenChartPopup(this, { title: this._config.name, series: this._graphSeries() });
       });
     }
+  }
+
+  // immagine personale per stato (image_on acceso = in funzione o in attesa, image_off spento): cambia solo se serve
+  _updateHeroImage(mode) {
+    const cfg = this._config;
+    if (!cfg.image_on && !cfg.image_off) return;
+    const on = mode === "running" || mode === "standby";
+    const want = (on ? cfg.image_on : cfg.image_off) || cfg.image || "";
+    if (want === this._heroImg) return;
+    this._heroImg = want;
+    const el = this._root.querySelector(".shc-ap-hero");
+    if (el) el.innerHTML = shcHeroImage(this._heroBase, want);
   }
 
   _fireMoreInfo(entityId) {
@@ -7146,6 +7182,7 @@ class ShcApplianceCloneCard extends HTMLElement {
     const card = this._root.querySelector(".shc-ap-card");
     card.classList.remove("is-run", "is-standby", "is-off", "is-unavailable", "has-alarm");
     card.classList.add(`is-${mode === "running" ? "run" : mode}`);
+    this._updateHeroImage(mode);
 
     const badge = this._root.querySelector(".shc-ap-badge");
     badge.classList.remove("run", "standby", "off", "unavailable");
@@ -8044,6 +8081,10 @@ class ShcProxmoxCardEditor extends ShcSimpleCardEditorBase {
         { key: "image", label: shcT(this._hass, "fritzcard.custom_image_optional"), kind: "text", placeholder: "/local/foto-pkg/proxmox-logo.svg", hint: shcT(this._hass, "fritzcard.path_or_url_of") },
       ]},
       { title: shcT(this._hass, "servercard.system"), fields: [
+        { key: "_auto", kind: "hint", label: shcT(this._hass, "proxmoxcard.auto_hint") },
+        { key: "node", label: shcT(this._hass, "proxmoxcard.node_name"), kind: "text", placeholder: "pve" },
+        { key: "show_gpu", label: shcT(this._hass, "proxmoxcard.show_gpu"), kind: "bool", def: true },
+        { key: "show_cpu_temp", label: shcT(this._hass, "proxmoxcard.show_cpu_temp"), kind: "bool", def: true },
         { key: "sensors.cpu", label: "CPU (%)", domain: ["sensor"] },
         { key: "sensors.ram_pct", label: "RAM (%)", domain: ["sensor"] },
         { key: "sensors.disk_pct", label: shcT(this._hass, "servercard.disk"), domain: ["sensor"] },
@@ -8418,6 +8459,17 @@ class ShcApplianceCloneCardEditor extends HTMLElement {
       </div>
 
       <div class="shc-ed-row">
+        <span class="shc-ed-label">${esc(shcT(this._hass, "appledit.image_off"))}</span>
+        <input class="shc-ed-input shc-ed-image-off" type="text" placeholder="/local/foto/lavastoviglie-spenta.png">
+      </div>
+
+      <div class="shc-ed-row">
+        <span class="shc-ed-label">${esc(shcT(this._hass, "appledit.image_on"))}</span>
+        <input class="shc-ed-input shc-ed-image-on" type="text" placeholder="/local/foto/lavastoviglie-accesa.gif">
+        <p class="shc-ed-hint">${esc(shcT(this._hass, "appledit.image_state_hint"))}</p>
+      </div>
+
+      <div class="shc-ed-row">
         <span class="shc-ed-label">${esc(L("Layout", "Layout"))}</span>
         <div class="shc-ed-choice">
           <button type="button" class="shc-ed-lay-btn${cfg.layout === "centrato" ? "" : " on"}" data-layout="classico">${esc(L("Classico", "Classic"))}</button>
@@ -8660,6 +8712,11 @@ class ShcApplianceCloneCardEditor extends HTMLElement {
     const image = body.querySelector(".shc-ed-image");
     image.value = cfg.image || "";
     image.addEventListener("change", () => this._set("image", image.value.trim()));
+    for (const k of ["off", "on"]) {
+      const inp = body.querySelector(`.shc-ed-image-${k}`);
+      inp.value = cfg[`image_${k}`] || "";
+      inp.addEventListener("change", () => this._set(`image_${k}`, inp.value.trim()));
+    }
 
     // Le entity-picker si valorizzano assegnando la proprieta' via JS (un attributo scritto nel
     // markup non basta), altrimenti mostrerebbero sempre vuoto anche per una card gia' configurata.
@@ -12134,6 +12191,80 @@ window.customCards.push({
   author: "Simonz82",
 });
 
+// Ricerca automatica delle entita' Proxmox (1.37.0): integrazione Proxmox VE del core (aggiunta da interfaccia, un
+// dispositivo per nodo / VM / container) e proxmoxve_custom (6.x). Si basa sul registro entita' (platform + translation_key),
+// quindi non dipende dai nomi che hai dato alle entita'. Le entita' scritte nella config hanno sempre la precedenza.
+const SHC_PX_PLATFORMS = ["proxmoxve", "proxmoxve_custom"];
+const SHC_PX_NODE_KEYS = {
+  cpu: ["node_cpu", "cpu_used"],
+  ram_pct: ["node_memory_percentage", "memory_used_perc"],
+  ram_used: ["node_memory", "memory_used"],
+  ram_free: ["memory_free"],
+  disk_pct: ["disk_used_perc"],
+  containers: ["lxc_on"],
+  vms: ["qemu_on"],
+  last_boot: ["uptime"],
+};
+function shcPxBytes(st) {
+  const n = Number(st?.state);
+  if (!Number.isFinite(n)) return NaN;
+  const u = String(st.attributes?.unit_of_measurement || "B");
+  const f = { B: 1, kB: 1e3, KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, KiB: 1024, MiB: 1048576, GiB: 1073741824, TiB: 1099511627776 }[u];
+  return n * (f || 1);
+}
+function shcProxmoxAuto(hass, nodeHint) {
+  const out = { sensors: {}, guests: [], diskCalc: null, found: false };
+  const ents = hass?.entities || {};
+  const byDev = {};
+  const guestsAll = [];
+  for (const [id, e] of Object.entries(ents)) {
+    if (!SHC_PX_PLATFORMS.includes(e.platform) || !hass.states[id]) continue;
+    const tk = e.translation_key || "";
+    if (tk === "vm_status" || tk === "container_status") {
+      guestsAll.push({ id, vm: tk === "vm_status", dev: e.device_id });
+      continue;
+    }
+    (byDev[e.device_id || ""] = byDev[e.device_id || ""] || []).push({ id, tk, dom: id.split(".")[0] });
+  }
+  const nodeKeys = ["node_cpu", "node_memory_percentage", "node_status", "cpu_used", "memory_used_perc", "qemu_on", "lxc_on"];
+  const nodes = Object.entries(byDev).filter(([, l]) => l.some((x) => nodeKeys.includes(x.tk)));
+  if (!nodes.length) return fallbackByName(hass, nodeHint, out);
+  const hint = String(nodeHint || "").trim().toLowerCase();
+  let pick = nodes[0];
+  if (hint) {
+    const m = nodes.find(([dev, l]) => String(hass.devices?.[dev]?.name_by_user || hass.devices?.[dev]?.name || "").toLowerCase() === hint || l.some((x) => x.id.toLowerCase().includes(hint)));
+    if (m) pick = m;
+  } else pick = nodes.slice().sort((a, b) => b[1].length - a[1].length)[0];
+  const [nodeDev, list] = pick;
+  out.found = true;
+  for (const x of list) {
+    for (const [field, keys] of Object.entries(SHC_PX_NODE_KEYS)) {
+      if (x.dom === "sensor" && keys.includes(x.tk) && !out.sensors[field]) out.sensors[field] = x.id;
+    }
+    if (x.dom === "binary_sensor" && x.tk === "status" && !out.sensors.status) out.sensors.status = x.id;
+    if (x.dom === "sensor" && !x.tk && !out.sensors.last_boot && /_(uptime|last_boot)$/.test(x.id)) out.sensors.last_boot = x.id;
+  }
+  const dUsed = list.find((x) => x.tk === "node_disk");
+  const dMax = list.find((x) => x.tk === "node_max_disk");
+  if (!out.sensors.disk_pct && dUsed && dMax) out.diskCalc = { used: dUsed.id, max: dMax.id };
+  const nodeGuests = guestsAll.filter((g) => hass.devices?.[g.dev]?.via_device_id === nodeDev);
+  out.guests = nodeGuests.length || nodes.length > 1 ? nodeGuests : guestsAll;
+  return out;
+}
+// registro non disponibile: cerca per nome (solo se il risultato e' univoco)
+function fallbackByName(hass, nodeHint, out) {
+  const hint = String(nodeHint || "").trim().toLowerCase();
+  const ids = Object.keys(hass?.states || {}).filter((id) => /proxmox|pve/i.test(id) || (hint && id.includes(hint)));
+  const find = (dom, re) => {
+    const m = ids.filter((id) => id.startsWith(dom + ".") && re.test(id) && (!hint || id.includes(hint)));
+    return m.length === 1 ? m[0] : "";
+  };
+  const c = { cpu: find("sensor", /_(cpu_usage|cpu_usata|cpu_used)$/), ram_pct: find("sensor", /_(memory_usage_percentage|percentuale_memoria_usata|memory_used_perc)$/), status: find("binary_sensor", /_(status|stato)$/), last_boot: find("sensor", /_(uptime|ultimo_avvio|last_boot)$/) };
+  for (const [k, v] of Object.entries(c)) if (v) out.sensors[k] = v;
+  out.found = Object.keys(out.sensors).length > 0;
+  return out;
+}
+
 class ShcProxmoxCard extends HTMLElement {
   setConfig(config) {
     this._config = {
@@ -12237,24 +12368,57 @@ class ShcProxmoxCard extends HTMLElement {
     });
     this._root.querySelector(".shc-px-meter-cpu").addEventListener("click", (e) => {
       e.stopPropagation();
-      this._openMeterChart(this._config.sensors?.cpu, "CPU", "#38bdf8");
+      this._openMeterChart(this._sens(this._hass).cpu, "CPU", "#38bdf8");
     });
     this._root.querySelector(".shc-px-meter-ram").addEventListener("click", (e) => {
       e.stopPropagation();
-      this._openMeterChart(this._config.sensors?.ram_pct, "RAM", "#22c55e");
+      this._openMeterChart(this._sens(this._hass).ram_pct, "RAM", "#22c55e");
     });
     this._root.querySelector(".shc-px-meter-disk").addEventListener("click", (e) => {
       e.stopPropagation();
-      this._openMeterChart(this._config.sensors?.disk_pct, "Disco", "#eab308");
+      this._openMeterChart(this._sens(this._hass).disk_pct, "Disco", "#eab308");
     });
     this._root.querySelector(".shc-px-meter-cputemp").addEventListener("click", (e) => {
       e.stopPropagation();
-      this._openMeterChart(this._config.sensors?.cpu_temp, "Temp CPU", "#ef4444");
+      this._openMeterChart(this._sens(this._hass).cpu_temp, "Temp CPU", "#ef4444");
     });
     this._root.querySelector(".shc-px-meter-gpu").addEventListener("click", (e) => {
       e.stopPropagation();
-      this._openMeterChart(this._config.sensors?.gpu_pct, "GPU", "#a855f7");
+      this._openMeterChart(this._sens(this._hass).gpu_pct, "GPU", "#a855f7");
     });
+  }
+
+  // sensori validi: quelli scritti nella config, poi quelli trovati da soli (cache: il registro cambia di rado)
+  _sens(hass) {
+    const now = Date.now();
+    if (!this._auto || this._autoKey !== hass.entities || now - this._autoAt > (this._auto.found ? 60000 : 5000)) {
+      this._auto = shcProxmoxAuto(hass, this._config.node);
+      this._autoKey = hass.entities;
+      this._autoAt = now;
+    }
+    const out = { ...this._auto.sensors };
+    for (const [k, v] of Object.entries(this._config.sensors || {})) if (v) out[k] = v;
+    return out;
+  }
+
+  // % disco: sensore percentuale, oppure usato / totale (integrazione Proxmox VE del core: due sensori in byte)
+  _diskPct(hass, s) {
+    const direct = s.disk_pct ? Number(hass.states[s.disk_pct]?.state) : NaN;
+    if (Number.isFinite(direct)) return direct;
+    const c = this._auto?.diskCalc;
+    if (!c) return NaN;
+    const u = shcPxBytes(hass.states[c.used]);
+    const m = shcPxBytes(hass.states[c.max]);
+    return m > 0 && Number.isFinite(u) ? (u / m) * 100 : NaN;
+  }
+
+  // numero di VM / container in funzione: sensore se c'e', altrimenti conta le entita' "Stato" dei guest (running)
+  _guestCount(hass, s, vm) {
+    const sensor = vm ? s.vms : s.containers;
+    if (sensor) return this._val(hass, sensor, 0);
+    const g = this._auto?.guests || [];
+    if (!g.length) return "—";
+    return String(g.filter((x) => x.vm === vm && hass.states[x.id]?.state === "running").length);
   }
 
   _row(label, valueHtml) {
@@ -12506,19 +12670,20 @@ class ShcProxmoxCard extends HTMLElement {
   _openStats() {
     const hass = this._hass;
     const cfg = this._config;
-    const s = cfg.sensors || {};
+    const s = this._sens(hass);
     const dh = cfg.disk_health || {};
     const val = (id, digits) => this._val(hass, id, digits);
+    const diskCalc = this._diskPct(hass, s);
 
     const sistemaHtml = [
       this._statRow("CPU", val(s.cpu, 1)),
       this._statRow(shcT(this._hass, "proxmoxcard.ram_used"), val(s.ram_used, 1)),
       this._statRow(shcT(this._hass, "proxmoxcard.ram_free"), val(s.ram_free, 1)),
       this._statRow("RAM %", val(s.ram_pct, 1)),
-      this._statRow(shcT(this._hass, "server.disk"), val(s.disk_pct, 1)),
+      this._statRow(shcT(this._hass, "server.disk"), s.disk_pct || !Number.isFinite(diskCalc) ? val(s.disk_pct, 1) : `${diskCalc.toFixed(1)} %`),
       this._statRow(shcT(this._hass, "proxmox.locallvm_disk"), val(s.disk_lvm_pct, 1)),
-      this._statRow(shcT(this._hass, "proxmox.active_containers"), val(s.containers, 0)),
-      this._statRow(shcT(this._hass, "proxmox.active_vms"), val(s.vms, 0)),
+      this._statRow(shcT(this._hass, "proxmox.active_containers"), this._guestCount(hass, s, false)),
+      this._statRow(shcT(this._hass, "proxmox.active_vms"), this._guestCount(hass, s, true)),
       this._statRow(shcT(this._hass, "proxmox.started_on"), this._fmtDateTime(hass.states[s.last_boot]?.state)),
     ].join("");
 
@@ -12747,7 +12912,7 @@ class ShcProxmoxCard extends HTMLElement {
     if (!this._config) return;
     applyLayoutChoice(this._root, this._config, hass);
     const cfg = this._config;
-    const s = cfg.sensors || {};
+    const s = this._sens(hass);
     const dh = cfg.disk_health || {};
 
     const online = s.status ? hass.states[s.status]?.state === "on" : true;
@@ -12755,8 +12920,8 @@ class ShcProxmoxCard extends HTMLElement {
     badge.classList.remove("run", "standby", "off", "unavailable");
     badge.classList.add(online ? "run" : "off");
     this._root.querySelector(".shc-ap-badge-label").textContent = online ? "ONLINE" : "OFFLINE";
-    this._root.querySelector(".shc-px-ct").textContent = this._val(hass, s.containers, 0);
-    this._root.querySelector(".shc-px-vm").textContent = this._val(hass, s.vms, 0);
+    this._root.querySelector(".shc-px-ct").textContent = this._guestCount(hass, s, false);
+    this._root.querySelector(".shc-px-vm").textContent = this._guestCount(hass, s, true);
     this._root.querySelector(".shc-px-boot").textContent = this._fmtDateTime(hass.states[s.last_boot]?.state, true);
 
     const cpu = s.cpu ? Number(hass.states[s.cpu]?.state) : NaN;
@@ -12773,7 +12938,7 @@ class ShcProxmoxCard extends HTMLElement {
     ramBar.style.width = `${Math.min(100, Math.max(0, ramVal))}%`;
     ramBar.style.background = meterSeverityColor(ramVal);
 
-    const disk = s.disk_pct ? Number(hass.states[s.disk_pct]?.state) : NaN;
+    const disk = this._diskPct(hass, s);
     const diskVal = Number.isFinite(disk) ? disk : 0;
     this._root.querySelector(".shc-px-disk-val").textContent = `${diskVal.toFixed(0)}%`;
     const diskBar = this._root.querySelector(".shc-px-disk-bar");
@@ -12798,6 +12963,9 @@ class ShcProxmoxCard extends HTMLElement {
     const gpuBar = this._root.querySelector(".shc-px-gpu-bar");
     gpuBar.style.width = `${Math.min(100, Math.max(0, gpuVal))}%`;
     gpuBar.style.background = "#a855f7";
+    // barre GPU e temperatura CPU: nascoste con show_gpu / show_cpu_temp: false o se l'entita' non c'e'
+    this._root.querySelector(".shc-px-meter-gpu").hidden = cfg.show_gpu === false || !(s.gpu_pct && hass.states[s.gpu_pct]);
+    this._root.querySelector(".shc-px-meter-cputemp").hidden = cfg.show_cpu_temp === false || !(s.cpu_temp && hass.states[s.cpu_temp]);
 
     const warnEl = this._root.querySelector(".shc-ap-warn");
     const card = this._root.querySelector(".shc-ap-card");
@@ -12821,7 +12989,7 @@ class ShcProxmoxCard extends HTMLElement {
   }
 
   _graphSeries() {
-    const s = this._config.sensors || {};
+    const s = this._sens(this._hass);
     return [
       { entity: s.cpu, label: "CPU", color: "#38bdf8" },
       { entity: s.ram_pct, label: "RAM", color: "#22c55e" },
@@ -22722,6 +22890,12 @@ const SHC_WT_I18N = {
     chart: "Consumo al giorno", d7: "7 giorni", d30: "30 giorni", avg: "Media: {v} al giorno", cost: "Costo",
     night: "Notte {a}-{b}", warn_leak: "L'acqua scorre da almeno {n} minuti senza fermarsi. Controlla rubinetti, sciacquoni e tubi.",
     warn_night: "Di notte hai usato {v} (limite {l}). Controlla se c'è una perdita.",
+    warn_leak_l: "L'acqua scorre da almeno {n} minuti senza fermarsi ({v} usati). Controlla rubinetti, sciacquoni e tubi.",
+    set_title: "Impostazioni avvisi acqua", set_leak: "Perdita", set_leak_min: "Flusso continuo per", set_leak_l: "Litri in quel tempo (0 = solo durata)",
+    set_leak_note: "L'avviso scatta se l'acqua scorre senza fermarsi per questi minuti e, se metti dei litri, ne passano almeno quelli. 0 minuti = avviso spento.",
+    set_night: "Sorveglianza notturna", set_night_on: "Sorveglianza notturna attiva", set_night_from: "Dalle ore", set_night_to: "Alle ore",
+    set_night_note: "Di notte la card mostra il consumo e ti avvisa. Le notifiche usano gli stessi valori.", set_na: "non disponibile",
+    set_missing: "Alcune impostazioni non sono disponibili: manca l'helper. Copia packages/consumi_acqua.yaml (vedi la guida) e riavvia Home Assistant.",
     pick: "Scegli il sensore del contatore acqua nelle impostazioni della card.", missing: "Non trovo il sensore {e}.",
     nostats: "Le statistiche non ci sono ancora: il sensore deve avere state_class total_increasing e servono un paio d'ore di dati.",
     unit_tip: "Cambia unità: automatica, litri, m³",
@@ -22737,6 +22911,12 @@ const SHC_WT_I18N = {
     ed_night_limit_hint: "Se di notte passano più litri di questi, la card ti avvisa. Metti 0 per vedere solo il numero, senza avviso.",
     ed_cost: "Costo", ed_price: "Prezzo dell'acqua (euro per m³)",
     ed_price_hint: "Facoltativo. Lo trovi in bolletta (per esempio 2,10). Serve per vedere quanto spendi nel mese e nell'anno. Vuoto = nessun costo.",
+    ed_leak_l: "Avviso perdita: litri minimi nel periodo", ed_leak_l_hint: "Facoltativo. L'avviso scatta solo se in quei minuti passano almeno questi litri. 0 = conta solo la durata.",
+    ed_night_on: "Sorveglianza notturna attiva", ed_night_on_hint: "Togli la spunta per non controllare il consumo di notte.",
+    ed_helpers: "Impostazioni dal pop-up (helper)",
+    ed_helpers_hint: "Con l'ingranaggio della card cambi minuti, litri e orari della notte; i valori restano salvati in questi helper e valgono anche per le notifiche (package consumi_acqua.yaml). Se lasci vuoto la card cerca i nomi predefiniti; se un helper non esiste usa i valori scritti qui sopra.",
+    ed_h_leak_min: "Helper minuti di perdita (input_number)", ed_h_leak_l: "Helper litri di perdita (input_number)", ed_h_night_on: "Helper sorveglianza notturna (input_boolean)",
+    ed_h_night_from: "Helper inizio notte (input_datetime)", ed_h_night_to: "Helper fine notte (input_datetime)",
     ed_currency: "Simbolo della valuta",
   },
   en: {
@@ -22745,6 +22925,12 @@ const SHC_WT_I18N = {
     chart: "Usage per day", d7: "7 days", d30: "30 days", avg: "Average: {v} per day", cost: "Cost",
     night: "Night {a}-{b}", warn_leak: "Water has been running for at least {n} minutes without a break. Check taps, toilets and pipes.",
     warn_night: "You used {v} during the night (limit {l}). Check for a leak.",
+    warn_leak_l: "Water has been running for at least {n} minutes without a break ({v} used). Check taps, toilets and pipes.",
+    set_title: "Water alert settings", set_leak: "Leak", set_leak_min: "Continuous flow for", set_leak_l: "Litres in that time (0 = duration only)",
+    set_leak_note: "The alert fires if water runs without stopping for these minutes and, if you set litres, at least that many pass. 0 minutes = alert off.",
+    set_night: "Night watch", set_night_on: "Night watch on", set_night_from: "From", set_night_to: "Until",
+    set_night_note: "At night the card shows the usage and warns you. Notifications use the same values.", set_na: "not available",
+    set_missing: "Some settings are not available: the helper is missing. Copy packages/consumi_acqua.yaml (see the guide) and restart Home Assistant.",
     pick: "Pick the water meter sensor in the card settings.", missing: "Sensor {e} not found.",
     nostats: "No statistics yet: the sensor needs state_class total_increasing and a couple of hours of data.",
     unit_tip: "Change unit: automatic, litres, m³",
@@ -22760,6 +22946,12 @@ const SHC_WT_I18N = {
     ed_night_limit_hint: "If more litres than this flow at night, the card warns you. Use 0 to just see the number, with no alert.",
     ed_cost: "Cost", ed_price: "Water price (per m³)",
     ed_price_hint: "Optional. You find it on your bill (for example 2.10). It shows how much you spend per month and per year. Empty = no cost.",
+    ed_leak_l: "Leak alert: minimum litres in the period", ed_leak_l_hint: "Optional. The alert fires only if at least this many litres pass in those minutes. 0 = duration only.",
+    ed_night_on: "Night watch on", ed_night_on_hint: "Untick to stop checking the night usage.",
+    ed_helpers: "Settings from the pop-up (helpers)",
+    ed_helpers_hint: "With the card gear you change leak minutes, litres and the night hours; the values stay saved in these helpers and also apply to notifications (package consumi_acqua.yaml). If left empty the card looks for the default names; if a helper does not exist it uses the values written above.",
+    ed_h_leak_min: "Leak minutes helper (input_number)", ed_h_leak_l: "Leak litres helper (input_number)", ed_h_night_on: "Night watch helper (input_boolean)",
+    ed_h_night_from: "Night start helper (input_datetime)", ed_h_night_to: "Night end helper (input_datetime)",
     ed_currency: "Currency symbol",
   },
   nl: {
@@ -22768,6 +22960,12 @@ const SHC_WT_I18N = {
     chart: "Verbruik per dag", d7: "7 dagen", d30: "30 dagen", avg: "Gemiddeld: {v} per dag", cost: "Kosten",
     night: "Nacht {a}-{b}", warn_leak: "Het water stroomt al minstens {n} minuten zonder te stoppen. Controleer kranen, toiletten en leidingen.",
     warn_night: "Je hebt 's nachts {v} gebruikt (limiet {l}). Controleer of er een lek is.",
+    warn_leak_l: "Het water stroomt al minstens {n} minuten zonder te stoppen ({v} gebruikt). Controleer kranen, toiletten en leidingen.",
+    set_title: "Water-meldingen instellen", set_leak: "Lek", set_leak_min: "Ononderbroken debiet gedurende", set_leak_l: "Liters in die tijd (0 = alleen duur)",
+    set_leak_note: "De melding komt als het water zo lang zonder stoppen stroomt en, als je liters invult, er minstens zoveel doorheen gaat. 0 minuten = melding uit.",
+    set_night: "Nachtbewaking", set_night_on: "Nachtbewaking aan", set_night_from: "Van", set_night_to: "Tot",
+    set_night_note: "'s Nachts toont de kaart het verbruik en waarschuwt je. De meldingen gebruiken dezelfde waarden.", set_na: "niet beschikbaar",
+    set_missing: "Sommige instellingen zijn niet beschikbaar: de helper ontbreekt. Kopieer packages/consumi_acqua.yaml (zie de gids) en herstart Home Assistant.",
     pick: "Kies de watermeter-sensor in de kaartinstellingen.", missing: "Sensor {e} niet gevonden.",
     nostats: "Nog geen statistieken: de sensor heeft state_class total_increasing nodig en een paar uur data.",
     unit_tip: "Eenheid wisselen: automatisch, liters, m³",
@@ -22783,6 +22981,12 @@ const SHC_WT_I18N = {
     ed_night_limit_hint: "Stroomt er 's nachts meer dan dit, dan waarschuwt de kaart. Gebruik 0 om alleen het getal te zien, zonder melding.",
     ed_cost: "Kosten", ed_price: "Waterprijs (per m³)",
     ed_price_hint: "Optioneel. Staat op je rekening (bijvoorbeeld 2,10). Zo zie je wat je per maand en per jaar uitgeeft. Leeg = geen kosten.",
+    ed_leak_l: "Lekmelding: minimaal aantal liters in de periode", ed_leak_l_hint: "Optioneel. De melding komt alleen als er in die minuten minstens zoveel liters doorheen gaan. 0 = alleen duur.",
+    ed_night_on: "Nachtbewaking aan", ed_night_on_hint: "Haal het vinkje weg om het nachtverbruik niet te controleren.",
+    ed_helpers: "Instellingen uit de pop-up (helpers)",
+    ed_helpers_hint: "Met het tandwiel van de kaart wijzig je lekminuten, liters en de nachturen; de waarden blijven in deze helpers bewaard en gelden ook voor de meldingen (package consumi_acqua.yaml). Laat je dit leeg, dan zoekt de kaart de standaardnamen; bestaat een helper niet, dan gelden de waarden hierboven.",
+    ed_h_leak_min: "Helper lekminuten (input_number)", ed_h_leak_l: "Helper lekliters (input_number)", ed_h_night_on: "Helper nachtbewaking (input_boolean)",
+    ed_h_night_from: "Helper begin nacht (input_datetime)", ed_h_night_to: "Helper einde nacht (input_datetime)",
     ed_currency: "Valutasymbool",
   },
 };
@@ -22791,6 +22995,29 @@ function shcWt(hass, key, vars) {
   let t = SHC_WT_I18N[l]?.[key] ?? SHC_WT_I18N.en[key] ?? key;
   if (vars) for (const k of Object.keys(vars)) t = t.split("{" + k + "}").join(String(vars[k]));
   return t;
+}
+
+// helper predefiniti per le impostazioni dal pop-up (package consumi_acqua.yaml)
+const SHC_WT_HELPERS = {
+  leak_minutes_entity: "input_number.acqua_perdita_minuti",
+  leak_liters_entity: "input_number.acqua_perdita_litri",
+  night_enabled_entity: "input_boolean.acqua_sorveglianza_notturna",
+  night_from_entity: "input_datetime.acqua_notte_dalle",
+  night_to_entity: "input_datetime.acqua_notte_alle",
+};
+// "HH:MM" / "HH:MM:SS" / ore (numero) -> minuti dalla mezzanotte, null se non valido
+function shcWtMinutes(v) {
+  if (v === undefined || v === null || v === "") return null;
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(v));
+  if (m) return Math.min(1439, Number(m[1]) * 60 + Number(m[2]));
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(1440, Math.max(0, Math.round(n * 60))) : null;
+}
+function shcWtHM(min) {
+  if (min === 1440) return "24";
+  const m = ((Math.round(min) % 1440) + 1440) % 1440;
+  const h = String(Math.floor(m / 60)).padStart(2, "0");
+  return m % 60 ? `${h}:${String(m % 60).padStart(2, "0")}` : h;
 }
 
 // litri per unita' del sensore (litri se l'unita' manca o e' sconosciuta)
@@ -22862,6 +23089,12 @@ const SHC_WT_STYLE = `
 .shc-wt-card .wt-empty{margin:12px 13px;padding:16px;text-align:center;border-radius:14px;border:1px dashed var(--shc-border);font-size:13px;font-weight:800;color:var(--shc-dim);line-height:1.4}
 .shc-wt-card .wt-tail{height:13px}
 .shc-wt-card [hidden]{display:none!important}
+.shc-zb-stepper{display:flex;align-items:center;gap:8px}
+.shc-zb-stepper span{min-width:58px;text-align:center;font-size:14px;font-weight:850;color:var(--shc-text)}
+.shc-zb-note{font-size:12px;line-height:1.45;color:var(--shc-dim);margin:6px 0 0}
+.wt-numbox{min-width:118px;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.wt-num{width:64px;border:1px solid var(--shc-border);border-radius:8px;background:transparent;color:var(--shc-text);font:inherit;font-size:14px;font-weight:850;text-align:center;padding:5px 2px;-moz-appearance:textfield}
+.wt-num::-webkit-outer-spin-button,.wt-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 `;
 
 class ShcWaterCard extends HTMLElement {
@@ -22871,8 +23104,10 @@ class ShcWaterCard extends HTMLElement {
       ...config,
       chart_days: Number(config.chart_days) === 30 ? 30 : 7,
       leak_minutes: Math.min(720, Math.max(0, num(config.leak_minutes, 120))),
-      night_from: Math.min(23, Math.max(0, Math.round(num(config.night_from, 1)))),
-      night_to: Math.min(24, Math.max(1, Math.round(num(config.night_to, 5)))),
+      leak_liters: Math.max(0, num(config.leak_liters, 0)),
+      night_enabled: !(config.night_enabled === false || ["false", "off", "no", "0"].includes(String(config.night_enabled).toLowerCase())),
+      night_from: Math.min(23.99, Math.max(0, shcWtMinutes(config.night_from) === null ? 1 : shcWtMinutes(config.night_from) / 60)),
+      night_to: Math.min(24, Math.max(0.01, shcWtMinutes(config.night_to) === null ? 5 : shcWtMinutes(config.night_to) / 60)),
       night_limit: Math.max(0, num(config.night_limit, 0)),
       flow_minutes: Math.min(30, Math.max(1, num(config.flow_minutes, 2))),
       price_per_m3: Math.max(0, num(config.price_per_m3 ?? config.price, 0)),
@@ -22880,8 +23115,16 @@ class ShcWaterCard extends HTMLElement {
     };
     this._unitPref = ["L", "m3"].includes(config.unit) ? config.unit : "auto";
     this._days = this._config.chart_days;
+    // helper delle impostazioni: nome scelto, predefinito, oppure false/"none" = non usare
+    this._h = {};
+    for (const k of Object.keys(SHC_WT_HELPERS)) {
+      const v = config[k];
+      this._h[k] = v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : SHC_WT_HELPERS[k];
+    }
     this._root = this._root || this.attachShadow({ mode: "open" });
     this._resolved = null;
+    this._nightKey = null;
+    this._leakKey = null;
     this._per = null;
     this._chart = null;
     this._night = null;
@@ -22892,6 +23135,32 @@ class ShcWaterCard extends HTMLElement {
     this._sel = null;
     this._build();
     if (this._hass) this.hass = this._hass;
+  }
+
+  // stato di un helper delle impostazioni (null se non esiste o non e' disponibile)
+  _hs(k) {
+    const id = this._h?.[k];
+    const st = id ? this._hass?.states[id] : null;
+    return st && !["unavailable", "unknown"].includes(st.state) ? st : null;
+  }
+
+  // impostazioni valide adesso: helper se esiste, altrimenti i valori YAML (minuti dalla mezzanotte per la notte)
+  _eff() {
+    const c = this._config;
+    const n = (k, d, hi) => {
+      const v = Number(this._hs(k)?.state);
+      return Number.isFinite(v) ? Math.min(hi, Math.max(0, v)) : d;
+    };
+    const on = this._hs("night_enabled_entity");
+    const f = shcWtMinutes(this._hs("night_from_entity")?.state);
+    const t = shcWtMinutes(this._hs("night_to_entity")?.state);
+    return {
+      leak_minutes: n("leak_minutes_entity", c.leak_minutes, 720),
+      leak_liters: n("leak_liters_entity", c.leak_liters, 1e6),
+      night_enabled: on ? on.state === "on" : c.night_enabled,
+      night_from: f === null ? Math.round(c.night_from * 60) : f,
+      night_to: t === null ? Math.round(c.night_to * 60) : t,
+    };
   }
 
   connectedCallback() {
@@ -22920,7 +23189,7 @@ class ShcWaterCard extends HTMLElement {
           <span class="shc-ap-chip"><ha-icon icon="mdi:water" style="--mdc-icon-size:22px;color:#0ea5e9"></ha-icon></span>
           <span class="shc-ap-headings"><span class="shc-ap-name"></span></span>
           <span class="shc-ap-badge off"><i class="shc-ap-dot"></i><span class="shc-ap-badge-label"></span></span>
-          <span class="shc-ap-tools"><button type="button" class="shc-ap-tool wt-unit" title="${T("unit_tip")}"><b style="font-size:10px;letter-spacing:-.2px">auto</b></button></span>
+          <span class="shc-ap-tools"><button type="button" class="shc-ap-tool shc-ap-settings wt-gear" hidden title="${T("set_title")}">${ICON_GEAR}</button><button type="button" class="shc-ap-tool wt-unit" title="${T("unit_tip")}"><b style="font-size:10px;letter-spacing:-.2px">auto</b></button></span>
         </div>
         <div class="wt-empty" hidden></div>
         <div class="wt-main">
@@ -22949,6 +23218,10 @@ class ShcWaterCard extends HTMLElement {
         </div>
       </article>`;
     this._q(".shc-ap-name").textContent = this._config.name || this._T("name");
+    this._q(".wt-gear").addEventListener("click", (e) => {
+      e.stopPropagation();
+      this._openSettings();
+    });
     this._q(".wt-unit").addEventListener("click", (e) => {
       e.stopPropagation();
       this._unitPref = this._unitPref === "auto" ? "L" : this._unitPref === "L" ? "m3" : "auto";
@@ -22964,6 +23237,120 @@ class ShcWaterCard extends HTMLElement {
         this._lastStats = 0;
         this._loadStats();
         this._update();
+      }),
+    );
+  }
+
+  // ---- pop-up impostazioni (ingranaggio) -----------------------------------
+  _row(label, valueHtml) {
+    return `<div class="shc-ap-row"><span class="shc-ap-row-label">${esc(label)}</span>${valueHtml}</div>`;
+  }
+
+  _openDialog(title, bodyHtml) {
+    let overlay = this._root.querySelector(".shc-ap-overlay");
+    if (!overlay) {
+      overlay = document.createElement("div");
+      overlay.className = "shc-ap-overlay";
+      overlay.hidden = true;
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay) this._closeSettings();
+      });
+      this._root.appendChild(overlay);
+    }
+    const keepScroll = overlay.dataset.title === title && !overlay.hidden ? overlay.querySelector(".shc-ap-dialog")?.scrollTop || 0 : 0;
+    overlay.dataset.title = title;
+    overlay.innerHTML = `<div class="shc-ap-dialog">
+      <div class="shc-ap-dialog-head"><h3>${esc(title)}</h3><button type="button" class="shc-ap-dialog-close">${ICON_CLOSE}</button></div>
+      <div class="shc-ap-dialog-body">${bodyHtml}</div>
+    </div>`;
+    if (keepScroll) overlay.querySelector(".shc-ap-dialog").scrollTop = keepScroll;
+    overlay.querySelector(".shc-ap-dialog-close").addEventListener("click", () => this._closeSettings());
+    overlay.hidden = false;
+    return overlay;
+  }
+
+  _closeSettings() {
+    const o = this._root.querySelector(".shc-ap-overlay");
+    if (o) o.hidden = true;
+    this._setOpen = false;
+  }
+
+  _setSig() {
+    return Object.keys(SHC_WT_HELPERS).map((k) => `${this._hs(k)?.state}`).join("|");
+  }
+
+  // il pop-up si ridisegna da solo quando un helper cambia (anche da un altro dispositivo), mai mentre si scrive
+  _liveSettings() {
+    if (!this._setOpen) return;
+    const sig = this._setSig();
+    if (sig === this._setSigOld) return;
+    if (this._root.activeElement?.matches?.("input")) return;
+    this._openSettings();
+  }
+
+  _numHtml(k, unit) {
+    const st = this._hs(k);
+    if (!st) return `<span class="shc-ap-row-val">${esc(this._T("set_na"))}</span>`;
+    const id = this._h[k];
+    return `<span class="shc-zb-stepper">
+      <button type="button" class="shc-at-pm" data-step="${esc(id)}" data-dir="-1">−</button>
+      <span class="wt-numbox"><input type="number" class="wt-num" data-num="${esc(id)}" inputmode="numeric" value="${esc(Math.round(Number(st.state)))}"> ${esc(unit)}</span>
+      <button type="button" class="shc-at-pm" data-step="${esc(id)}" data-dir="1">+</button>
+    </span>`;
+  }
+
+  _openSettings() {
+    const T = (k) => this._T(k);
+    const sw = this._hs("night_enabled_entity");
+    const sec = (cap, rows, note) => `<div class="shc-ap-sec"><div class="shc-ap-sec-cap">${esc(cap)}</div>${rows}${note ? `<p class="shc-zb-note">${esc(note)}</p>` : ""}</div>`;
+    const timeRow = (label, k) => {
+      const st = this._hs(k);
+      return this._row(label, st ? `<input type="time" class="shc-notif-time" data-time="${esc(this._h[k])}" value="${esc(String(st.state).slice(0, 5))}">` : `<span class="shc-ap-row-val">${esc(T("set_na"))}</span>`);
+    };
+    const html =
+      sec(T("set_leak"), this._row(T("set_leak_min"), this._numHtml("leak_minutes_entity", "min")) + this._row(T("set_leak_l"), this._numHtml("leak_liters_entity", "L")), T("set_leak_note")) +
+      sec(
+        T("set_night"),
+        this._row(T("set_night_on"), sw ? `<button type="button" class="shc-ap-switch${sw.state === "on" ? " on" : ""}" data-toggle="${esc(this._h.night_enabled_entity)}" aria-pressed="${sw.state === "on"}"></button>` : `<span class="shc-ap-row-val">${esc(T("set_na"))}</span>`) +
+          timeRow(T("set_night_from"), "night_from_entity") +
+          timeRow(T("set_night_to"), "night_to_entity"),
+        T("set_night_note"),
+      ) +
+      (Object.keys(SHC_WT_HELPERS).some((k) => !this._hs(k)) ? `<p class="shc-zb-note wt-miss">${esc(T("set_missing"))}</p>` : "");
+    const overlay = this._openDialog(T("set_title"), html);
+    this._setOpen = true;
+    this._setSigOld = this._setSig();
+    const call = (d, svc, data) => this._hass?.callService(d, svc, data);
+    overlay.querySelectorAll("[data-toggle]").forEach((b) =>
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        call("input_boolean", "toggle", { entity_id: b.dataset.toggle });
+      }),
+    );
+    const setNum = (id, v) => {
+      const st = this._hass.states[id];
+      if (!st) return;
+      const lo = Number.isFinite(Number(st.attributes.min)) ? Number(st.attributes.min) : 0;
+      const hi = Number.isFinite(Number(st.attributes.max)) ? Number(st.attributes.max) : 100000;
+      call("input_number", "set_value", { entity_id: id, value: Math.min(hi, Math.max(lo, v)) });
+    };
+    overlay.querySelectorAll("[data-step]").forEach((b) =>
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const st = this._hass.states[b.dataset.step];
+        if (!st) return;
+        setNum(b.dataset.step, Number(st.state) + (Number(st.attributes.step) || 1) * Number(b.dataset.dir));
+      }),
+    );
+    overlay.querySelectorAll("[data-num]").forEach((el) =>
+      el.addEventListener("change", () => {
+        const v = Number(el.value);
+        if (el.value !== "" && Number.isFinite(v)) setNum(el.dataset.num, v);
+      }),
+    );
+    overlay.querySelectorAll("[data-time]").forEach((el) =>
+      el.addEventListener("change", () => {
+        if (el.value) call("input_datetime", "set_datetime", { entity_id: el.dataset.time, time: `${el.value}:00` });
       }),
     );
   }
@@ -22987,6 +23374,7 @@ class ShcWaterCard extends HTMLElement {
     }
     this._pushLive();
     this._tickRun();
+    this._liveSettings();
   }
 
   // un campione nuovo ogni volta che il totale cambia (serve per portata e perdita senza richiamare la storia)
@@ -23003,6 +23391,15 @@ class ShcWaterCard extends HTMLElement {
 
   _tickRun() {
     const now = Date.now();
+    const e = this._eff();
+    const nk = `${e.night_enabled}|${e.night_from}|${e.night_to}`;
+    if (this._nightKey !== null && nk !== this._nightKey) {
+      this._night = null;
+      this._lastStats = 0;
+    }
+    this._nightKey = nk;
+    if (this._leakKey !== null && e.leak_minutes > Number(this._leakKey)) this._lastHist = 0;
+    this._leakKey = String(e.leak_minutes);
     if (this._resolved && this._hass?.callWS) {
       if (now - this._lastStats > 300000) this._loadStats();
       if (now - this._lastHist > 300000) this._loadHist();
@@ -23016,7 +23413,7 @@ class ShcWaterCard extends HTMLElement {
     this._histBusy = true;
     this._lastHist = Date.now();
     try {
-      const mins = Math.min(720, Math.max(this._config.leak_minutes, this._config.flow_minutes, 10)) + 10;
+      const mins = Math.min(720, Math.max(this._eff().leak_minutes, this._config.flow_minutes, 10)) + 10;
       const res = await this._hass.callWS({
         type: "history/history_during_period",
         start_time: new Date(Date.now() - mins * 60000).toISOString(),
@@ -23094,19 +23491,26 @@ class ShcWaterCard extends HTMLElement {
         const dt = new Date(y, m, d - (n - 1) + i);
         bars.push({ date: dt, raw: byDay[`${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`] || 0 });
       }
-      // notte: ultima finestra [dalle, alle) iniziata
-      const nf = this._config.night_from;
-      const nt = this._config.night_to;
-      let ns = new Date(y, m, d, nf);
-      if (ns.getTime() > now.getTime()) ns = new Date(y, m, d - 1, nf);
-      const len = (((nt - nf) % 24) + 24) % 24 || 24;
-      const ne = new Date(ns.getTime() + len * H);
-      const nrows = await q("hour", ns, 2 * H, ne);
-      const npack = pack(nrows.filter((r) => r.t < ne.getTime()), ns);
+      // notte: ultima finestra [dalle, alle) iniziata (orari al minuto)
+      const ef = this._eff();
+      let npack = null;
+      let ne = null;
+      if (ef.night_enabled) {
+        const nf = ef.night_from;
+        const nt = ef.night_to;
+        let ns = new Date(y, m, d, 0, nf);
+        if (ns.getTime() > now.getTime()) ns = new Date(y, m, d - 1, 0, nf);
+        const len = (((nt - nf) % 1440) + 1440) % 1440 || 1440;
+        ne = new Date(ns.getTime() + len * 60000);
+        const aligned = nf % 60 === 0 && len % 60 === 0;
+        const ns5 = aligned ? ns : new Date(Math.floor(ns.getTime() / 300000) * 300000);
+        const nrows = aligned ? await q("hour", ns, 2 * H, ne) : await q("5minute", ns5, 10 * 60000, ne);
+        npack = pack(nrows.filter((r) => r.t < ne.getTime()), ns5);
+      }
       if (id !== this._resolved) return;
       this._per = per;
       this._chart = { bars, last: lastRow ? lastRow.st : null };
-      this._night = npack ? { sum: npack.sum, last: npack.last, live: now.getTime() < ne.getTime() } : { sum: 0, last: null, live: false, empty: true };
+      this._night = !ef.night_enabled ? null : npack ? { sum: npack.sum, last: npack.last, live: now.getTime() < ne.getTime() } : { sum: 0, last: null, live: false, empty: true };
       this._statsErr = false;
     } catch (e) {
       this._statsErr = true;
@@ -23172,7 +23576,9 @@ class ShcWaterCard extends HTMLElement {
 
   // minuti di acqua senza pause (a blocchi da 5 minuti), 0 se non c'e' perdita
   _leakMinutes() {
-    const N = this._config.leak_minutes;
+    const eff = this._eff();
+    const N = eff.leak_minutes;
+    this._leakVol = 0;
     if (!N || !this._histOk || !this._series?.length) return 0;
     const bins = Math.max(2, Math.ceil(N / 5));
     const w = (N * 60000) / bins;
@@ -23183,6 +23589,11 @@ class ShcWaterCard extends HTMLElement {
       const b = this._valueAt(e - w);
       if (a === null || b === null || !(a - b > 0)) return 0;
     }
+    // soglia di litri nell'intera finestra (0 = conta solo la durata)
+    const va = this._valueAt(now);
+    const vb = this._valueAt(now - N * 60000);
+    this._leakVol = va !== null && vb !== null ? Math.max(0, va - vb) : 0;
+    if (eff.leak_liters > 0 && this._leakVol < eff.leak_liters) return 0;
     return N;
   }
 
@@ -23208,7 +23619,8 @@ class ShcWaterCard extends HTMLElement {
     const unavailable = ["unavailable", "unknown"].includes(st.state);
     const flow = unavailable ? null : this._flow();
     const leakMin = this._leakMinutes();
-    const nightOver = this._night && cfg.night_limit > 0 && this._nightL() > cfg.night_limit;
+    const eff = this._eff();
+    const nightOver = eff.night_enabled && this._night && cfg.night_limit > 0 && this._nightL() > cfg.night_limit;
     const running = flow !== null && flow > 0;
     card.className = `shc-ap-card shc-wt-card ${unavailable ? "is-unavailable" : running ? "is-run" : "is-off"}${leakMin || nightOver ? " has-alarm" : ""}`;
     if (unavailable) this._setBadge("unavailable", this._T("unavailable"));
@@ -23220,11 +23632,12 @@ class ShcWaterCard extends HTMLElement {
     const warn = this._q(".shc-ap-warn");
     if (leakMin) {
       warn.hidden = false;
-      this._q(".wt-warn-t").textContent = this._T("warn_leak", { n: leakMin });
+      this._q(".wt-warn-t").textContent = eff.leak_liters > 0 ? this._T("warn_leak_l", { n: leakMin, v: this._fmtVol(this._leakVol) }) : this._T("warn_leak", { n: leakMin });
     } else if (nightOver) {
       warn.hidden = false;
       this._q(".wt-warn-t").textContent = this._T("warn_night", { v: this._fmtVol(this._nightL()), l: this._fmtVol(cfg.night_limit) });
     } else warn.hidden = true;
+    this._q(".wt-gear").hidden = !Object.keys(SHC_WT_HELPERS).some((k) => this._hs(k));
     // pulsante unita'
     this._q(".wt-unit b").textContent = { auto: "auto", L: "L", m3: "m³" }[this._unitPref];
     // tessere
@@ -23253,10 +23666,10 @@ class ShcWaterCard extends HTMLElement {
     this._drawChart();
     // notte
     const nb = this._q(".wt-night");
-    nb.hidden = !this._night;
-    if (this._night) {
+    nb.hidden = !this._night || !eff.night_enabled;
+    if (this._night && eff.night_enabled) {
       nb.classList.toggle("bad", !!nightOver);
-      this._q(".wt-night-l").textContent = this._T("night", { a: String(cfg.night_from).padStart(2, "0"), b: String(cfg.night_to).padStart(2, "0") });
+      this._q(".wt-night-l").textContent = this._T("night", { a: shcWtHM(eff.night_from), b: shcWtHM(eff.night_to) });
       this._q(".wt-night-v").textContent = this._fmtVol(this._nightL());
     }
     const note = this._q(".wt-note");
@@ -23382,9 +23795,19 @@ class ShcWaterCardEditor extends ShcSimpleCardEditorBase {
       ]},
       { title: T("ed_alerts"), fields: [
         { key: "leak_minutes", label: T("ed_leak"), kind: "number", placeholder: "120", hint: T("ed_leak_hint") },
+        { key: "leak_liters", label: T("ed_leak_l"), kind: "number", placeholder: "0", hint: T("ed_leak_l_hint") },
+        { key: "night_enabled", label: T("ed_night_on"), kind: "bool", def: true, hint: T("ed_night_on_hint") },
         { key: "night_from", label: T("ed_night_from"), kind: "number", placeholder: "1" },
         { key: "night_to", label: T("ed_night_to"), kind: "number", placeholder: "5" },
         { key: "night_limit", label: T("ed_night_limit"), kind: "number", placeholder: "0", hint: T("ed_night_limit_hint") },
+      ]},
+      { title: T("ed_helpers"), fields: [
+        { key: "_hint", kind: "hint", label: T("ed_helpers_hint") },
+        { key: "leak_minutes_entity", label: T("ed_h_leak_min"), domain: ["input_number"] },
+        { key: "leak_liters_entity", label: T("ed_h_leak_l"), domain: ["input_number"] },
+        { key: "night_enabled_entity", label: T("ed_h_night_on"), domain: ["input_boolean"] },
+        { key: "night_from_entity", label: T("ed_h_night_from"), domain: ["input_datetime"] },
+        { key: "night_to_entity", label: T("ed_h_night_to"), domain: ["input_datetime"] },
       ]},
       { title: T("ed_cost"), fields: [
         { key: "price_per_m3", label: T("ed_price"), kind: "number", placeholder: "2.10", hint: T("ed_price_hint") },

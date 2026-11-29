@@ -14,8 +14,8 @@ Funziona con **un solo sensore**: quello che conta *tutta* l'acqua passata e sal
 | Totale | il valore del sensore |
 | Portata adesso (L/min) | dal tuo sensore di portata, oppure calcolata dalla card sugli ultimi 2 minuti (0 se non passa acqua) |
 | Grafico | litri di ogni giorno, ultimi 7 o 30 giorni. Tocca una barra per vedere il valore |
-| Perdita | se l'acqua scorre **senza mai fermarsi** per 120 minuti (puoi cambiare) la card diventa rossa |
-| Notte | litri consumati tra l'1 e le 5; avviso se superano un limite che scegli tu |
+| Perdita | se l'acqua scorre **senza mai fermarsi** per 120 minuti (puoi cambiare) la card diventa rossa; se vuoi, solo se in quel tempo passano almeno X litri (vedi [Impostazioni dal pop-up](#impostazioni-dal-pop-up-ingranaggio-dalla-1370)) |
+| Notte | litri consumati tra l'1 e le 5 (orari e interruttore si cambiano dal pop-up); avviso se superano un limite che scegli tu |
 | Costo | mese e anno, se scrivi il prezzo dell'acqua |
 
 Il pulsante in alto a destra cambia l'unità grande: **auto** (litri se pochi, m³ se tanti), **L**, **m³**. Sotto ogni numero vedi sempre anche l'altra unità.
@@ -89,11 +89,50 @@ Nella card: `entity` = "Acqua totale", `flow_entity` = "Acqua portata". Il total
 | `unit` | Unità grande: `L` o `m3` (vuoto = automatica) | automatica |
 | `chart_days` | Giorni del grafico: `7` o `30` | 7 |
 | `leak_minutes` | Minuti di acqua senza pause per l'avviso perdita; `0` = spento | 120 |
-| `night_from`, `night_to` | Ore della notte | 1 e 5 |
+| `leak_liters` | Litri minimi nel periodo di `leak_minutes` perché scatti l'avviso; `0` = conta solo la durata | 0 |
+| `night_enabled` | `false` = niente controllo del consumo di notte | `true` |
+| `night_from`, `night_to` | Inizio e fine della notte: ore (`1`, `5`) o `"HH:MM"` (`"22:30"`) | 1 e 5 |
+| `leak_minutes_entity` | Helper `input_number` dei minuti di perdita (pop-up) | `input_number.acqua_perdita_minuti` |
+| `leak_liters_entity` | Helper `input_number` dei litri di perdita | `input_number.acqua_perdita_litri` |
+| `night_enabled_entity` | Helper `input_boolean` della sorveglianza notturna | `input_boolean.acqua_sorveglianza_notturna` |
+| `night_from_entity`, `night_to_entity` | Helper `input_datetime` (solo ora) di inizio e fine notte | `input_datetime.acqua_notte_dalle`, `input_datetime.acqua_notte_alle` |
 | `night_limit` | Litri di notte oltre i quali scatta l'avviso; `0` = solo il numero | 0 |
 | `price_per_m3` | Prezzo dell'acqua in euro per m³ (mostra il costo di mese e anno) | spento |
 | `currency` | Simbolo della valuta | € |
 | `flow_minutes` | Minuti usati per calcolare la portata | 2 |
+
+## Impostazioni dal pop-up (ingranaggio, dalla 1.37.0)
+
+Con il package [`packages/consumi_acqua.yaml`](../packages/consumi_acqua.yaml) la card ha un **ingranaggio** in alto (accanto al pulsante dell'unità). Il pop-up si apre sopra la card e ha:
+
+- **Perdita**: *Flusso continuo per* (minuti, predefinito 120) e *Litri in quel tempo* (predefinito 0). L'avviso scatta se l'acqua scorre senza fermarsi per quei minuti **e**, se metti dei litri, in quel tempo ne passano almeno quelli (esempio: "più di 300 litri in 120 minuti di flusso continuo"). 0 minuti = avviso spento; 0 litri = conta solo la durata. Si cambia con **−** / **+** o scrivendo il numero.
+- **Sorveglianza notturna**: un **interruttore** per accendere o spegnere il controllo di notte e gli orari **Dalle ore** / **Alle ore** (anche a minuti, per esempio 22:30-06:00, a cavallo della mezzanotte).
+
+I valori restano **salvati in Home Assistant** (negli helper del package) e valgono anche per le **notifiche**: l'avviso perdita e l'avviso del consumo di notte del package usano gli stessi minuti, litri, orari e interruttore. Le notifiche rispettano gli interruttori `notifiche_push` e `notifiche_telegram` di [`notifiche_canali.yaml`](../packages/notifiche_canali.yaml): push spenta = niente push, Telegram acceso = anche Telegram.
+
+### Come si attiva
+
+1. Copia [`packages/consumi_acqua.yaml`](../packages/consumi_acqua.yaml) in `/config/packages/` (e, se ti serve, anche [`packages/notifiche_canali.yaml`](../packages/notifiche_canali.yaml)). Se hai usato `examples/acqua_contatore_impulsi.yaml` il sensore `sensor.acqua_totale_litri` esiste già; altrimenti cerca e sostituisci quel nome con il tuo sensore del totale **in litri**.
+2. Scrivi il tuo servizio notify al posto di `notify.mobile_app_il_tuo_telefono` (2 punti, cerca "CAMBIA").
+3. **Riavvia Home Assistant** (riavvio completo). Al primo avvio il package scrive i valori iniziali (120 minuti, 0 litri, notte 01:00-05:00 accesa) e non li tocca più.
+4. Premi **Ctrl+F5**: sulla card compare l'ingranaggio. Non serve cambiare nulla nella card: i nomi degli helper sono quelli predefiniti.
+
+### Se non hai il package
+
+Niente cambia: l'ingranaggio **non compare** e la card usa i valori scritti in YAML (`leak_minutes`, `leak_liters`, `night_enabled`, `night_from`, `night_to`) o quelli di prima (120 minuti, notte 1-5). Se hai chiamato gli helper in un altro modo, scrivi i loro nomi in `leak_minutes_entity`, `leak_liters_entity`, `night_enabled_entity`, `night_from_entity`, `night_to_entity` (anche dall'editor visuale, sezione **Impostazioni dal pop-up**). Con `false` una di queste opzioni non viene usata.
+
+```yaml
+type: custom:shc-water-card
+entity: sensor.acqua_totale_litri
+# facoltativo: valori di riserva se gli helper non ci sono
+leak_minutes: 120
+leak_liters: 0
+night_enabled: true
+night_from: "01:00"
+night_to: "05:00"
+```
+
+> Dettaglio sull'avviso di perdita nel package: parte una volta per ogni "flusso continuo" (l'acqua è "in uso" se negli ultimi 5 minuti è passato almeno 1 litro); l'avviso scatta quando resta "in uso" per tutti i minuti scelti. Per cambiare i minuti mentre un flusso è già in corso vale il nuovo valore dal flusso successivo.
 
 ## Se qualcosa non va
 

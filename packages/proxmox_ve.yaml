@@ -1,3 +1,6 @@
+# NOTA (1.37.0): con le versioni recenti dell'integrazione Proxmox VE del core la configurazione YAML non e' piu'
+# possibile: aggiungi l'integrazione da Impostazioni > Dispositivi e servizi. Questo file serve solo con le versioni
+# vecchie. La card shc-proxmox-card trova da sola le entita' della nuova integrazione (docs/proxmox.md).
 # Integrazione ufficiale Proxmox VE (card stato nodo/dischi) — configurata
 # via YAML invece che da interfaccia perché HA sovrascrive sempre
 # core.config_entries con lo stato in memoria ad ogni riavvio: il percorso
