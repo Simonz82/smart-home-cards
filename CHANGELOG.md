@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-29 - 1.36.1: parking card accuracy row
+
+- **Parking card**: when the stop was saved at the centre of a zone (home or the usual parking zone, accuracy 0) the Accuracy row said "At home" even if the car was in another zone. It now says "Zone centre"; the zone name is already in the Address row.
+
 ## 2026-11-29 - 1.36.0: parking card - parking history pop-up, usual zone, Bluetooth priority
 
 - **`packages/auto_parcheggio.yaml` - usual parking zone**: new helpers `input_text.auto_parcheggio_auto<N>_zona` (`zone.xxx`, empty = Home). The "at home" branch of `script.auto_parcheggio_leggi` now also triggers when the person is in the usual zone and saves the centre and the name of that zone (before it always used Home). New `zona` field of the script. In the card's gear panel: "Usual parking zone" row (`zone_entity`). Needs the updated package and a restart.

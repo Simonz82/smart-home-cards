@@ -20900,6 +20900,7 @@ Object.assign(SHC_I18N.it, {
   "pk.m_attivita": "In auto",
   "pk.m_manuale": "Pulsante",
   "pk.at_home": "A casa",
+  "pk.acc_zone": "Centro zona",
   "pk.history": "Storico soste",
   "pk.set_zone": "Zona abituale di parcheggio",
   "pk.set_zone_ph": "zone.xxx (vuoto = Casa)",
@@ -20975,6 +20976,7 @@ Object.assign(SHC_I18N.en, {
   "pk.m_attivita": "In vehicle",
   "pk.m_manuale": "Button",
   "pk.at_home": "At home",
+  "pk.acc_zone": "Zone centre",
   "pk.history": "Parking history",
   "pk.set_zone": "Usual parking zone",
   "pk.set_zone_ph": "zone.xxx (empty = Home)",
@@ -21050,6 +21052,7 @@ Object.assign(SHC_I18N.nl, {
   "pk.m_attivita": "In voertuig",
   "pk.m_manuale": "Knop",
   "pk.at_home": "Thuis",
+  "pk.acc_zone": "Midden van zone",
   "pk.history": "Parkeergeschiedenis",
   "pk.set_zone": "Gebruikelijke parkeerzone",
   "pk.set_zone_ph": "zone.xxx (leeg = Thuis)",
@@ -21373,7 +21376,7 @@ class ShcParkingCard extends ShcDeviceCardBase {
     } else this._setRow("pk-r-dist", "—", false);
     const me = d.method ? T("pk.m_" + d.method) : "";
     this._setRow("pk-r-by", [d.by, me !== "pk.m_" + d.method ? me : ""].filter(Boolean).join(" · "), !!(d.by || me));
-    this._setRow("pk-r-acc", d.acc ? `± ${Math.round(d.acc)} m` : T("pk.at_home"), true);
+    this._setRow("pk-r-acc", d.acc ? `± ${Math.round(d.acc)} m` : T("pk.acc_zone"), true); // 0 = salvata al centro di una zona (casa o zona abituale), non GPS
   }
 
   // mappa a tessere OpenStreetMap (immagini normali, niente WebGL): 3x3 tessere centrate sul punto
