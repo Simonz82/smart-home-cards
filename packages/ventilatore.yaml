@@ -99,18 +99,22 @@ automation:
         value_template: "{{ this.attributes.last_triggered == None or this.attributes.last_triggered < today_at('00:00') }}"
     action:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_il_tuo_telefono
             data:
               title: "💧 Allarme Ventilatore"
               message: "Il serbatoio dell'acqua è vuoto. Riempilo!"
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_del_partner
             data:
@@ -253,18 +257,22 @@ automation:
         data:
           value: "{{ trigger.to_state.state | float(0) }}"
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_il_tuo_telefono
             data:
               title: "🧽 Ventilatore da pulire"
               message: "Sono passate {{ trigger.to_state.state | int(0) }} ore di utilizzo dall'ultima pulizia. E' ora di pulirlo."
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_del_partner
             data:

@@ -185,9 +185,11 @@ automation:
              and states('input_number.macchina_caffe_capsule') | float <= states('input_number.macchina_caffe_soglia') | float }}
     actions:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_il_tuo_telefono
             data:
@@ -214,9 +216,11 @@ automation:
              and states('input_number.macchina_caffe_vaschetta') | float(0) >= states('input_number.macchina_caffe_vaschetta_ogni') | float(0) }}
     actions:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_il_tuo_telefono
             data:

@@ -56,6 +56,8 @@ Come si combinano con gli interruttori di ogni evento: la notifica parte solo se
 
 Nota per chi aggiorna: prima di questa versione i messaggi Telegram partivano insieme alle push. Ora Telegram è un canale a parte e parte solo se accendi `notifiche_telegram`.
 
+Le push invece si fermano solo se `input_boolean.notifiche_push` esiste ed è **spento**: se copi un solo package senza `notifiche_canali.yaml`, le push partono come prima.
+
 ## Esempio completo: notifica fine ciclo lavatrice
 
 Helper da creare (Impostazioni → Dispositivi e servizi → Helper → Aggiungi helper → Interruttore):

@@ -303,9 +303,11 @@ automation:
             sequence:
               #notifica push
               - if:
-                  - condition: state
-                    entity_id: input_boolean.notifiche_push
-                    state: "on"
+                  - condition: not
+                    conditions:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "off"
                 then:
                   - service: notify.gruppo_fritzbox
                     data:
@@ -342,9 +344,11 @@ automation:
             sequence:
               # notifiche push
               - if:
-                  - condition: state
-                    entity_id: input_boolean.notifiche_push
-                    state: "on"
+                  - condition: not
+                    conditions:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "off"
                 then:
                   - service: notify.gruppo_fritzbox
                     data:

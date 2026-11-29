@@ -82,18 +82,22 @@ script:
               message: "🕓 Recupero notifiche: durante l'assenza di connessione internet (a partire dalle <b>{{ orario_coda }}</b>) l'UPS ha registrato eventi non notificati in tempo reale. Stato attuale: <b>{{ states('sensor.ups_stato') }}</b>, ingresso {{ states('sensor.ups_tensione_di_ingresso') }}V, batteria {{ states('sensor.ups_carica_batterie') }}%."
               title: "🕓<b>Notifiche UPS recuperate</b>"
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_il_tuo_telefono
             data:
               message: "Recupero notifiche UPS: eventi dalle {{ orario_coda }} non inviati per assenza internet. Stato attuale: {{ states('sensor.ups_stato') }}."
               title: "🕓 Notifiche UPS recuperate"
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_del_partner
             data:
@@ -157,9 +161,11 @@ automation:
                           message: "{{ message_content }}"
                           title: "{{ message_title }}"
                   - if:
-                      - condition: state
-                        entity_id: input_boolean.notifiche_push
-                        state: "on"
+                      - condition: not
+                        conditions:
+                          - condition: state
+                            entity_id: input_boolean.notifiche_push
+                            state: "off"
                     then:
                       - action: notify.mobile_app_il_tuo_telefono
                         data:
@@ -168,9 +174,11 @@ automation:
                           data:
                             color: "#ff0000"
                   - if:
-                      - condition: state
-                        entity_id: input_boolean.notifiche_push
-                        state: "on"
+                      - condition: not
+                        conditions:
+                          - condition: state
+                            entity_id: input_boolean.notifiche_push
+                            state: "off"
                     then:
                       - action: notify.mobile_app_del_partner
                         data:
@@ -246,9 +254,11 @@ automation:
                           message: "{{ message_content }}"
                           title: "{{ message_title }}"
                   - if:
-                      - condition: state
-                        entity_id: input_boolean.notifiche_push
-                        state: "on"
+                      - condition: not
+                        conditions:
+                          - condition: state
+                            entity_id: input_boolean.notifiche_push
+                            state: "off"
                     then:
                       - action: notify.mobile_app_il_tuo_telefono
                         data:
@@ -257,9 +267,11 @@ automation:
                           data:
                             color: "#23DC16"
                   - if:
-                      - condition: state
-                        entity_id: input_boolean.notifiche_push
-                        state: "on"
+                      - condition: not
+                        conditions:
+                          - condition: state
+                            entity_id: input_boolean.notifiche_push
+                            state: "off"
                     then:
                       - action: notify.mobile_app_del_partner
                         data:
@@ -308,18 +320,22 @@ automation:
         value_template: "{{ trigger.to_state.state not in ['unknown', 'unavailable', trigger.from_state.state] }}"
     actions:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_il_tuo_telefono
             data:
               title: "🔋 Autotest UPS"
               message: "Risultato autotest batteria UPS: {{ trigger.to_state.state }}"
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_del_partner
             data:
@@ -342,18 +358,22 @@ automation:
         value_template: "{{ mfr_date is not none and mfr_date.month == now().month and mfr_date.day == now().day and batteria_eta_anni >= 3 }}"
     actions:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_il_tuo_telefono
             data:
               title: "🔋 Manutenzione UPS"
               message: "La batteria dell'UPS ha {{ batteria_eta_anni }} anni. Valuta un controllo o la sostituzione."
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_del_partner
             data:

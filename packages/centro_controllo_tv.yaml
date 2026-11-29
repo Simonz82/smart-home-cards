@@ -875,9 +875,11 @@ automation:
                     state: "on"
                 sequence:
                   - if:
-                      - condition: state
-                        entity_id: input_boolean.notifiche_push
-                        state: "on"
+                      - condition: not
+                        conditions:
+                          - condition: state
+                            entity_id: input_boolean.notifiche_push
+                            state: "off"
                     then:
                       - service: notify.gruppo_centro_elettrodomestici_4
                         continue_on_error: true

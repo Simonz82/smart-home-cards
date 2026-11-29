@@ -919,9 +919,11 @@ automation:
                           title: "<b>{{states('input_text.nome_elettrodomestico_1')}}</b>"
 
                   - if:
-                      - condition: state
-                        entity_id: input_boolean.notifiche_push
-                        state: "on"
+                      - condition: not
+                        conditions:
+                          - condition: state
+                            entity_id: input_boolean.notifiche_push
+                            state: "off"
                     then:
                       - service: notify.mobile_app_il_tuo_telefono
                         data:
@@ -933,9 +935,11 @@ automation:
                             💰 Spesi: {{state_attr('sensor.time_on_elettrodomestici_1','costo_ciclo_elettrodomestici_1')}} €
 
                   - if:
-                      - condition: state
-                        entity_id: input_boolean.notifiche_push
-                        state: "on"
+                      - condition: not
+                        conditions:
+                          - condition: state
+                            entity_id: input_boolean.notifiche_push
+                            state: "off"
                     then:
                       - service: notify.mobile_app_del_partner
                         data:

@@ -127,9 +127,11 @@ script:
     mode: single
     sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_il_tuo_telefono
             data:
@@ -441,9 +443,11 @@ automation:
                 Offline da oltre {{ soglia }} minuti: {{ ns.l | join(', ') }}.
                 {% endif %}
           - if:
-              - condition: state
-                entity_id: input_boolean.notifiche_push
-                state: "on"
+              - condition: not
+                conditions:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_push
+                    state: "off"
             then:
               - action: notify.mobile_app_il_tuo_telefono
                 data:
@@ -460,9 +464,11 @@ automation:
             value_template: "{{ tornati | count > 0 }}"
         then:
           - if:
-              - condition: state
-                entity_id: input_boolean.notifiche_push
-                state: "on"
+              - condition: not
+                conditions:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_push
+                    state: "off"
             then:
               - action: notify.mobile_app_il_tuo_telefono
                 data:
@@ -497,9 +503,11 @@ automation:
                 {% endfor %}
                 {{ ns.l | join(', ') }}
           - if:
-              - condition: state
-                entity_id: input_boolean.notifiche_push
-                state: "on"
+              - condition: not
+                conditions:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_push
+                    state: "off"
             then:
               - action: notify.mobile_app_il_tuo_telefono
                 data:
@@ -520,9 +528,11 @@ automation:
             value_template: "{{ nuovi | length > 0 }}"
         then:
           - if:
-              - condition: state
-                entity_id: input_boolean.notifiche_push
-                state: "on"
+              - condition: not
+                conditions:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_push
+                    state: "off"
             then:
               - action: notify.mobile_app_il_tuo_telefono
                 data:

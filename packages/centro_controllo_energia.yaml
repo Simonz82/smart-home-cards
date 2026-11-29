@@ -626,18 +626,22 @@ automation:
                     state: "on"
                 sequence:
                   - if:
-                      - condition: state
-                        entity_id: input_boolean.notifiche_push
-                        state: "on"
+                      - condition: not
+                        conditions:
+                          - condition: state
+                            entity_id: input_boolean.notifiche_push
+                            state: "off"
                     then:
                       - service: notify.mobile_app_il_tuo_telefono
                         data:
                           message: "⚠️ ATTENZIONE. Superati i {{ states('input_number.soglia_lavoro_casa_w') }}w ⚡️"
                           title: "⚠️ Consumi Elevati ⚠️"
                   - if:
-                      - condition: state
-                        entity_id: input_boolean.notifiche_push
-                        state: "on"
+                      - condition: not
+                        conditions:
+                          - condition: state
+                            entity_id: input_boolean.notifiche_push
+                            state: "off"
                     then:
                       - service: notify.mobile_app_del_partner
                         data:
@@ -687,18 +691,22 @@ automation:
                       message: "Oggi {{ now().day }}/{{ now().month }}/{{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_oggi_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_giornaliero_casa') }} €."
                       title: "<b>💰⚡️ Consumi Giornalieri ⚡️💰</b>"
               - if:
-                  - condition: state
-                    entity_id: input_boolean.notifiche_push
-                    state: "on"
+                  - condition: not
+                    conditions:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "off"
                 then:
                   - service: notify.mobile_app_il_tuo_telefono
                     data:
                       message: "Oggi {{ now().day }}/{{ now().month }}/{{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_oggi_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_giornaliero_casa') }} €."
                       title: "💰⚡️ Consumi ⚡️💰"
               - if:
-                  - condition: state
-                    entity_id: input_boolean.notifiche_push
-                    state: "on"
+                  - condition: not
+                    conditions:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "off"
                 then:
                   - service: notify.mobile_app_del_partner
                     data:
@@ -727,18 +735,22 @@ automation:
                       message: "Nel mese di {{ ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'][now().month-1] }} hai consumato ⚡️ {{ states('sensor.energia_mese_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_mensile_casa') }} €."
                       title: "<b>💰⚡️ Consumi Mensili ⚡️💰</b>"
               - if:
-                  - condition: state
-                    entity_id: input_boolean.notifiche_push
-                    state: "on"
+                  - condition: not
+                    conditions:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "off"
                 then:
                   - service: notify.mobile_app_il_tuo_telefono
                     data:
                       message: "Nel mese di {{ ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'][now().month-1] }} hai consumato ⚡️ {{ states('sensor.energia_mese_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_mensile_casa') }} €."
                       title: "💰⚡️ Consumi ⚡️💰"
               - if:
-                  - condition: state
-                    entity_id: input_boolean.notifiche_push
-                    state: "on"
+                  - condition: not
+                    conditions:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "off"
                 then:
                   - service: notify.mobile_app_del_partner
                     data:
@@ -767,18 +779,22 @@ automation:
                       message: "Nel {{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_anno_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_annuale_casa') }} €."
                       title: "<b>💰⚡️ Consumi Annuali ⚡️💰</b>"
               - if:
-                  - condition: state
-                    entity_id: input_boolean.notifiche_push
-                    state: "on"
+                  - condition: not
+                    conditions:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "off"
                 then:
                   - service: notify.mobile_app_il_tuo_telefono
                     data:
                       message: "Nel {{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_anno_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_annuale_casa') }} €."
                       title: "💰⚡️ Consumi ⚡️💰"
               - if:
-                  - condition: state
-                    entity_id: input_boolean.notifiche_push
-                    state: "on"
+                  - condition: not
+                    conditions:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "off"
                 then:
                   - service: notify.mobile_app_del_partner
                     data:

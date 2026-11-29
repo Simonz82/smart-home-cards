@@ -67,9 +67,11 @@ automation:
         state: "off"
     actions:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_il_tuo_telefono
             data:
@@ -81,9 +83,11 @@ automation:
                 channel: general
                 sticky: "true"
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_del_partner
             data:
@@ -117,9 +121,11 @@ automation:
         below: 1.0
     actions:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_il_tuo_telefono
             data:
@@ -131,9 +137,11 @@ automation:
                 channel: general
                 sticky: "true"
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_del_partner
             data:
@@ -181,9 +189,11 @@ automation:
         state: "off"
     actions:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_il_tuo_telefono
             data:
@@ -196,9 +206,11 @@ automation:
                 channel: general
                 sticky: "true"
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_del_partner
             data:
@@ -251,9 +263,11 @@ automation:
         state: "off"
     actions:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_il_tuo_telefono
             data:
@@ -266,9 +280,11 @@ automation:
                 channel: general
                 sticky: "true"
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_del_partner
             data:
@@ -299,9 +315,11 @@ automation:
         value_template: "{{ trigger.to_state.state not in ['unavailable', 'unknown', 'none'] }}"
     actions:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - action: notify.mobile_app_il_tuo_telefono
             data:

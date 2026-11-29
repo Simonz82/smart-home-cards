@@ -873,9 +873,11 @@ script:
     alias: Backup HA
     sequence:
     - if:
-        - condition: state
-          entity_id: input_boolean.notifiche_push
-          state: "on"
+        - condition: not
+          conditions:
+            - condition: state
+              entity_id: input_boolean.notifiche_push
+              state: "off"
       then:
         - data_template:
             message: 💾 Backup in corso 💾
@@ -1071,9 +1073,11 @@ automation:
         state: 'on'
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: "Stai utilizzando il {{ states('sensor.memory_use_percent') }} % di RAM disponibile"
@@ -1095,9 +1099,11 @@ automation:
         state: 'on'
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: "🌡Temperatura elevata. Sono stati raggiunti {{ states('sensor.cpu_temperatura') }} °C 🌡 "
@@ -1119,9 +1125,11 @@ automation:
         state: 'on'
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: "Stai utilizzando il {{ states('sensor.processor_use') }} % di CPU disponibile"
@@ -1143,9 +1151,11 @@ automation:
         state: 'on'
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: "Stai utilizzando il {{ states('sensor.disk_use_percent') }} % di DISCO disponibile "
@@ -1164,9 +1174,11 @@ automation:
         state: 'on'
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: "🔐 Certificato SSL Scaduto 🔐"
@@ -1186,9 +1198,11 @@ automation:
       sequence:
       - delay: '00:00:05'
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: "✅ Home Assistant Avviato ✅"
@@ -1208,9 +1222,11 @@ automation:
       sequence:
       - delay: '00:01:00'
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: "{{ states('sensor.template_tempo_di_avvio_homeassistant') }}"
@@ -1229,9 +1245,11 @@ automation:
         state: 'on'
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: "Login Errato - {{as_timestamp(now()) | timestamp_custom('%d/%m/%Y - %H:%M', True) }}"
@@ -1268,9 +1286,11 @@ automation:
           {% endif %}
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: >
@@ -1310,9 +1330,11 @@ automation:
           {% endif %}
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: >
@@ -1352,9 +1374,11 @@ automation:
           {% endif %}
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: >
@@ -1402,9 +1426,11 @@ automation:
           {% endif %}
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: >
@@ -1473,9 +1499,11 @@ automation:
           {% endif %}
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: "Riavvio Programmato HA - {{as_timestamp(now()) | timestamp_custom('%d/%m/%Y - %H:%M', True) }}"
@@ -1509,9 +1537,11 @@ automation:
           {% endif %}
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: "Riavvio Programmato Server - {{as_timestamp(now()) | timestamp_custom('%d/%m/%Y - %H:%M', True) }}"
@@ -1532,9 +1562,11 @@ automation:
         state: 'on'
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: "Avvio Ventola Rack"
@@ -1555,9 +1587,11 @@ automation:
         state: 'on'
       sequence:
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - data_template:
               message: Temperatura OK Ventola Rack Spenta

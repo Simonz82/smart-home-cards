@@ -865,9 +865,11 @@ automation:
                           title: "<b>{{ states('input_text.nome_elettrodomestico_3') }}</b>"
 
                   - if:
-                      - condition: state
-                        entity_id: input_boolean.notifiche_push
-                        state: "on"
+                      - condition: not
+                        conditions:
+                          - condition: state
+                            entity_id: input_boolean.notifiche_push
+                            state: "off"
                     then:
                       - service: notify.mobile_app_il_tuo_telefono
                         data:
@@ -879,9 +881,11 @@ automation:
                           title: "{{ states('input_text.nome_elettrodomestico_3') }}"
 
                   - if:
-                      - condition: state
-                        entity_id: input_boolean.notifiche_push
-                        state: "on"
+                      - condition: not
+                        conditions:
+                          - condition: state
+                            entity_id: input_boolean.notifiche_push
+                            state: "off"
                     then:
                       - service: notify.mobile_app_del_partner
                         data:
@@ -1012,9 +1016,11 @@ automation:
               message: "{{ msg_body }}"
               title: "<b>{{ msg_title }}</b>"
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - service: notify.mobile_app_il_tuo_telefono
             data:
@@ -1024,9 +1030,11 @@ automation:
                 color: "{{ msg_color }}"
                 priority: high
       - if:
-          - condition: state
-            entity_id: input_boolean.notifiche_push
-            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
         then:
           - service: notify.mobile_app_del_partner
             data:
