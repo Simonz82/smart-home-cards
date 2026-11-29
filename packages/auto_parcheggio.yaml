@@ -349,12 +349,12 @@ script:
           count: 3
           sequence:
             - variables:
-                inizio: "{{ now() }}"
+                inizio: "{{ now().timestamp() }}"
             - action: "notify.mobile_app_{{ p }}"
               data:
                 message: request_location_update
             # aspetta che il tracker si aggiorni (se le coordinate non cambiano non arriva nulla: dopo 25 s si va avanti)
-            - wait_template: "{{ states[tracker].last_updated > inizio }}"
+            - wait_template: "{{ states[tracker].last_updated.timestamp() > inizio | float(0) }}"
               timeout: "00:00:25"
               continue_on_timeout: true
             - delay: "00:00:04"

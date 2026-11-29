@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-29 - 1.35.1: parking package saves the position away from home again
+
+- **`packages/auto_parcheggio.yaml`**: `script.auto_parcheggio_leggi` stored the start time as a string and compared it with the tracker's `last_updated` (a datetime), so the script failed with `TypeError: '>' not supported between instances of 'datetime.datetime' and 'str'` every time the car was parked away from home: no position was saved (Bluetooth, activity and Android Auto triggers alike). Now both sides are timestamps. The home branch was not affected. Update the package file and reload scripts.
+
 ## 2026-11-29 - 1.35.0: Router card with system sensors, switches and Speedtest pop-up; push / Telegram channels
 
 Requests from discussion #34 (GL.iNet Flint 3), but everything works with any router.
