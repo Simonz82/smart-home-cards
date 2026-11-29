@@ -848,36 +848,49 @@ automation:
                     entity_id: input_boolean.notify_push_elettrodomestici_3
                     state: "on"
                 sequence:
-                  - service: telegram_bot.send_message
-                    data:
-                      parse_mode: html
-                      chat_id:
-                        - 111111111
-                        - 222222222
-                      message: >-
-                        📌 {{ states('input_text.messaggio_elettrodomestico_3') }}
-                        ⏱ {{ state_attr('sensor.time_on_elettrodomestici_3', 'tempo_ciclo_elettrodomestici_3') }}
-                        ⚡️ Consumati: {{ state_attr('sensor.time_on_elettrodomestici_3', 'consumo_ciclo_elettrodomestici_3') }}
-                        💰 Spesi: {{ state_attr('sensor.time_on_elettrodomestici_3', 'costo_ciclo_elettrodomestici_3') }} €
-                      title: "<b>{{ states('input_text.nome_elettrodomestico_3') }}</b>"
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_telegram
+                        state: "on"
+                    then:
+                      - service: telegram_bot.send_message
+                        data:
+                          parse_mode: html
+                          chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+                          message: >-
+                            📌 {{ states('input_text.messaggio_elettrodomestico_3') }}
+                            ⏱ {{ state_attr('sensor.time_on_elettrodomestici_3', 'tempo_ciclo_elettrodomestici_3') }}
+                            ⚡️ Consumati: {{ state_attr('sensor.time_on_elettrodomestici_3', 'consumo_ciclo_elettrodomestici_3') }}
+                            💰 Spesi: {{ state_attr('sensor.time_on_elettrodomestici_3', 'costo_ciclo_elettrodomestici_3') }} €
+                          title: "<b>{{ states('input_text.nome_elettrodomestico_3') }}</b>"
 
-                  - service: notify.mobile_app_il_tuo_telefono
-                    data:
-                      message: >-
-                        📌 {{ states('input_text.messaggio_elettrodomestico_3') }}
-                        ⏱ {{ state_attr('sensor.time_on_elettrodomestici_3', 'tempo_ciclo_elettrodomestici_3') }}
-                        ⚡️ Consumati: {{ state_attr('sensor.time_on_elettrodomestici_3', 'consumo_ciclo_elettrodomestici_3') }}
-                        💰 Spesi: {{ state_attr('sensor.time_on_elettrodomestici_3', 'costo_ciclo_elettrodomestici_3') }} €
-                      title: "{{ states('input_text.nome_elettrodomestico_3') }}"
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "on"
+                    then:
+                      - service: notify.mobile_app_il_tuo_telefono
+                        data:
+                          message: >-
+                            📌 {{ states('input_text.messaggio_elettrodomestico_3') }}
+                            ⏱ {{ state_attr('sensor.time_on_elettrodomestici_3', 'tempo_ciclo_elettrodomestici_3') }}
+                            ⚡️ Consumati: {{ state_attr('sensor.time_on_elettrodomestici_3', 'consumo_ciclo_elettrodomestici_3') }}
+                            💰 Spesi: {{ state_attr('sensor.time_on_elettrodomestici_3', 'costo_ciclo_elettrodomestici_3') }} €
+                          title: "{{ states('input_text.nome_elettrodomestico_3') }}"
 
-                  - service: notify.mobile_app_del_partner
-                    data:
-                      message: >-
-                        📌 {{ states('input_text.messaggio_elettrodomestico_3') }}
-                        ⏱ {{ state_attr('sensor.time_on_elettrodomestici_3', 'tempo_ciclo_elettrodomestici_3') }}
-                        ⚡️ Consumati: {{ state_attr('sensor.time_on_elettrodomestici_3', 'consumo_ciclo_elettrodomestici_3') }}
-                        💰 Spesi: {{ state_attr('sensor.time_on_elettrodomestici_3', 'costo_ciclo_elettrodomestici_3') }} €
-                      title: "{{ states('input_text.nome_elettrodomestico_3') }}"
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "on"
+                    then:
+                      - service: notify.mobile_app_del_partner
+                        data:
+                          message: >-
+                            📌 {{ states('input_text.messaggio_elettrodomestico_3') }}
+                            ⏱ {{ state_attr('sensor.time_on_elettrodomestici_3', 'tempo_ciclo_elettrodomestici_3') }}
+                            ⚡️ Consumati: {{ state_attr('sensor.time_on_elettrodomestici_3', 'consumo_ciclo_elettrodomestici_3') }}
+                            💰 Spesi: {{ state_attr('sensor.time_on_elettrodomestici_3', 'costo_ciclo_elettrodomestici_3') }} €
+                          title: "{{ states('input_text.nome_elettrodomestico_3') }}"
 
           - choose:
               - conditions:
@@ -987,27 +1000,40 @@ automation:
             {% else %}
               #00aa00
             {% endif %}
-      - service: telegram_bot.send_message
-        data:
-          parse_mode: html
-          chat_id:
-            - 111111111
-            - 222222222
-          message: "{{ msg_body }}"
-          title: "<b>{{ msg_title }}</b>"
-      - service: notify.mobile_app_il_tuo_telefono
-        data:
-          title: "{{ msg_title }}"
-          message: "{{ msg_body }}"
-          data:
-            color: "{{ msg_color }}"
-            priority: high
-      - service: notify.mobile_app_del_partner
-        data:
-          title: "{{ msg_title }}"
-          message: "{{ msg_body }}"
-          data:
-            color: "{{ msg_color }}"
-            priority: high
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_telegram
+            state: "on"
+        then:
+          - service: telegram_bot.send_message
+            data:
+              parse_mode: html
+              chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+              message: "{{ msg_body }}"
+              title: "<b>{{ msg_title }}</b>"
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - service: notify.mobile_app_il_tuo_telefono
+            data:
+              title: "{{ msg_title }}"
+              message: "{{ msg_body }}"
+              data:
+                color: "{{ msg_color }}"
+                priority: high
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - service: notify.mobile_app_del_partner
+            data:
+              title: "{{ msg_title }}"
+              message: "{{ msg_body }}"
+              data:
+                color: "{{ msg_color }}"
+                priority: high
     mode: parallel
     max: 10

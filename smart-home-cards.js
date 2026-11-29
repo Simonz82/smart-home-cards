@@ -9273,6 +9273,23 @@ window.customCards.push({
 // CSS di ShcApplianceCloneCard/ShcFritzCard, nessuna dipendenza da esse.
 // -----------------------------------------------------------------------
 
+// Valore di un sensore con la sua unita' (condiviso da extra_sensors di card Server e Router):
+// {ok, n, txt}; txt = "\u2014" se unknown/unavailable/assente, numero localizzato + unita' se numerico, altrimenti lo stato cosi' com'e'.
+function shcSensorValue(hass, st) {
+  const raw = st ? st.state : undefined;
+  const ok = !!st && raw !== "unknown" && raw !== "unavailable" && raw !== "" && raw != null;
+  const n = ok ? Number(raw) : NaN;
+  const unit = (st && st.attributes && st.attributes.unit_of_measurement) || "";
+  let txt = "\u2014";
+  if (ok && Number.isFinite(n)) {
+    const num = n.toLocaleString(shcLoc(hass), { maximumFractionDigits: Math.abs(n) < 10 && !Number.isInteger(n) ? 2 : Number.isInteger(n) ? 0 : 1 });
+    txt = unit ? num + (/^[%\u00b0]/.test(unit) ? "" : " ") + unit : num;
+  } else if (ok) {
+    txt = String(raw);
+  }
+  return { ok, n, txt };
+}
+
 // Righe sensore extra della card Server (extra_sensors): normalizza la config senza mai lanciare errori.
 const SHC_SERVER_EXTRA_COLORS = ["#a78bfa", "#f472b6", "#2dd4bf", "#fb923c", "#60a5fa", "#facc15"];
 function shcServerExtras(list) {
@@ -9906,17 +9923,7 @@ class ShcServerCard extends HTMLElement {
       const x = this._extras[Number(el.dataset.i)];
       if (!x) return;
       const st = hass.states[x.entity];
-      const raw = st ? st.state : undefined;
-      const ok = st && raw !== "unknown" && raw !== "unavailable" && raw !== "" && raw != null;
-      const n = ok ? Number(raw) : NaN;
-      const unit = (st && st.attributes && st.attributes.unit_of_measurement) || "";
-      let txt = "\u2014";
-      if (ok && Number.isFinite(n)) {
-        const num = n.toLocaleString(shcLoc(hass), { maximumFractionDigits: Math.abs(n) < 10 && !Number.isInteger(n) ? 2 : Number.isInteger(n) ? 0 : 1 });
-        txt = unit ? num + (/^[%\u00b0]/.test(unit) ? "" : " ") + unit : num;
-      } else if (ok) {
-        txt = String(raw);
-      }
+      const { ok, n, txt } = shcSensorValue(hass, st);
       el.querySelector(".shc-c-extra-val").textContent = txt;
       if (!x.name) el.querySelector(".shc-c-extra-name").textContent = (st && st.attributes && st.attributes.friendly_name) || x.entity;
       const icBox = el.querySelector(".shc-c-extra-ic");
@@ -21624,8 +21631,8 @@ function shcOpenDevices(card, filter) {
 // OpenWrt, ASUS, MikroTik, Netgear, UPnP...). Trova da sola il router e le sue entita' dal registro
 // di Home Assistant (hass.entities / hass.devices); ogni campo si puo' sovrascrivere. Config minima: solo `type`.
 // -----------------------------------------------------------------------
-const SHC_ROUTER_PLATFORMS = ["fritz", "unifi", "unifi_direct", "tplink_omada", "omada", "tplink", "tplink_router", "openwrt", "ubus", "luci", "asuswrt", "asusrouter", "mikrotik", "netgear", "netgear_lte", "upnp", "huawei_lte", "keenetic_ndms2", "devolo_home_network", "synology_srm", "eero", "opnsense", "pfsense", "freebox", "vodafone_station", "sagemcom_fast", "dlink", "zyxel", "linksys_velop", "tomato", "ddwrt", "bt_smarthub", "ruckus_unleashed", "ubiquiti", "edgeos", "starlink", "teltonika", "draytek", "openwrt_ubus"];
-const SHC_ROUTER_NAME_RE = /router|gateway|modem|fritz|unifi|udm|omada|openwrt|mikrotik|routerboard|netgear|asus|tp-?link|keenetic|huawei|zyxel|draytek|opnsense|pfsense|freebox/i;
+const SHC_ROUTER_PLATFORMS = ["fritz", "unifi", "unifi_direct", "tplink_omada", "omada", "tplink", "tplink_router", "openwrt", "ubus", "luci", "asuswrt", "asusrouter", "mikrotik", "netgear", "netgear_lte", "upnp", "huawei_lte", "keenetic_ndms2", "devolo_home_network", "synology_srm", "eero", "opnsense", "pfsense", "freebox", "vodafone_station", "sagemcom_fast", "dlink", "zyxel", "linksys_velop", "tomato", "ddwrt", "bt_smarthub", "ruckus_unleashed", "ubiquiti", "edgeos", "starlink", "teltonika", "draytek", "openwrt_ubus", "glinet", "gl_inet", "glinet_router"];
+const SHC_ROUTER_NAME_RE = /router|gateway|modem|fritz|unifi|udm|omada|openwrt|mikrotik|routerboard|netgear|asus|tp-?link|keenetic|huawei|zyxel|draytek|opnsense|pfsense|freebox|gl-?inet|flint|beryl|brume|spitz/i;
 
 // porta un valore con la sua unita' di velocita' dati in Mbit/s (null = unita' sconosciuta).
 // Riconosce bit/s, kbit/s, Mbit/s, Gbit/s, bps/kbps/Mbps/Gbps, B/s, kB/s, KiB/s, MB/s, MiB/s, GB/s, GiB/s.
@@ -21682,12 +21689,11 @@ function shcRouterCandidates(hass) {
 }
 
 // Ruoli (stato, IP, velocita'...) del dispositivo: restituisce {ruolo: entity_id}
-function shcRouterRoles(hass, deviceId) {
-  const R = {};
+function shcRouterItems(hass, deviceId) {
   const dv = (hass?.devices || {})[deviceId] || {};
   const devName = String(dv.name_by_user || dv.name || "").toLowerCase();
   const devSlug = devName.replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-  const items = Object.values(hass?.entities || {})
+  return Object.values(hass?.entities || {})
     .filter((e) => e.device_id === deviceId && e.hidden !== true && hass.states[e.entity_id])
     .map((e) => {
       const st = hass.states[e.entity_id];
@@ -21696,6 +21702,10 @@ function shcRouterRoles(hass, deviceId) {
       const fn = devName ? String(st.attributes?.friendly_name || "").toLowerCase().replace(devName, "") : String(st.attributes?.friendly_name || "").toLowerCase();
       return { id: e.entity_id, dom: e.entity_id.split(".")[0], tk: e.translation_key || "", t: `${e.translation_key || ""} ${oid} ${fn}`.toLowerCase(), dc: st.attributes?.device_class || "", unit: st.attributes?.unit_of_measurement || "", state: st.state };
     });
+}
+function shcRouterRoles(hass, deviceId) {
+  const R = {};
+  const items = shcRouterItems(hass, deviceId);
   const best = (arr, score) => {
     let b = null;
     let bs = 0;
@@ -21729,7 +21739,7 @@ function shcRouterRoles(hass, deviceId) {
   });
   R.ip = best(sensors, (i) => (/external_ip|(ext|wan|public|pubblic|esterno|extern)\w*ip|ip\w*(ext|wan|public|pubblic|esterno)|^ip$|ip_address/.test(i.t.replace(/ /g, "_")) ? (/ext|wan|public|esterno/.test(i.t) ? 5 : 2) : 0));
   R.uptime = best(sensors, (i) => (/uptime|attivit|riavvio|boot|betriebszeit/.test(i.t) || i.dc === "timestamp" && /up/.test(i.t) ? 2 + (/connection|connessione|wan|internet/.test(i.t) ? 3 : 0) : 0));
-  R.clients = best(sensors, (i) => (/clients|connected_devices|dispositivi_collegati|stations|devices_connected|wlan_clients|num_sta|host/.test(i.t) && !i.unit && Number.isFinite(Number(i.state)) ? 3 : 0));
+  R.clients = best(sensors, (i) => (!/vpn|wire.?guard|openvpn|ovpn/.test(i.t) && /clients|connected_devices|dispositivi_collegati|stations|devices_connected|wlan_clients|num_sta|host/.test(i.t) && !i.unit && Number.isFinite(Number(i.state)) ? 3 : 0));
   R.reboot = best(items.filter((i) => i.dom === "button"), (i) => {
     let s = 0;
     if (hass.states[i.id]?.attributes?.device_class === "restart") s += 3;
@@ -21741,6 +21751,112 @@ function shcRouterRoles(hass, deviceId) {
   R.update = best(items.filter((i) => i.dom === "update"), () => 1);
   R.wifi = items.filter((i) => i.dom === "switch" && /wi-?fi|wlan|ssid|guest|ospit|wireless|2_?4\s?ghz|5\s?ghz/.test(i.t)).map((i) => i.id);
   return R;
+}
+
+// ---- Righe di sistema automatiche (1.35.0) ----------------------------------------------------------
+// Cerca tra le entita' dello stesso dispositivo: temperatura, CPU, RAM, ventola (velocita' e stato), client VPN
+// (WireGuard / OpenVPN), porte aperte, stato porte ethernet. Una riga esiste SOLO se il sensore c'e' ed e' disponibile.
+// Restituisce [{key, entity, kind: "num"|"text"|"link"|"fan", bar}] nell'ordine di visualizzazione.
+function shcRouterSystem(hass, deviceId, exclude) {
+  const out = [];
+  if (!hass || !deviceId) return out;
+  const skip = new Set(exclude || []);
+  const items = shcRouterItems(hass, deviceId).filter((i) => !skip.has(i.id) && !["unknown", "unavailable", ""].includes(i.state));
+  const isNum = (i) => Number.isFinite(Number(i.state));
+  const W = (w) => new RegExp("(^|[^a-z])(" + w + ")([^a-z]|$)");
+  const RE_CPU = W("cpu|processor|processore");
+  const RE_RAM = W("ram|memory|memoria|mem");
+  const RE_TEMP = /temp|°|thermal/;
+  const RE_FAN = W("fan|ventola|ventilador|lufter|luefter|ventilateur");
+  const RE_RATE = /rx|tx|bytes|traffic|speed|download|upload/;
+  const best = (arr, score) => {
+    let b = null;
+    let bs = 0;
+    arr.forEach((it) => {
+      const sc = score(it);
+      if (sc > bs) { bs = sc; b = it; }
+    });
+    return b;
+  };
+  const sensors = items.filter((i) => i.dom === "sensor");
+  const used = new Set();
+  const add = (key, it, kind, bar) => {
+    if (!it || used.has(it.id)) return;
+    used.add(it.id);
+    out.push({ key, entity: it.id, kind, bar: !!bar && it.unit === "%" });
+  };
+  add("temp", best(sensors, (i) => (isNum(i) && (i.dc === "temperature" || /^(°\s?[cfk]|k)$/i.test(i.unit)) && !RE_FAN.test(i.t) ? 1 + (/cpu|soc|system|sistema|core|board|main/.test(i.t) ? 3 : 0) - (/wifi|wlan|radio|modem|lte|sfp|battery/.test(i.t) ? 1 : 0) : 0)), "num", false);
+  add("cpu", best(sensors, (i) => (isNum(i) && RE_CPU.test(i.t) && !RE_TEMP.test(i.t) && !/freq/.test(i.t) ? (i.unit === "%" ? 5 : 2) : 0)), "num", true);
+  add("ram", best(sensors, (i) => (isNum(i) && RE_RAM.test(i.t) && !/flash|storage|disk|swap|cpu|temp|spazio|nand/.test(i.t) ? (i.unit === "%" ? 5 : i.dc === "data_size" ? 2 : 0) : 0)), "num", true);
+  add("fan_speed", best(sensors, (i) => (isNum(i) && RE_FAN.test(i.t) && !RE_TEMP.test(i.t) ? (/rpm|\/min|%/i.test(i.unit) ? 5 : 2) : 0)), "num", true);
+  add("fan_status", best(items, (i) => (RE_FAN.test(i.t) && !RE_TEMP.test(i.t) && (i.dom === "binary_sensor" || (i.dom === "sensor" && !isNum(i))) ? 3 : 0)), "fan", false);
+  const vpnc = (re) => best(sensors, (i) => (re.test(i.t) && /client|peer|connect|connessi|utent|user/.test(i.t) && !RE_RATE.test(i.t) && isNum(i) && !i.unit ? 3 : 0));
+  add("wg_clients", vpnc(/wire.?guard|(^|[^a-z])wg([^a-z]|$)/), "num", false);
+  add("ovpn_clients", vpnc(/openvpn|ovpn/), "num", false);
+  if (!out.some((r) => r.key === "wg_clients" || r.key === "ovpn_clients")) add("vpn_clients", vpnc(/vpn/), "num", false);
+  add("open_ports", best(sensors, (i) => (/open.?port|ports?.?open|porte.?aperte|opened.?port/.test(i.t) ? 3 : 0)), "text", false);
+  const ethRe = /(^|[^a-z])(eth|ethernet|lan|wan|port|porta)[_ ]?\d*([^a-z]|$)/;
+  items
+    .filter((i) => !used.has(i.id) && !RE_FAN.test(i.t) && !/open.?port|aperte|wifi|wlan|ssid|guest|vpn|wire.?guard/.test(i.t) && ((i.dom === "binary_sensor" && ethRe.test(i.t)) || (i.dom === "sensor" && !isNum(i) && ethRe.test(i.t) && /link|status|stato|state/.test(i.t) && !i.unit)))
+    .slice(0, 8)
+    .forEach((i) => add("port", i, "link", false));
+  return out;
+}
+
+// ---- Speedtest (1.35.0) --------------------------------------------------------------------------------
+// Integrazione custom hass-speedtest-ookla (dominio ookla_speedtest: sensori Ping, Download, Upload, Jitter, Server, ISP,
+// Last test) e integrazione core speedtestdotnet (Ping, Download, Upload). Config opzionale: `speedtest: false` per
+// nasconderlo, oppure {download, upload, ping, jitter, server, isp, last_test, run_entity, run_service}.
+const SHC_SPEEDTEST_PLATFORMS = ["ookla_speedtest", "speedtestdotnet"];
+function shcSpeedtest(hass, cfg) {
+  const c = cfg && cfg.speedtest;
+  if (c === false || (c && c.show === false)) return null;
+  const conf = c && typeof c === "object" ? c : {};
+  const ents = Object.values(hass?.entities || {}).filter((e) => SHC_SPEEDTEST_PLATFORMS.includes(e.platform) && hass.states[e.entity_id] && e.hidden !== true);
+  const mk = (e) => ({ id: e.entity_id, dom: e.entity_id.split(".")[0], tk: e.translation_key || "", t: `${e.translation_key || ""} ${e.entity_id.split(".")[1] || ""} ${hass.states[e.entity_id].attributes?.friendly_name || ""}`.toLowerCase(), dc: hass.states[e.entity_id].attributes?.device_class || "", platform: e.platform });
+  const items = ents.map(mk);
+  const pick = (arr, score) => {
+    let b = null;
+    let bs = 0;
+    arr.forEach((i) => {
+      const sc = score(i);
+      if (sc > bs) { bs = sc; b = i; }
+    });
+    return b ? b.id : "";
+  };
+  const sens = items.filter((i) => i.dom === "sensor");
+  const EXTRA = /(^|[^a-z])(during|low|high|min|max|plan|percent|compliance|bufferbloat|jitter|result)([^a-z]|$)/;
+  const auto = {
+    download: pick(sens, (i) => (/(^|[^a-z])download([^a-z]|$)/.test(i.t) && !EXTRA.test(i.t) && !/ping/.test(i.t) ? 3 + (i.tk === "download" ? 2 : 0) : 0)),
+    upload: pick(sens, (i) => (/(^|[^a-z])upload([^a-z]|$)/.test(i.t) && !EXTRA.test(i.t) && !/ping/.test(i.t) ? 3 + (i.tk === "upload" ? 2 : 0) : 0)),
+    ping: pick(sens, (i) => (/(^|[^a-z])ping([^a-z]|$)/.test(i.t) && !EXTRA.test(i.t) && !/download|upload/.test(i.t) ? 3 + (i.tk === "ping" ? 2 : 0) : 0)),
+    jitter: pick(sens, (i) => (/jitter/.test(i.t) && !/during/.test(i.t) ? 3 : 0)),
+    server: pick(sens, (i) => (/(^|[^a-z])server([^a-z]|$)/.test(i.t) ? 3 : 0)),
+    isp: pick(sens, (i) => (/(^|[^a-z])isp([^a-z]|$)/.test(i.t) ? 3 : 0)),
+    last_test: pick(sens, (i) => (i.dc === "timestamp" || /last.?test|ultim/.test(i.t) ? 3 : 0)),
+  };
+  const R = {};
+  ["download", "upload", "ping", "jitter", "server", "isp", "last_test"].forEach((k) => {
+    R[k] = conf[k] && hass.states[conf[k]] ? conf[k] : auto[k];
+  });
+  if (!R.download && !R.upload && !R.ping) return null;
+  // come si avvia il test: pulsante dedicato, servizio scelto a mano, oppure il servizio giusto per l'integrazione
+  const first = R.download || R.upload || R.ping;
+  const platform = (hass.entities[first] || {}).platform || "";
+  const runEnt = conf.run_entity && hass.states[conf.run_entity] && ["button", "input_button", "script"].includes(conf.run_entity.split(".")[0]) ? conf.run_entity : pick(items.filter((i) => i.dom === "button"), (i) => (/run|start|test|avvia/.test(i.t) ? 1 : 0));
+  let run = null;
+  if (typeof conf.run_service === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(conf.run_service)) {
+    const [d, sv] = conf.run_service.split(".");
+    run = { domain: d, service: sv, data: { entity_id: conf.run_entity || first } };
+  } else if (runEnt) {
+    const d = runEnt.split(".")[0];
+    run = d === "script" ? { domain: "script", service: "turn_on", data: { entity_id: runEnt } } : { domain: d, service: "press", data: { entity_id: runEnt } };
+  } else if (platform === "ookla_speedtest") {
+    run = { domain: "ookla_speedtest", service: "run_speedtest", data: { entity_id: first } };
+  } else if (platform === "speedtestdotnet") {
+    run = { domain: "homeassistant", service: "update_entity", data: { entity_id: first } };
+  }
+  return { ...R, run, platform };
 }
 
 HERO_BUILDERS.router = (id) => `<svg width="100%" height="100%" viewBox="0 0 240 240" preserveAspectRatio="xMidYMid meet" role="img" aria-hidden="true">
@@ -21768,6 +21884,7 @@ CHIP_SVGS.router = '<svg viewBox="0 0 96 96" width="27" height="27"><rect x="10"
 class ShcRouterCard extends ShcFritzCard {
   setConfig(config) {
     this._config = { name: "", artwork: "router", ...(config || {}) };
+    this._extras = shcServerExtras(this._config.extra_sensors);
     this._cacheKey = null;
     this._peak = { down: 10, up: 10 };
     this._root = this._root || this.attachShadow({ mode: "open" });
@@ -21779,7 +21896,7 @@ class ShcRouterCard extends ShcFritzCard {
               <div class="shc-ap-meter-row"><span data-i18n="${key}">${T(key)}</span><strong class="shc-c-${cls}-val">0 Mbps</strong></div>
               <div class="shc-ap-bar"><i class="shc-c-${cls}-bar" style="width:0%"></i></div>
             </div>`;
-    this._root.innerHTML = `<style>${STYLE}.shc-ap-cycle-row[hidden],.shc-ap-meter[hidden],.shc-ap-tool[hidden],.shc-ap-warn[hidden]{display:none!important}</style>
+    this._root.innerHTML = `<style>${STYLE}.shc-ap-cycle-row[hidden],.shc-ap-meter[hidden],.shc-ap-tool[hidden],.shc-ap-warn[hidden]{display:none!important}.shc-r-speedtest{cursor:pointer}.shc-rt-sys[data-graph]{cursor:pointer}.shc-rt-sys .shc-ap-bar{margin:3px 11px 2px}.shc-st-msg{margin-top:8px;font-size:13px;color:var(--shc-dim)}.shc-st-run[disabled]{opacity:.55}</style>
       <article class="shc-ap-card">
         <div class="shc-ap-top">
           <span class="shc-ap-chip">${CHIP_SVGS.router}</span>
@@ -21800,6 +21917,7 @@ class ShcRouterCard extends ShcFritzCard {
               ${crow("uptime", ICON_TIMER, "router.uptime")}
               ${crow("clients", ICON_USER, "router.clients")}
               ${crow("limit", ICON_PULSE, "router.line_speed")}
+              ${crow("speedtest", ICON_SPEED, "router.speedtest")}
             </div>
           </div>
         </div>
@@ -21826,6 +21944,10 @@ class ShcRouterCard extends ShcFritzCard {
     this._root.querySelector(".shc-ap-stats").addEventListener("click", (e) => {
       e.stopPropagation();
       this._openStats();
+    });
+    this._root.querySelector(".shc-r-speedtest").addEventListener("click", (e) => {
+      e.stopPropagation();
+      this._openSpeedtest();
     });
     this._root.querySelector(".shc-ap-devices").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -21867,6 +21989,7 @@ class ShcRouterCard extends ShcFritzCard {
         update: o("update", "update_entity"),
         clients: o("clients", "clients_entity"),
         wifi: wifiCfg || (auto.wifi || []).map((e) => ({ entity: e })),
+        speedtest: shcSpeedtest(hass, cfg),
       };
       const d = (hass.devices || {})[dev];
       this._autoName = d ? d.name_by_user || d.name : "";
@@ -21947,6 +22070,11 @@ class ShcRouterCard extends ShcFritzCard {
     const lu = this._mbps(hass, R.limit_up);
     show(".shc-r-limit", ld !== null || lu !== null);
     q(".shc-c-limit").textContent = `↓ ${ld !== null ? shcRouterRate(ld) : "—"}  ↑ ${lu !== null ? shcRouterRate(lu) : "—"}`;
+    // Speedtest: la riga c'e' solo se esistono le entita' (ookla_speedtest / speedtestdotnet o scelte a mano)
+    const ST = R.speedtest;
+    const stOk = !!(ST && [ST.download, ST.upload, ST.ping].some((id) => id && hass.states[id]));
+    show(".shc-r-speedtest", stOk);
+    if (stOk) q(".shc-c-speedtest").textContent = ST.download || ST.upload ? `↓ ${this._stRate(hass, ST.download)}  ↑ ${this._stRate(hass, ST.upload)}` : this._stVal(hass, ST.ping);
 
     [["down", ld], ["up", lu]].forEach(([k, lim]) => {
       const v = this._mbps(hass, R[k]);
@@ -21985,15 +22113,67 @@ class ShcRouterCard extends ShcFritzCard {
     ];
   }
 
+  // valore di un sensore speedtest: velocita' a scala automatica se l'unita' e' di velocita', altrimenti valore + unita'
+  _stVal(hass, id) {
+    const st = id ? hass.states[id] : null;
+    return shcSensorValue(hass, st).txt;
+  }
+  _stRate(hass, id) {
+    const st = id ? hass.states[id] : null;
+    if (!st || ["unknown", "unavailable", ""].includes(st.state)) return "—";
+    const mb = shcRateToMbps(st.state, st.attributes?.unit_of_measurement);
+    return mb !== null ? shcRouterRate(mb) : shcSensorValue(hass, st).txt;
+  }
+
+  // Interruttori del router: automatici (switch dello stesso dispositivo, esclusi i Wi-Fi gia' elencati) + extra_switches a mano.
+  // Righe [{entity, label}] solo per le entita' che esistono.
+  _switchRows(hass) {
+    const R = this._R || {};
+    const rows = [];
+    const seen = new Set((R.wifi || []).map((w) => w.entity));
+    const add = (id, name) => {
+      if (!id || seen.has(id) || !hass.states[id]) return;
+      seen.add(id);
+      rows.push({ entity: id, label: name || hass.states[id].attributes?.friendly_name || id });
+    };
+    if (this._config.auto_switches !== false && R.device) {
+      const dev = (hass.devices || {})[R.device] || {};
+      const dn = String(dev.name_by_user || dev.name || "").toLowerCase();
+      Object.values(hass.entities || {})
+        .filter((e) => e.device_id === R.device && e.hidden !== true && e.entity_category !== "diagnostic" && e.entity_id.startsWith("switch.") && hass.states[e.entity_id])
+        .forEach((e) => {
+          const fn = String(hass.states[e.entity_id].attributes?.friendly_name || e.entity_id);
+          add(e.entity_id, dn && fn.toLowerCase().startsWith(dn + " ") ? fn.slice(dn.length + 1) : fn);
+        });
+    }
+    (Array.isArray(this._config.extra_switches) ? this._config.extra_switches : []).forEach((it) => (typeof it === "string" ? add(it) : add(it?.entity, it?.name)));
+    return rows;
+  }
+
+  // riga di un comando: switch/input_boolean/light/fan/automation = interruttore, button/input_button/script = pulsante "Esegui"
+  _ctlRow(hass, row) {
+    const domain = row.entity.split(".")[0];
+    if (["button", "input_button", "script"].includes(domain)) {
+      return `<div class="shc-ap-row"><span class="shc-ap-row-label">${esc(row.label)}</span><button type="button" class="shc-ap-action-btn" data-press="${esc(row.entity)}" data-confirm="">${esc(shcT(hass, "router.run"))}</button></div>`;
+    }
+    if (["light", "fan"].includes(domain)) {
+      const on = hass.states[row.entity].state === "on";
+      return this._row(row.label, `<button type="button" class="shc-ap-switch${on ? " on" : ""}" data-entity="${esc(row.entity)}" aria-pressed="${on}"></button>`);
+    }
+    return this._settingsRowHtml(hass, row);
+  }
+
   _openSettings() {
     const hass = this._hass;
     const R = this._R || {};
     const wifi = (R.wifi || []).filter((w) => hass.states[w.entity]);
     const secs = [];
     if (wifi.length) secs.push({ title: shcT(hass, "router.wifi"), rows: wifi.map((w) => ({ entity: w.entity, label: w.name || hass.states[w.entity].attributes?.friendly_name || w.entity })) });
+    const sw = this._switchRows(hass);
+    if (sw.length) secs.push({ title: shcT(hass, "router.switches"), rows: sw });
     shcSettingsSections(this._config, hass).forEach((s) => secs.push(s));
     const html = secs
-      .map((sec) => `<div class="shc-ap-sec"><div class="shc-ap-sec-cap">${esc(sec.title)}</div>${sec.rows.map((row) => this._settingsRowHtml(hass, row)).join("")}</div>`)
+      .map((sec) => `<div class="shc-ap-sec"><div class="shc-ap-sec-cap">${esc(sec.title)}</div>${sec.rows.map((row) => this._ctlRow(hass, row)).join("")}</div>`)
       .join("");
     const act = (entity, label, confirm) =>
       entity && hass.states[entity]
@@ -22013,9 +22193,51 @@ class ShcRouterCard extends ShcFritzCard {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         if (btn.dataset.confirm && !window.confirm(btn.dataset.confirm)) return;
-        hass.callService("button", "press", { entity_id: btn.dataset.press });
+        const d = btn.dataset.press.split(".")[0];
+        hass.callService(d, d === "script" ? "turn_on" : "press", { entity_id: btn.dataset.press });
       });
     });
+  }
+
+  // riga di sistema/extra del popup informazioni: etichetta + valore con unita', barra facoltativa, tocca = grafico
+  _sysRow(hass, r) {
+    const st = hass.states[r.entity];
+    const v = shcSensorValue(hass, st);
+    let txt = v.txt;
+    if ((r.kind === "link" || r.kind === "fan") && st && ["on", "off"].includes(st.state)) {
+      txt = shcT(hass, (r.kind === "fan" ? "router.fan_" : "router.link_") + (st.state === "on" ? (r.kind === "fan" ? "on" : "up") : r.kind === "fan" ? "off" : "down"));
+    }
+    let label = r.name;
+    if (!label && r.key && r.key !== "port") label = shcT(hass, "router.sys_" + r.key);
+    if (!label) {
+      const fn = String(st?.attributes?.friendly_name || r.entity);
+      const dn = String(this._autoName || "");
+      label = dn && fn.toLowerCase().startsWith(dn.toLowerCase() + " ") ? fn.slice(dn.length + 1) : fn;
+    }
+    let bar = "";
+    if (r.bar && v.ok && Number.isFinite(v.n)) {
+      const lo = Number.isFinite(r.min) ? r.min : 0;
+      const hi = Number.isFinite(r.max) ? r.max : 100;
+      const pct = hi > lo ? Math.min(100, Math.max(0, ((v.n - lo) / (hi - lo)) * 100)) : 0;
+      bar = `<div class="shc-ap-bar"><i style="width:${pct}%;background:${meterSeverityColor(pct)}"></i></div>`;
+    }
+    const clickable = r.graph !== false && v.ok && Number.isFinite(v.n);
+    return `<div class="shc-rt-sys"${clickable ? ` data-graph="${esc(r.entity)}" data-label="${esc(label)}" data-color="${esc(r.color || "#0ea5e9")}"` : ""}>${this._row(label, `<span class="shc-ap-row-val">${esc(txt)}</span>`)}${bar}</div>`;
+  }
+
+  // righe di sistema da mostrare: automatiche (se non system_sensors: false) + extra_sensors a mano; solo quelle esistenti
+  _systemRows(hass) {
+    const R = this._R || {};
+    const rows = [];
+    if (this._config.system_sensors !== false && R.device) {
+      const skip = [R.status, R.ip, R.uptime, R.down, R.up, R.limit_down, R.limit_up, R.total_down, R.total_up, R.clients].filter(Boolean);
+      shcRouterSystem(hass, R.device, skip).forEach((r) => rows.push(r));
+    }
+    (this._extras || []).forEach((x) => {
+      if (rows.some((r) => r.entity === x.entity)) return;
+      rows.push({ key: "", entity: x.entity, kind: "num", name: x.name, bar: x.bar, min: x.min, max: x.max, graph: x.graph, color: x.color });
+    });
+    return rows;
   }
 
   _openStats() {
@@ -22038,7 +22260,90 @@ class ShcRouterCard extends ShcFritzCard {
     if (R.total_down || R.total_up) rows.push(this._statRow2(shcT(hass, "router.traffic"), "Download", val(R.total_down), "Upload", val(R.total_up)));
     const upd = R.update ? hass.states[R.update] : null;
     if (upd) rows.push(this._statRow(shcT(hass, "router.firmware"), `${upd.attributes?.installed_version ?? "—"}${upd.state === "on" ? " → " + (upd.attributes?.latest_version ?? "") : ""}`));
-    this._openDialog(shcT(hass, "router.info"), `<div class="shc-ap-sec"><div class="shc-ap-week-list">${rows.join("") || `<div class="shc-ap-row-val">${esc(shcT(hass, "router.not_found"))}</div>`}</div></div>`);
+    const sys = this._systemRows(hass);
+    const sysHtml = sys.length ? `<div class="shc-ap-sec"><div class="shc-ap-sec-cap">${esc(shcT(hass, "router.system"))}</div><div class="shc-ap-week-list">${sys.map((r) => this._sysRow(hass, r)).join("")}</div></div>` : "";
+    const main = rows.length ? `<div class="shc-ap-sec"><div class="shc-ap-week-list">${rows.join("")}</div></div>` : "";
+    const overlay = this._openDialog(shcT(hass, "router.info"), main + sysHtml || `<div class="shc-ap-sec"><div class="shc-ap-row-val">${esc(shcT(hass, "router.not_found"))}</div></div>`);
+    overlay.querySelectorAll("[data-graph]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        shcOpenChartPopup(this, { title: el.dataset.label, series: [{ entity: el.dataset.graph, label: el.dataset.label, color: el.dataset.color }] });
+      });
+    });
+  }
+
+  // Popup Speedtest: download, upload, ping, jitter, server, ISP, ultima prova + "Avvia test"
+  _openSpeedtest() {
+    const hass = this._hass;
+    const S = (this._R || {}).speedtest;
+    if (!S) return;
+    const T = (k) => shcT(this._hass || hass, k);
+    const run = S.run;
+    const overlay = this._openDialog(
+      shcT(hass, "router.speedtest"),
+      `<div class="shc-ap-sec"><div class="shc-st-body"></div></div>${run ? `<div class="shc-ap-sec"><button type="button" class="shc-ap-action-btn shc-st-run" style="width:100%">${esc(T("router.speedtest_run"))}</button><div class="shc-st-msg" hidden></div></div>` : ""}`,
+    );
+    const body = overlay.querySelector(".shc-st-body");
+    const btn = overlay.querySelector(".shc-st-run");
+    const msg = overlay.querySelector(".shc-st-msg");
+    if (this._stRun && btn) {
+      btn.disabled = true;
+      msg.hidden = false;
+      msg.textContent = shcT(hass, "router.st_running");
+    }
+    const fill = () => {
+      const h = this._hass;
+      const live = (id) => id && h.states[id] && !["unknown", "unavailable", ""].includes(h.states[id].state);
+      const rows = [];
+      [["download", "router.st_download", true], ["upload", "router.st_upload", true], ["ping", "router.st_ping", false]].forEach(([k, key, rate]) => {
+        if (S[k] && h.states[S[k]]) rows.push(this._statRow(shcT(h, key), rate ? this._stRate(h, S[k]) : this._stVal(h, S[k])));
+      });
+      if (live(S.jitter)) rows.push(this._statRow(shcT(h, "router.st_jitter"), this._stVal(h, S.jitter)));
+      if (live(S.server)) rows.push(this._statRow(shcT(h, "router.st_server"), this._stVal(h, S.server)));
+      if (live(S.isp)) rows.push(this._statRow(shcT(h, "router.st_isp"), this._stVal(h, S.isp)));
+      if (live(S.last_test)) {
+        const d = new Date(h.states[S.last_test].state);
+        rows.push(this._statRow(shcT(h, "router.st_last"), Number.isNaN(d.getTime()) ? h.states[S.last_test].state : d.toLocaleString(shcLoc(h), { dateStyle: "short", timeStyle: "short" })));
+      }
+      body.innerHTML = `<div class="shc-ap-week-list">${rows.join("")}</div>`;
+      if (this._stRun && btn) {
+        const ref = h.states[S.download || S.upload || S.ping];
+        const done = ref && ref.last_updated !== this._stRun.ref;
+        if (done || Date.now() - this._stRun.t0 > 180000) {
+          this._stRun = null;
+          btn.disabled = false;
+          msg.hidden = false;
+          msg.textContent = done ? shcT(h, "router.st_done") : shcT(h, "router.st_timeout");
+        }
+      }
+    };
+    fill();
+    if (this._stTimer) clearInterval(this._stTimer);
+    this._stTimer = setInterval(() => {
+      if (overlay.hidden || !overlay.querySelector(".shc-st-body")) {
+        clearInterval(this._stTimer);
+        this._stTimer = null;
+        return;
+      }
+      fill();
+    }, 2000);
+    if (btn) {
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const h = this._hass;
+        btn.disabled = true;
+        msg.hidden = false;
+        msg.textContent = shcT(h, "router.st_running");
+        this._stRun = { t0: Date.now(), ref: (h.states[S.download || S.upload || S.ping] || {}).last_updated };
+        try {
+          await h.callService(run.domain, run.service, run.data);
+        } catch (err) {
+          this._stRun = null;
+          btn.disabled = false;
+          msg.textContent = shcT(h, "router.st_error");
+        }
+      });
+    }
   }
 
   getCardSize() {
@@ -22058,7 +22363,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "shc-router-card",
   name: "Router / Gateway",
-  description: "Card generica per router e gateway (UniFi, FRITZ!Box, TP-Link, OpenWrt, ASUS, MikroTik...): trova da sola il router e le entita', stato, IP, velocita', client, Wi-Fi, riavvio",
+  description: "Card generica per router e gateway (UniFi, FRITZ!Box, TP-Link, OpenWrt, ASUS, MikroTik, GL.iNet...): trova da sola il router e le entita', stato, IP, velocita', client, Wi-Fi, riavvio, sensori di sistema, interruttori, Speedtest",
   author: "Simonz82",
 });
 
@@ -22112,10 +22417,173 @@ class ShcRouterCardEditor extends ShcSimpleCardEditorBase {
         { key: "devices_source", label: T("router.f_devices_source"), kind: "select", options: shcDevSourceOptions(this._hass), hint: T("router.f_devices_source_hint") },
         { key: "max_mbps", label: T("router.f_max_mbps"), kind: "number", placeholder: "auto" },
       ]},
+      { title: T("router.sec_extra"), fields: [
+        { key: "system_sensors", label: T("router.f_system_sensors"), kind: "bool", def: true, hint: T("router.f_system_sensors_hint") },
+        { key: "extra_sensors", label: T("router.f_extra_sensors"), hint: T("router.f_extra_sensors_hint"), kind: "list", itemFields: [
+          { key: "entity", label: T("server.extra_entity"), kind: "entity", domain: ["sensor", "binary_sensor", "input_number", "number"] },
+          { key: "name", label: T("fritzcard.name"), kind: "text" },
+          { key: "min", label: T("server.extra_min"), kind: "text" },
+          { key: "max", label: T("server.extra_max"), kind: "text" },
+        ]},
+        { key: "auto_switches", label: T("router.f_auto_switches"), kind: "bool", def: true, hint: T("router.f_auto_switches_hint") },
+        { key: "extra_switches", label: T("router.f_extra_switches"), hint: T("router.f_extra_switches_hint"), kind: "list", itemFields: [
+          { key: "entity", label: T("router.f_switch_entity"), kind: "entity", domain: ["switch", "input_boolean", "light", "fan", "automation", "button", "input_button", "script"] },
+          { key: "name", label: T("fritzcard.name"), kind: "text" },
+        ]},
+      ]},
+      { title: T("router.sec_speedtest"), fields: [
+        { key: "_hint2", kind: "hint", label: T("router.st_hint") },
+        { key: "speedtest.download", label: T("router.st_download"), kind: "entity", domain: ["sensor"] },
+        { key: "speedtest.upload", label: T("router.st_upload"), kind: "entity", domain: ["sensor"] },
+        { key: "speedtest.ping", label: T("router.st_ping"), kind: "entity", domain: ["sensor"] },
+        { key: "speedtest.jitter", label: T("router.st_jitter"), kind: "entity", domain: ["sensor"] },
+        { key: "speedtest.server", label: T("router.st_server"), kind: "entity", domain: ["sensor"] },
+        { key: "speedtest.isp", label: T("router.st_isp"), kind: "entity", domain: ["sensor"] },
+        { key: "speedtest.last_test", label: T("router.st_last"), kind: "entity", domain: ["sensor"] },
+        { key: "speedtest.run_entity", label: T("router.st_run_entity"), kind: "entity", domain: ["button", "input_button", "script"], hint: T("router.st_run_hint") },
+        { key: "speedtest.run_service", label: T("router.st_run_service"), kind: "text", placeholder: "ookla_speedtest.run_speedtest" },
+      ]},
     ];
   }
 }
 customElements.define("shc-router-card-editor", ShcRouterCardEditor);
+
+// Testi delle novita' 1.35.0 della card Router (righe di sistema, interruttori, extra_sensors, Speedtest)
+Object.assign(SHC_I18N.it, {
+  "router.system": "Sistema",
+  "router.switches": "Interruttori del router",
+  "router.sys_temp": "Temperatura",
+  "router.sys_cpu": "CPU",
+  "router.sys_ram": "RAM",
+  "router.sys_fan_speed": "Velocità ventola",
+  "router.sys_fan_status": "Ventola",
+  "router.sys_wg_clients": "Client WireGuard",
+  "router.sys_ovpn_clients": "Client OpenVPN",
+  "router.sys_vpn_clients": "Client VPN",
+  "router.sys_open_ports": "Porte aperte",
+  "router.link_up": "Collegata",
+  "router.link_down": "Scollegata",
+  "router.fan_on": "Attiva",
+  "router.fan_off": "Ferma",
+  "router.speedtest": "Speedtest",
+  "router.speedtest_run": "Avvia test",
+  "router.st_download": "Download",
+  "router.st_upload": "Upload",
+  "router.st_ping": "Ping",
+  "router.st_jitter": "Jitter",
+  "router.st_server": "Server",
+  "router.st_isp": "Provider (ISP)",
+  "router.st_last": "Ultima prova",
+  "router.st_running": "Test in corso, servono circa 1-2 minuti...",
+  "router.st_done": "Test completato.",
+  "router.st_timeout": "Nessun nuovo risultato: controlla l'integrazione Speedtest.",
+  "router.st_error": "Impossibile avviare il test.",
+  "router.sec_extra": "Righe e interruttori extra",
+  "router.f_system_sensors": "Righe di sistema automatiche",
+  "router.f_system_sensors_hint": "Temperatura, CPU, RAM, ventola, client VPN, porte aperte e stato porte ethernet nel popup Informazioni: compaiono solo quelli che il router ha.",
+  "router.f_extra_sensors": "Sensori extra (righe aggiuntive)",
+  "router.f_extra_sensors_hint": "Facoltativo: qualsiasi altro sensore, nel popup Informazioni. Unità presa dal sensore; minimo e massimo (entrambi) mostrano la barra. Tocca la riga per il grafico.",
+  "router.f_auto_switches": "Interruttori automatici",
+  "router.f_auto_switches_hint": "Gli switch dello stesso dispositivo router (tunnel VPN, filtro AdGuard, LED...) nell'ingranaggio: compaiono solo se esistono.",
+  "router.f_extra_switches": "Interruttori extra",
+  "router.f_extra_switches_hint": "Facoltativo: switch, input_boolean, luci, ventole, automazioni (interruttore) oppure pulsanti e script (tasto Esegui).",
+  "router.f_switch_entity": "Entità",
+  "router.sec_speedtest": "Speedtest",
+  "router.st_hint": "Automatico con le integrazioni Ookla Speedtest (hass-speedtest-ookla) e Speedtest.net: se non c'è nessuna entità il pulsante non compare. Compila solo per scegliere le entità a mano.",
+  "router.st_run_entity": "Pulsante o script per avviare il test (facoltativo)",
+  "router.st_run_hint": "Vuoto = servizio giusto per l'integrazione trovata.",
+  "router.st_run_service": "Servizio per avviare il test (facoltativo)",
+});
+Object.assign(SHC_I18N.en, {
+  "router.system": "System",
+  "router.switches": "Router switches",
+  "router.sys_temp": "Temperature",
+  "router.sys_cpu": "CPU",
+  "router.sys_ram": "RAM",
+  "router.sys_fan_speed": "Fan speed",
+  "router.sys_fan_status": "Fan",
+  "router.sys_wg_clients": "WireGuard clients",
+  "router.sys_ovpn_clients": "OpenVPN clients",
+  "router.sys_vpn_clients": "VPN clients",
+  "router.sys_open_ports": "Open ports",
+  "router.link_up": "Linked",
+  "router.link_down": "No link",
+  "router.fan_on": "Running",
+  "router.fan_off": "Stopped",
+  "router.speedtest": "Speedtest",
+  "router.speedtest_run": "Run test",
+  "router.st_download": "Download",
+  "router.st_upload": "Upload",
+  "router.st_ping": "Ping",
+  "router.st_jitter": "Jitter",
+  "router.st_server": "Server",
+  "router.st_isp": "Provider (ISP)",
+  "router.st_last": "Last test",
+  "router.st_running": "Test running, it takes about 1-2 minutes...",
+  "router.st_done": "Test finished.",
+  "router.st_timeout": "No new result: check the Speedtest integration.",
+  "router.st_error": "Could not start the test.",
+  "router.sec_extra": "Extra rows and switches",
+  "router.f_system_sensors": "Automatic system rows",
+  "router.f_system_sensors_hint": "Temperature, CPU, RAM, fan, VPN clients, open ports and ethernet port status in the Information pop-up: only the ones your router has are shown.",
+  "router.f_extra_sensors": "Extra sensors (additional rows)",
+  "router.f_extra_sensors_hint": "Optional: any other sensor, in the Information pop-up. Unit comes from the sensor; minimum and maximum (both) show a bar. Tap the row for the graph.",
+  "router.f_auto_switches": "Automatic switches",
+  "router.f_auto_switches_hint": "The switches of the same router device (VPN tunnels, AdGuard filter, LEDs...) in the gear pop-up: shown only if they exist.",
+  "router.f_extra_switches": "Extra switches",
+  "router.f_extra_switches_hint": "Optional: switch, input_boolean, lights, fans, automations (toggle) or buttons and scripts (Run button).",
+  "router.f_switch_entity": "Entity",
+  "router.sec_speedtest": "Speedtest",
+  "router.st_hint": "Automatic with the Ookla Speedtest (hass-speedtest-ookla) and Speedtest.net integrations: with no entity the button is hidden. Fill in only to pick the entities by hand.",
+  "router.st_run_entity": "Button or script that starts the test (optional)",
+  "router.st_run_hint": "Empty = the right service for the integration found.",
+  "router.st_run_service": "Service that starts the test (optional)",
+});
+Object.assign(SHC_I18N.nl, {
+  "router.system": "Systeem",
+  "router.switches": "Router-schakelaars",
+  "router.sys_temp": "Temperatuur",
+  "router.sys_cpu": "CPU",
+  "router.sys_ram": "RAM",
+  "router.sys_fan_speed": "Ventilatorsnelheid",
+  "router.sys_fan_status": "Ventilator",
+  "router.sys_wg_clients": "WireGuard-clients",
+  "router.sys_ovpn_clients": "OpenVPN-clients",
+  "router.sys_vpn_clients": "VPN-clients",
+  "router.sys_open_ports": "Open poorten",
+  "router.link_up": "Verbonden",
+  "router.link_down": "Geen link",
+  "router.fan_on": "Actief",
+  "router.fan_off": "Gestopt",
+  "router.speedtest": "Speedtest",
+  "router.speedtest_run": "Test starten",
+  "router.st_download": "Download",
+  "router.st_upload": "Upload",
+  "router.st_ping": "Ping",
+  "router.st_jitter": "Jitter",
+  "router.st_server": "Server",
+  "router.st_isp": "Provider (ISP)",
+  "router.st_last": "Laatste test",
+  "router.st_running": "Test bezig, duurt ongeveer 1-2 minuten...",
+  "router.st_done": "Test klaar.",
+  "router.st_timeout": "Geen nieuw resultaat: controleer de Speedtest-integratie.",
+  "router.st_error": "De test kon niet starten.",
+  "router.sec_extra": "Extra rijen en schakelaars",
+  "router.f_system_sensors": "Automatische systeemrijen",
+  "router.f_system_sensors_hint": "Temperatuur, CPU, RAM, ventilator, VPN-clients, open poorten en ethernetpoortstatus in de infopop-up: alleen wat de router heeft.",
+  "router.f_extra_sensors": "Extra sensoren (extra rijen)",
+  "router.f_extra_sensors_hint": "Optioneel: elke andere sensor in de infopop-up. De eenheid komt van de sensor; minimum en maximum (beide) tonen een balk. Tik op de rij voor de grafiek.",
+  "router.f_auto_switches": "Automatische schakelaars",
+  "router.f_auto_switches_hint": "De schakelaars van hetzelfde router-apparaat (VPN-tunnels, AdGuard-filter, LED's...) in het tandwiel: alleen als ze bestaan.",
+  "router.f_extra_switches": "Extra schakelaars",
+  "router.f_extra_switches_hint": "Optioneel: switch, input_boolean, lampen, ventilatoren, automatiseringen (schakelaar) of knoppen en scripts (knop Uitvoeren).",
+  "router.f_switch_entity": "Entiteit",
+  "router.sec_speedtest": "Speedtest",
+  "router.st_hint": "Automatisch met de integraties Ookla Speedtest (hass-speedtest-ookla) en Speedtest.net: zonder entiteit verschijnt de knop niet. Alleen invullen om entiteiten zelf te kiezen.",
+  "router.st_run_entity": "Knop of script om de test te starten (optioneel)",
+  "router.st_run_hint": "Leeg = de juiste service voor de gevonden integratie.",
+  "router.st_run_service": "Service om de test te starten (optioneel)",
+});
 
 // -----------------------------------------------------------------------
 // shc-water-card (1.33.0): consumi acqua da UN solo sensore totale (litri o m3, state_class total_increasing).

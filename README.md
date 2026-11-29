@@ -165,7 +165,7 @@ Replace the entity with yours. Every card has a guide with all options, examples
 - [Air purifier (fan: speed, modes, PM2.5, filter)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/purificatore.md)
 - [Dehumidifier (humidity, target, mode, fan, full tank)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/deumidificatore.md)
 - [Printer (IPP: status, ink / toner levels with colours, pages)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/stampante.md)
-- [Router / Gateway, any brand (UniFi, FRITZ!Box, TP-Link, OpenWrt...): finds the router and its entities by itself](https://github.com/Simonz82/smart-home-cards/blob/main/docs/router.md)
+- [Router / Gateway, any brand (UniFi, FRITZ!Box, TP-Link, OpenWrt, GL.iNet...): finds the router and its entities by itself; system sensors (temperature, CPU, RAM, fan, VPN clients, ports), switches and a Speedtest pop-up](https://github.com/Simonz82/smart-home-cards/blob/main/docs/router.md)
 - [Parked car, up to 3 cars per family, one card each (map, address, distance, "Take me to the car", automatic save on Bluetooth, Android Auto or CarPlay disconnect)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/auto-parcheggiata.md)
 - [Water usage, one sensor (hour, day, week, month, year, total, flow, daily chart, leak alert, night usage, cost) + pulse-meter package](https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md)
 - [Common options: `automation_entities` and `image_scale` on many cards](https://github.com/Simonz82/smart-home-cards/blob/main/docs/opzioni-comuni.md)
@@ -185,7 +185,7 @@ capsules_pack: input_number.coffee_pack_size       # "I restocked" adds one pack
 layout: classico   # photo on the left, "Today" on the right (default: centrato); also on shc-speaker-card
 ```
 
-Also: [layouts](https://github.com/Simonz82/smart-home-cards/blob/main/docs/layout.md), [charts](https://github.com/Simonz82/smart-home-cards/blob/main/docs/grafici.md), [custom notifications](https://github.com/Simonz82/smart-home-cards/blob/main/docs/notifiche-personalizzate.md), [TV guide and remote](https://github.com/Simonz82/smart-home-cards/blob/main/docs/tv.md).
+Also: [layouts](https://github.com/Simonz82/smart-home-cards/blob/main/docs/layout.md), [charts](https://github.com/Simonz82/smart-home-cards/blob/main/docs/grafici.md), [custom notifications: push, Telegram and Alexa, you choose the channel](https://github.com/Simonz82/smart-home-cards/blob/main/docs/notifiche-personalizzate.md), [TV guide and remote](https://github.com/Simonz82/smart-home-cards/blob/main/docs/tv.md).
 
 ### Languages
 All cards and their editors follow the language of Home Assistant: **Italian, English, Dutch** (thanks to @hartliefHA). Any other language shows English. Nothing to configure. Want to add a language? See [docs/lingue.md](https://github.com/Simonz82/smart-home-cards/blob/main/docs/lingue.md).
@@ -359,7 +359,7 @@ Sostituisci l'entità con la tua. Ogni card ha una guida con tutte le opzioni, e
 - [Purificatore d'aria (fan: velocità, modalità, PM2.5, filtro)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/purificatore.md)
 - [Deumidificatore (umidità, obiettivo, modalità, ventola, serbatoio pieno)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/deumidificatore.md)
 - [Stampante (IPP: stato, livelli inchiostro / toner con i colori, pagine)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/stampante.md)
-- [Router / Gateway, qualsiasi marca (UniFi, FRITZ!Box, TP-Link, OpenWrt...): trova da sola il router e le sue entità](https://github.com/Simonz82/smart-home-cards/blob/main/docs/router.md)
+- [Router / Gateway, qualsiasi marca (UniFi, FRITZ!Box, TP-Link, OpenWrt, GL.iNet...): trova da sola il router e le sue entità; sensori di sistema (temperatura, CPU, RAM, ventola, client VPN, porte), interruttori e pop-up Speedtest](https://github.com/Simonz82/smart-home-cards/blob/main/docs/router.md)
 - [Auto parcheggiata, fino a 3 auto per famiglia, una card per auto (mappa, indirizzo, distanza, "Portami all'auto", salvataggio automatico allo scollegamento di Bluetooth, Android Auto o CarPlay)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/auto-parcheggiata.md)
 - [Consumi acqua, un solo sensore (ora, giorno, settimana, mese, anno, totale, portata, grafico, avviso perdita, notte, costo) + package per contatore a impulsi](https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md)
 - [Opzioni comuni: `automation_entities` e `image_scale` su molte card](https://github.com/Simonz82/smart-home-cards/blob/main/docs/opzioni-comuni.md)
@@ -379,7 +379,7 @@ capsules_pack: input_number.macchina_caffe_confezione     # "Ho ricaricato" somm
 layout: classico   # foto a sinistra, "Oggi" a destra (predefinito: centrato); vale anche per shc-speaker-card
 ```
 
-Anche: [layout](https://github.com/Simonz82/smart-home-cards/blob/main/docs/layout.md), [grafici](https://github.com/Simonz82/smart-home-cards/blob/main/docs/grafici.md), [notifiche personalizzate](https://github.com/Simonz82/smart-home-cards/blob/main/docs/notifiche-personalizzate.md), [guida TV e telecomando](https://github.com/Simonz82/smart-home-cards/blob/main/docs/tv.md).
+Anche: [layout](https://github.com/Simonz82/smart-home-cards/blob/main/docs/layout.md), [grafici](https://github.com/Simonz82/smart-home-cards/blob/main/docs/grafici.md), [notifiche personalizzate: push, Telegram e Alexa, scegli tu il canale](https://github.com/Simonz82/smart-home-cards/blob/main/docs/notifiche-personalizzate.md), [guida TV e telecomando](https://github.com/Simonz82/smart-home-cards/blob/main/docs/tv.md).
 
 ### Lingue
 Tutte le card e i loro editor seguono la lingua di Home Assistant: **italiano, inglese, olandese** (grazie a @hartliefHA). Con altre lingue si vede l'inglese. Non c'è niente da impostare. Vuoi aggiungere una lingua? Vedi [docs/lingue.md](https://github.com/Simonz82/smart-home-cards/blob/main/docs/lingue.md).

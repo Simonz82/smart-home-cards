@@ -1,0 +1,64 @@
+# ==============================================================================
+#  CANALI DI NOTIFICA - push app e Telegram, scelti da te
+#  Autore: Simonz82  ·  https://github.com/Simonz82/smart-home-cards
+#
+#  Due interruttori indipendenti valgono per TUTTI gli altri package:
+#    input_boolean.notifiche_push      -> notifiche push sull'app Home Assistant
+#    input_boolean.notifiche_telegram  -> notifiche Telegram
+#  Puoi accenderne uno, l'altro o tutti e due. Dove mandare Telegram si scrive in
+#    input_text.notifiche_telegram_chat_id  (uno o piu' chat ID separati da virgola)
+#
+#  Predefinito: push ACCESO (come prima), Telegram SPENTO.
+#  Ogni package ha poi i suoi interruttori per singolo evento (es. notify_push_*):
+#  la notifica parte solo se l'evento e' attivo E il canale e' acceso.
+#
+#  COSA DEVI ADATTARE: niente nel file. Dopo averlo copiato in /config/packages/:
+#   1. Strumenti per sviluppatori -> Controlla configurazione -> riavvia HA.
+#   2. Per Telegram: configura prima l'integrazione "Telegram bot", poi scrivi il
+#      tuo chat ID in input_text.notifiche_telegram_chat_id e accendi il canale.
+#      (Se lasci il campo vuoto, il bot scrive alla prima chat consentita.)
+#   3. Per le push: i tuoi telefoni restano quelli scritti nei package
+#      (notify.mobile_app_il_tuo_telefono -> il tuo servizio, cerca "notify.").
+# ==============================================================================
+
+input_boolean:
+  notifiche_push:
+    name: "Notifiche push (app Home Assistant)"
+    icon: mdi:cellphone-message
+  notifiche_telegram:
+    name: "Notifiche Telegram"
+    icon: mdi:send-circle
+
+input_text:
+  notifiche_telegram_chat_id:
+    name: "Telegram: chat ID (separati da virgola)"
+    icon: mdi:identifier
+    max: 255
+  # appoggio interno: serve solo ad accendere le push UNA volta alla prima installazione
+  notifiche_canali_inizializzato:
+    name: "Notifiche canali: gia' inizializzato"
+    icon: mdi:check
+    max: 5
+
+automation:
+  - alias: "Notifiche canali: push acceso alla prima installazione"
+    id: notifiche_canali_push_default
+    description: "Alla prima installazione accende le notifiche push (come prima di avere i due canali). Poi non tocca mai piu' la tua scelta."
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: automation_reloaded
+    conditions:
+      - condition: template
+        value_template: "{{ states('input_text.notifiche_canali_inizializzato') in ['', 'unknown'] }}"
+    actions:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.notifiche_push
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.notifiche_canali_inizializzato
+        data:
+          value: "1"

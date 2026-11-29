@@ -27,7 +27,12 @@ automation:
             for: "00:00:05"
         timeout: "00:10:00"
         continue_on_timeout: false
-      - action: notify.mobile_app_il_tuo_telefono
-        data:
-          title: Macchina del caffè
-          message: Il caffè è pronto!
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono
+            data:
+              title: Macchina del caffè
+              message: Il caffè è pronto!

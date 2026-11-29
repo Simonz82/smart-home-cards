@@ -184,10 +184,15 @@ automation:
              and states('input_number.macchina_caffe_soglia') | is_number
              and states('input_number.macchina_caffe_capsule') | float <= states('input_number.macchina_caffe_soglia') | float }}
     actions:
-      - action: notify.mobile_app_il_tuo_telefono
-        data:
-          title: Macchina del caffe
-          message: "Restano {{ states('input_number.macchina_caffe_capsule') | int(0) }} capsule: e' ora di comprarne altre."
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono
+            data:
+              title: Macchina del caffe
+              message: "Restano {{ states('input_number.macchina_caffe_capsule') | int(0) }} capsule: e' ora di comprarne altre."
   - id: macchina_caffe_avviso_manutenzione
     alias: Macchina caffe - avviso manutenzione
     mode: queued
@@ -208,13 +213,18 @@ automation:
           {{ states('input_number.macchina_caffe_vaschetta_ogni') | float(0) > 0
              and states('input_number.macchina_caffe_vaschetta') | float(0) >= states('input_number.macchina_caffe_vaschetta_ogni') | float(0) }}
     actions:
-      - action: notify.mobile_app_il_tuo_telefono
-        data:
-          title: Macchina del caffe
-          message: >-
-            {{ {'decalcifica': 'Decalcificazione necessaria.',
-                'acqua': 'Riempi il serbatoio dell acqua.',
-                'vaschetta': 'Svuota la vaschetta delle capsule usate.'}[trigger.id] }}
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono
+            data:
+              title: Macchina del caffe
+              message: >-
+                {{ {'decalcifica': 'Decalcificazione necessaria.',
+                    'acqua': 'Riempi il serbatoio dell acqua.',
+                    'vaschetta': 'Svuota la vaschetta delle capsule usate.'}[trigger.id] }}
   # 3) Azzeramento giornaliero/settimanale e media mobile (7 giorni). Parte anche all'avvio di HA
   #    (recupera un mezzanotte perso durante un riavvio).
   - id: macchina_caffe_rollover

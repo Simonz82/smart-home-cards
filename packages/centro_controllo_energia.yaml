@@ -625,14 +625,24 @@ automation:
                     entity_id: input_boolean.notify_push_soglia
                     state: "on"
                 sequence:
-                  - service: notify.mobile_app_il_tuo_telefono
-                    data:
-                      message: "⚠️ ATTENZIONE. Superati i {{ states('input_number.soglia_lavoro_casa_w') }}w ⚡️"
-                      title: "⚠️ Consumi Elevati ⚠️"
-                  - service: notify.mobile_app_del_partner
-                    data:
-                      message: "⚠️ ATTENZIONE. Superati i {{ states('input_number.soglia_lavoro_casa_w') }}w ⚡️"
-                      title: "⚠️ Consumi Elevati ⚠️"
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "on"
+                    then:
+                      - service: notify.mobile_app_il_tuo_telefono
+                        data:
+                          message: "⚠️ ATTENZIONE. Superati i {{ states('input_number.soglia_lavoro_casa_w') }}w ⚡️"
+                          title: "⚠️ Consumi Elevati ⚠️"
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "on"
+                    then:
+                      - service: notify.mobile_app_del_partner
+                        data:
+                          message: "⚠️ ATTENZIONE. Superati i {{ states('input_number.soglia_lavoro_casa_w') }}w ⚡️"
+                          title: "⚠️ Consumi Elevati ⚠️"
 
           # Notifica superamento soglia su Telegram (flag proprio: notify_telegram_soglia)
           - choose:
@@ -643,14 +653,17 @@ automation:
                     entity_id: input_boolean.notify_telegram_soglia
                     state: "on"
                 sequence:
-                  - service: telegram_bot.send_message
-                    data:
-                      parse_mode: html
-                      chat_id:
-                        - 111111111
-                        - 222222222
-                      message: "⚠️ ATTENZIONE. Superati i {{ states('input_number.soglia_lavoro_casa_w') }}w ⚡️"
-                      title: "<b>⚠️ Consumi Elevati ⚠️</b>"
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_telegram
+                        state: "on"
+                    then:
+                      - service: telegram_bot.send_message
+                        data:
+                          parse_mode: html
+                          chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+                          message: "⚠️ ATTENZIONE. Superati i {{ states('input_number.soglia_lavoro_casa_w') }}w ⚡️"
+                          title: "<b>⚠️ Consumi Elevati ⚠️</b>"
 
       # Notifiche Consumi GIORNALIERA, MENSILE, ANNUALE
       - choose:
@@ -662,22 +675,35 @@ automation:
                 entity_id: input_boolean.notify_push_costi_giornalieri
                 state: "on"
             sequence:
-              - service: telegram_bot.send_message
-                data:
-                  parse_mode: html
-                  chat_id:
-                    - 111111111
-                    - 222222222
-                  message: "Oggi {{ now().day }}/{{ now().month }}/{{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_oggi_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_giornaliero_casa') }} €."
-                  title: "<b>💰⚡️ Consumi Giornalieri ⚡️💰</b>"
-              - service: notify.mobile_app_il_tuo_telefono
-                data:
-                  message: "Oggi {{ now().day }}/{{ now().month }}/{{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_oggi_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_giornaliero_casa') }} €."
-                  title: "💰⚡️ Consumi ⚡️💰"
-              - service: notify.mobile_app_del_partner
-                data:
-                  message: "Oggi {{ now().day }}/{{ now().month }}/{{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_oggi_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_giornaliero_casa') }} €."
-                  title: "💰⚡️ Consumi ⚡️💰"
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_telegram
+                    state: "on"
+                then:
+                  - service: telegram_bot.send_message
+                    data:
+                      parse_mode: html
+                      chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+                      message: "Oggi {{ now().day }}/{{ now().month }}/{{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_oggi_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_giornaliero_casa') }} €."
+                      title: "<b>💰⚡️ Consumi Giornalieri ⚡️💰</b>"
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_push
+                    state: "on"
+                then:
+                  - service: notify.mobile_app_il_tuo_telefono
+                    data:
+                      message: "Oggi {{ now().day }}/{{ now().month }}/{{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_oggi_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_giornaliero_casa') }} €."
+                      title: "💰⚡️ Consumi ⚡️💰"
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_push
+                    state: "on"
+                then:
+                  - service: notify.mobile_app_del_partner
+                    data:
+                      message: "Oggi {{ now().day }}/{{ now().month }}/{{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_oggi_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_giornaliero_casa') }} €."
+                      title: "💰⚡️ Consumi ⚡️💰"
 
           # MENSILE
           - conditions:
@@ -689,22 +715,35 @@ automation:
               - condition: template
                 value_template: "{{ (now() + timedelta(days=1)).day == 1 }}"
             sequence:
-              - service: telegram_bot.send_message
-                data:
-                  parse_mode: html
-                  chat_id:
-                    - 111111111
-                    - 222222222
-                  message: "Nel mese di {{ ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'][now().month-1] }} hai consumato ⚡️ {{ states('sensor.energia_mese_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_mensile_casa') }} €."
-                  title: "<b>💰⚡️ Consumi Mensili ⚡️💰</b>"
-              - service: notify.mobile_app_il_tuo_telefono
-                data:
-                  message: "Nel mese di {{ ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'][now().month-1] }} hai consumato ⚡️ {{ states('sensor.energia_mese_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_mensile_casa') }} €."
-                  title: "💰⚡️ Consumi ⚡️💰"
-              - service: notify.mobile_app_del_partner
-                data:
-                  message: "Nel mese di {{ ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'][now().month-1] }} hai consumato ⚡️ {{ states('sensor.energia_mese_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_mensile_casa') }} €."
-                  title: "💰⚡️ Consumi ⚡️💰"
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_telegram
+                    state: "on"
+                then:
+                  - service: telegram_bot.send_message
+                    data:
+                      parse_mode: html
+                      chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+                      message: "Nel mese di {{ ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'][now().month-1] }} hai consumato ⚡️ {{ states('sensor.energia_mese_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_mensile_casa') }} €."
+                      title: "<b>💰⚡️ Consumi Mensili ⚡️💰</b>"
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_push
+                    state: "on"
+                then:
+                  - service: notify.mobile_app_il_tuo_telefono
+                    data:
+                      message: "Nel mese di {{ ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'][now().month-1] }} hai consumato ⚡️ {{ states('sensor.energia_mese_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_mensile_casa') }} €."
+                      title: "💰⚡️ Consumi ⚡️💰"
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_push
+                    state: "on"
+                then:
+                  - service: notify.mobile_app_del_partner
+                    data:
+                      message: "Nel mese di {{ ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'][now().month-1] }} hai consumato ⚡️ {{ states('sensor.energia_mese_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_mensile_casa') }} €."
+                      title: "💰⚡️ Consumi ⚡️💰"
 
           # ANNUALE
           - conditions:
@@ -716,22 +755,35 @@ automation:
               - condition: template
                 value_template: "{{ now().day == 31 and now().month == 12 }}"
             sequence:
-              - service: telegram_bot.send_message
-                data:
-                  parse_mode: html
-                  chat_id:
-                    - 111111111
-                    - 222222222
-                  message: "Nel {{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_anno_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_annuale_casa') }} €."
-                  title: "<b>💰⚡️ Consumi Annuali ⚡️💰</b>"
-              - service: notify.mobile_app_il_tuo_telefono
-                data:
-                  message: "Nel {{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_anno_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_annuale_casa') }} €."
-                  title: "💰⚡️ Consumi ⚡️💰"
-              - service: notify.mobile_app_del_partner
-                data:
-                  message: "Nel {{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_anno_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_annuale_casa') }} €."
-                  title: "💰⚡️ Consumi ⚡️💰"
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_telegram
+                    state: "on"
+                then:
+                  - service: telegram_bot.send_message
+                    data:
+                      parse_mode: html
+                      chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+                      message: "Nel {{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_anno_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_annuale_casa') }} €."
+                      title: "<b>💰⚡️ Consumi Annuali ⚡️💰</b>"
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_push
+                    state: "on"
+                then:
+                  - service: notify.mobile_app_il_tuo_telefono
+                    data:
+                      message: "Nel {{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_anno_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_annuale_casa') }} €."
+                      title: "💰⚡️ Consumi ⚡️💰"
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_push
+                    state: "on"
+                then:
+                  - service: notify.mobile_app_del_partner
+                    data:
+                      message: "Nel {{ now().year }} hai consumato ⚡️ {{ states('sensor.energia_anno_casa') }} kWh per un costo di {{ states('sensor.costo_consumo_annuale_casa') }} €."
+                      title: "💰⚡️ Consumi ⚡️💰"
 
   # --- Barre della card: menu a tendina delle entita' -----------------------
   - alias: "Energia barre: aggiorna elenco entita"

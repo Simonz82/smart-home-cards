@@ -66,23 +66,33 @@ automation:
         entity_id: input_boolean.pressione_caldaia_bassa_notificata
         state: "off"
     actions:
-      - action: notify.mobile_app_il_tuo_telefono
-        data:
-          title: "🔧 Pressione caldaia bassa"
-          message: >-
-            Pressione acqua: {{ states('sensor.home_water_pressure') }} bar.
-            Apri la valvola blu di carico per riportarla a circa 1.5 bar.
-          data:
-            channel: general
-            sticky: "true"
-      - action: notify.mobile_app_del_partner
-        data:
-          title: "🔧 Pressione caldaia bassa"
-          message: >-
-            Pressione acqua: {{ states('sensor.home_water_pressure') }} bar.
-            Apri la valvola blu di carico per riportarla a circa 1.5 bar.
-          data:
-            channel: general
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono
+            data:
+              title: "🔧 Pressione caldaia bassa"
+              message: >-
+                Pressione acqua: {{ states('sensor.home_water_pressure') }} bar.
+                Apri la valvola blu di carico per riportarla a circa 1.5 bar.
+              data:
+                channel: general
+                sticky: "true"
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_del_partner
+            data:
+              title: "🔧 Pressione caldaia bassa"
+              message: >-
+                Pressione acqua: {{ states('sensor.home_water_pressure') }} bar.
+                Apri la valvola blu di carico per riportarla a circa 1.5 bar.
+              data:
+                channel: general
       - action: input_boolean.turn_on
         target:
           entity_id: input_boolean.pressione_caldaia_bassa_notificata
@@ -106,23 +116,33 @@ automation:
         entity_id: sensor.home_water_pressure
         below: 1.0
     actions:
-      - action: notify.mobile_app_il_tuo_telefono
-        data:
-          title: "🔧 Pressione caldaia ancora bassa"
-          message: >-
-            Pressione acqua: {{ states('sensor.home_water_pressure') }} bar.
-            Apri la valvola blu di carico per riportarla a circa 1.5 bar.
-          data:
-            channel: general
-            sticky: "true"
-      - action: notify.mobile_app_del_partner
-        data:
-          title: "🔧 Pressione caldaia ancora bassa"
-          message: >-
-            Pressione acqua: {{ states('sensor.home_water_pressure') }} bar.
-            Apri la valvola blu di carico per riportarla a circa 1.5 bar.
-          data:
-            channel: general
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono
+            data:
+              title: "🔧 Pressione caldaia ancora bassa"
+              message: >-
+                Pressione acqua: {{ states('sensor.home_water_pressure') }} bar.
+                Apri la valvola blu di carico per riportarla a circa 1.5 bar.
+              data:
+                channel: general
+                sticky: "true"
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_del_partner
+            data:
+              title: "🔧 Pressione caldaia ancora bassa"
+              message: >-
+                Pressione acqua: {{ states('sensor.home_water_pressure') }} bar.
+                Apri la valvola blu di carico per riportarla a circa 1.5 bar.
+              data:
+                channel: general
     mode: single
 
   - id: '1789400100000'
@@ -160,25 +180,35 @@ automation:
         entity_id: input_boolean.pressione_caldaia_alta_notificata
         state: "off"
     actions:
-      - action: notify.mobile_app_il_tuo_telefono
-        data:
-          title: "⚠️ Pressione caldaia alta"
-          message: >-
-            Pressione acqua: {{ states('sensor.home_water_pressure') }} bar,
-            valore anomalo. Controlla l'impianto (valvola di sfogo, eccesso
-            di carico).
-          data:
-            channel: general
-            sticky: "true"
-      - action: notify.mobile_app_del_partner
-        data:
-          title: "⚠️ Pressione caldaia alta"
-          message: >-
-            Pressione acqua: {{ states('sensor.home_water_pressure') }} bar,
-            valore anomalo. Controlla l'impianto (valvola di sfogo, eccesso
-            di carico).
-          data:
-            channel: general
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono
+            data:
+              title: "⚠️ Pressione caldaia alta"
+              message: >-
+                Pressione acqua: {{ states('sensor.home_water_pressure') }} bar,
+                valore anomalo. Controlla l'impianto (valvola di sfogo, eccesso
+                di carico).
+              data:
+                channel: general
+                sticky: "true"
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_del_partner
+            data:
+              title: "⚠️ Pressione caldaia alta"
+              message: >-
+                Pressione acqua: {{ states('sensor.home_water_pressure') }} bar,
+                valore anomalo. Controlla l'impianto (valvola di sfogo, eccesso
+                di carico).
+              data:
+                channel: general
       - action: input_boolean.turn_on
         target:
           entity_id: input_boolean.pressione_caldaia_alta_notificata
@@ -220,25 +250,35 @@ automation:
         entity_id: input_boolean.caldaia_offline_notificata
         state: "off"
     actions:
-      - action: notify.mobile_app_il_tuo_telefono
-        data:
-          title: "🔌 Caldaia non raggiungibile"
-          message: >-
-            L'integrazione Remeha Home non riceve dati dalla caldaia da
-            almeno 3 ore. Controlla la connessione internet della caldaia
-            o l'app Remeha Home.
-          data:
-            channel: general
-            sticky: "true"
-      - action: notify.mobile_app_del_partner
-        data:
-          title: "🔌 Caldaia non raggiungibile"
-          message: >-
-            L'integrazione Remeha Home non riceve dati dalla caldaia da
-            almeno 3 ore. Controlla la connessione internet della caldaia
-            o l'app Remeha Home.
-          data:
-            channel: general
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono
+            data:
+              title: "🔌 Caldaia non raggiungibile"
+              message: >-
+                L'integrazione Remeha Home non riceve dati dalla caldaia da
+                almeno 3 ore. Controlla la connessione internet della caldaia
+                o l'app Remeha Home.
+              data:
+                channel: general
+                sticky: "true"
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_del_partner
+            data:
+              title: "🔌 Caldaia non raggiungibile"
+              message: >-
+                L'integrazione Remeha Home non riceve dati dalla caldaia da
+                almeno 3 ore. Controlla la connessione internet della caldaia
+                o l'app Remeha Home.
+              data:
+                channel: general
       - action: input_boolean.turn_on
         target:
           entity_id: input_boolean.caldaia_offline_notificata
@@ -258,10 +298,15 @@ automation:
       - condition: template
         value_template: "{{ trigger.to_state.state not in ['unavailable', 'unknown', 'none'] }}"
     actions:
-      - action: notify.mobile_app_il_tuo_telefono
-        data:
-          title: "✅ Caldaia di nuovo raggiungibile"
-          message: "L'integrazione Remeha Home ha ripreso a ricevere dati dalla caldaia."
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono
+            data:
+              title: "✅ Caldaia di nuovo raggiungibile"
+              message: "L'integrazione Remeha Home ha ripreso a ricevere dati dalla caldaia."
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.caldaia_offline_notificata

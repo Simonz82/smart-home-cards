@@ -936,36 +936,49 @@ automation:
                     entity_id: input_boolean.notify_push_elettrodomestici_5
                     state: "on"
                 sequence:
-                  - service: telegram_bot.send_message
-                    data:
-                      parse_mode: html
-                      chat_id:
-                        - 111111111
-                        - 222222222
-                      message: >-
-                        📌 {{states('input_text.messaggio_elettrodomestico_5')}}
-                        ⏱ {{state_attr('sensor.time_on_elettrodomestici_5','tempo_ciclo_elettrodomestici_5')}}
-                        ⚡️ Consumati: {{state_attr('sensor.time_on_elettrodomestici_5','consumo_ciclo_elettrodomestici_5')}}
-                        💰 Spesi: {{state_attr('sensor.time_on_elettrodomestici_5','costo_ciclo_elettrodomestici_5')}} €
-                      title: "<b>{{states('input_text.nome_elettrodomestico_5')}}</b>"
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_telegram
+                        state: "on"
+                    then:
+                      - service: telegram_bot.send_message
+                        data:
+                          parse_mode: html
+                          chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+                          message: >-
+                            📌 {{states('input_text.messaggio_elettrodomestico_5')}}
+                            ⏱ {{state_attr('sensor.time_on_elettrodomestici_5','tempo_ciclo_elettrodomestici_5')}}
+                            ⚡️ Consumati: {{state_attr('sensor.time_on_elettrodomestici_5','consumo_ciclo_elettrodomestici_5')}}
+                            💰 Spesi: {{state_attr('sensor.time_on_elettrodomestici_5','costo_ciclo_elettrodomestici_5')}} €
+                          title: "<b>{{states('input_text.nome_elettrodomestico_5')}}</b>"
 
-                  - service: notify.mobile_app_il_tuo_telefono
-                    data:
-                      title: "{{states('input_text.nome_elettrodomestico_5')}}"
-                      message: >-
-                        📌 {{states('input_text.messaggio_elettrodomestico_5')}}
-                        ⏱ {{state_attr('sensor.time_on_elettrodomestici_5','tempo_ciclo_elettrodomestici_5')}}
-                        ⚡️ Consumati: {{state_attr('sensor.time_on_elettrodomestici_5','consumo_ciclo_elettrodomestici_5')}}
-                        💰 Spesi: {{state_attr('sensor.time_on_elettrodomestici_5','costo_ciclo_elettrodomestici_5')}} €
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "on"
+                    then:
+                      - service: notify.mobile_app_il_tuo_telefono
+                        data:
+                          title: "{{states('input_text.nome_elettrodomestico_5')}}"
+                          message: >-
+                            📌 {{states('input_text.messaggio_elettrodomestico_5')}}
+                            ⏱ {{state_attr('sensor.time_on_elettrodomestici_5','tempo_ciclo_elettrodomestici_5')}}
+                            ⚡️ Consumati: {{state_attr('sensor.time_on_elettrodomestici_5','consumo_ciclo_elettrodomestici_5')}}
+                            💰 Spesi: {{state_attr('sensor.time_on_elettrodomestici_5','costo_ciclo_elettrodomestici_5')}} €
 
-                  - service: notify.mobile_app_del_partner
-                    data:
-                      title: "{{states('input_text.nome_elettrodomestico_5')}}"
-                      message: >-
-                        📌 {{states('input_text.messaggio_elettrodomestico_5')}}
-                        ⏱ {{state_attr('sensor.time_on_elettrodomestici_5','tempo_ciclo_elettrodomestici_5')}}
-                        ⚡️ Consumati: {{state_attr('sensor.time_on_elettrodomestici_5','consumo_ciclo_elettrodomestici_5')}}
-                        💰 Spesi: {{state_attr('sensor.time_on_elettrodomestici_5','costo_ciclo_elettrodomestici_5')}} €
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "on"
+                    then:
+                      - service: notify.mobile_app_del_partner
+                        data:
+                          title: "{{states('input_text.nome_elettrodomestico_5')}}"
+                          message: >-
+                            📌 {{states('input_text.messaggio_elettrodomestico_5')}}
+                            ⏱ {{state_attr('sensor.time_on_elettrodomestici_5','tempo_ciclo_elettrodomestici_5')}}
+                            ⚡️ Consumati: {{state_attr('sensor.time_on_elettrodomestici_5','consumo_ciclo_elettrodomestici_5')}}
+                            💰 Spesi: {{state_attr('sensor.time_on_elettrodomestici_5','costo_ciclo_elettrodomestici_5')}} €
 
   ####################################################
   - alias: Elettrodomestici OFF Automatico 5

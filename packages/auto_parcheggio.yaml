@@ -503,7 +503,7 @@ script:
           # notifica alla persona associata all'auto, solo se l'interruttore dell'auto e' acceso
           - if:
               - condition: template
-                value_template: "{{ notifica and dest != '' }}"
+                value_template: "{{ notifica and dest != '' and is_state('input_boolean.notifiche_push', 'on') }}"
             then:
               - action: "notify.mobile_app_{{ dest }}"
                 data:
@@ -517,7 +517,7 @@ script:
           # una sola notifica informativa, nessun allarme (solo se la notifica dell'auto e' accesa)
           - if:
               - condition: template
-                value_template: "{{ notifica and dest != '' }}"
+                value_template: "{{ notifica and dest != '' and is_state('input_boolean.notifiche_push', 'on') }}"
             then:
               - action: "notify.mobile_app_{{ dest }}"
                 data:

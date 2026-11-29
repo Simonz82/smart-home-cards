@@ -874,18 +874,23 @@ automation:
                     entity_id: input_boolean.notify_push_elettrodomestici_4
                     state: "on"
                 sequence:
-                  - service: notify.gruppo_centro_elettrodomestici_4
-                    continue_on_error: true
-                    data: # Usa 'data' al posto di 'data_template'
-                      message: >-
-                        📌 {{states('input_text.messaggio_elettrodomestico_4')}}
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "on"
+                    then:
+                      - service: notify.gruppo_centro_elettrodomestici_4
+                        continue_on_error: true
+                        data: # Usa 'data' al posto di 'data_template'
+                          message: >-
+                            📌 {{states('input_text.messaggio_elettrodomestico_4')}}
 
-                        ⏱ {{state_attr('sensor.time_on_elettrodomestici_4','tempo_ciclo_elettrodomestici_4')}}
+                            ⏱ {{state_attr('sensor.time_on_elettrodomestici_4','tempo_ciclo_elettrodomestici_4')}}
 
-                        ⚡️ Consumati: {{state_attr('sensor.time_on_elettrodomestici_4','consumo_ciclo_elettrodomestici_4')}}
+                            ⚡️ Consumati: {{state_attr('sensor.time_on_elettrodomestici_4','consumo_ciclo_elettrodomestici_4')}}
 
-                        💰 Spesi: {{state_attr('sensor.time_on_elettrodomestici_4','costo_ciclo_elettrodomestici_4')}} €
-                      title: "{{states('input_text.nome_elettrodomestico_4')}}"
+                            💰 Spesi: {{state_attr('sensor.time_on_elettrodomestici_4','costo_ciclo_elettrodomestici_4')}} €
+                          title: "{{states('input_text.nome_elettrodomestico_4')}}"
                       
   ####################################################
   - alias: Elettrodomestici OFF Automatico 4
@@ -911,4 +916,4 @@ automation:
                 target:
                   entity_id: *switch_elettrodomestici_4
 
-      ####################################################
+      ####################################################

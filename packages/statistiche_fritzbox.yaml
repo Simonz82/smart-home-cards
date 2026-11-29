@@ -302,23 +302,31 @@ automation:
                 value_template: "{{ trigger.from_state is not none and trigger.to_state is not none and trigger.from_state.attributes.ip != trigger.to_state.attributes.ip }}"
             sequence:
               #notifica push
-              - service: notify.gruppo_fritzbox
-                data:
-                  title: FritzBox 📡
-                  message: Il tuo nuovo indirizzo IP 🌍 è {{state_attr('sensor.fritzbox','ip')}}
-                  data:
-                    channel: general
-                    group: "{{ now().timestamp() ~ range(1000, 9999) | random }}"
-                    sticky: "true"
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_push
+                    state: "on"
+                then:
+                  - service: notify.gruppo_fritzbox
+                    data:
+                      title: FritzBox 📡
+                      message: Il tuo nuovo indirizzo IP 🌍 è {{state_attr('sensor.fritzbox','ip')}}
+                      data:
+                        channel: general
+                        group: "{{ now().timestamp() ~ range(1000, 9999) | random }}"
+                        sticky: "true"
               # --- AGGIUNTA TELEGRAM ---
-              - service: telegram_bot.send_message
-                data:
-                  parse_mode: html
-                  chat_id:
-                    - 111111111
-                    - 222222222
-                  title: "<b>FritzBox 📡</b>"
-                  message: "Il tuo nuovo indirizzo IP 🌍 è {{state_attr('sensor.fritzbox','ip')}}"
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_telegram
+                    state: "on"
+                then:
+                  - service: telegram_bot.send_message
+                    data:
+                      parse_mode: html
+                      chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+                      title: "<b>FritzBox 📡</b>"
+                      message: "Il tuo nuovo indirizzo IP 🌍 è {{state_attr('sensor.fritzbox','ip')}}"
 
       ####################################################
       # Push Online
@@ -333,26 +341,34 @@ automation:
                 state: "on"
             sequence:
               # notifiche push
-              - service: notify.gruppo_fritzbox
-                data:
-                  title: FritzBox 📡
-                  message: Connessione Ripristinata!
-                    'Portante:' 🔽 {{ states('sensor.portante_download_agganciata') }} 🔼 {{ states('sensor.portante_upload_agganciata') }}
-                    🌍 {{ state_attr('sensor.fritzbox','ip') }}
-                  data:
-                    sticky: "true"
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_push
+                    state: "on"
+                then:
+                  - service: notify.gruppo_fritzbox
+                    data:
+                      title: FritzBox 📡
+                      message: Connessione Ripristinata!
+                        'Portante:' 🔽 {{ states('sensor.portante_download_agganciata') }} 🔼 {{ states('sensor.portante_upload_agganciata') }}
+                        🌍 {{ state_attr('sensor.fritzbox','ip') }}
+                      data:
+                        sticky: "true"
               # --- AGGIUNTA TELEGRAM ---
-              - service: telegram_bot.send_message
-                data:
-                  parse_mode: html
-                  chat_id:
-                    - 111111111
-                    - 222222222
-                  title: "<b>FritzBox 📡</b>"
-                  message: |
-                    Connessione Ripristinata!
-                    Portante: 🔽 {{ states('sensor.portante_download_agganciata') }} 🔼 {{ states('sensor.portante_upload_agganciata') }}
-                    🌍 {{ state_attr('sensor.fritzbox','ip') }}
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_telegram
+                    state: "on"
+                then:
+                  - service: telegram_bot.send_message
+                    data:
+                      parse_mode: html
+                      chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+                      title: "<b>FritzBox 📡</b>"
+                      message: |
+                        Connessione Ripristinata!
+                        Portante: 🔽 {{ states('sensor.portante_download_agganciata') }} 🔼 {{ states('sensor.portante_upload_agganciata') }}
+                        🌍 {{ state_attr('sensor.fritzbox','ip') }}
 
       ####################################################
       # Notifica Alexa Online

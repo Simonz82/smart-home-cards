@@ -845,14 +845,19 @@ automation:
                     entity_id: input_boolean.notify_push_elettrodomestici_2
                     state: "on"
                 sequence:
-                  - service: notify.mobile_app_il_tuo_telefono
-                    data:
-                      message: >-
-                        📌 {{states('input_text.messaggio_elettrodomestico_2')}}
-                        ⏱ {{state_attr('sensor.time_on_elettrodomestici_2','tempo_ciclo_elettrodomestici_2')}}
-                        ⚡️ Consumati: {{state_attr('sensor.time_on_elettrodomestici_2','consumo_ciclo_elettrodomestici_2')}}
-                        💰 Spesi: {{state_attr('sensor.time_on_elettrodomestici_2','costo_ciclo_elettrodomestici_2')}} €
-                      title: "{{states('input_text.nome_elettrodomestico_2')}}"
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "on"
+                    then:
+                      - service: notify.mobile_app_il_tuo_telefono
+                        data:
+                          message: >-
+                            📌 {{states('input_text.messaggio_elettrodomestico_2')}}
+                            ⏱ {{state_attr('sensor.time_on_elettrodomestici_2','tempo_ciclo_elettrodomestici_2')}}
+                            ⚡️ Consumati: {{state_attr('sensor.time_on_elettrodomestici_2','consumo_ciclo_elettrodomestici_2')}}
+                            💰 Spesi: {{state_attr('sensor.time_on_elettrodomestici_2','costo_ciclo_elettrodomestici_2')}} €
+                          title: "{{states('input_text.nome_elettrodomestico_2')}}"
 
   - alias: Elettrodomestici OFF Automatico 2
     id: Elettrodomestici OFF Automatico 2

@@ -872,10 +872,15 @@ script:
   backup_ha:
     alias: Backup HA
     sequence:
-    - data_template:
-        message: 💾 Backup in corso 💾
-        title: "📌 Backup Home Assistant 📌"
-      service: notify.gruppo_centro_server
+    - if:
+        - condition: state
+          entity_id: input_boolean.notifiche_push
+          state: "on"
+      then:
+        - data_template:
+            message: 💾 Backup in corso 💾
+            title: "📌 Backup Home Assistant 📌"
+          service: notify.gruppo_centro_server
     - service: hassio.backup_full
       data_template:
         name: >
@@ -1065,10 +1070,15 @@ automation:
         entity_id: input_boolean.on_off_alert_ha
         state: 'on'
       sequence:
-      - data_template:
-          message: "Stai utilizzando il {{ states('sensor.memory_use_percent') }} % di RAM disponibile"
-          title: "⚠️ Server RAM ⚠️ "
-        service: notify.gruppo_centro_server
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: "Stai utilizzando il {{ states('sensor.memory_use_percent') }} % di RAM disponibile"
+              title: "⚠️ Server RAM ⚠️ "
+            service: notify.gruppo_centro_server
 
 ####################################################
 # Alert Soglia TEMPERATURA
@@ -1084,10 +1094,15 @@ automation:
         entity_id: input_boolean.on_off_alert_ha
         state: 'on'
       sequence:
-      - data_template:
-          message: "🌡Temperatura elevata. Sono stati raggiunti {{ states('sensor.cpu_temperatura') }} °C 🌡 "
-          title: "⚠️ Server TEMPERATURA ⚠️ "
-        service: notify.gruppo_centro_server
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: "🌡Temperatura elevata. Sono stati raggiunti {{ states('sensor.cpu_temperatura') }} °C 🌡 "
+              title: "⚠️ Server TEMPERATURA ⚠️ "
+            service: notify.gruppo_centro_server
 
 ####################################################
 # Alert Soglia CPU
@@ -1103,10 +1118,15 @@ automation:
         entity_id: input_boolean.on_off_alert_ha
         state: 'on'
       sequence:
-      - data_template:
-          message: "Stai utilizzando il {{ states('sensor.processor_use') }} % di CPU disponibile"
-          title: "⚠️ Server CPU ⚠️ "
-        service: notify.gruppo_centro_server
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: "Stai utilizzando il {{ states('sensor.processor_use') }} % di CPU disponibile"
+              title: "⚠️ Server CPU ⚠️ "
+            service: notify.gruppo_centro_server
 
 ####################################################
 # Alert Soglia DISCO
@@ -1122,10 +1142,15 @@ automation:
         entity_id: input_boolean.on_off_alert_ha
         state: 'on'
       sequence:
-      - data_template:
-          message: "Stai utilizzando il {{ states('sensor.disk_use_percent') }} % di DISCO disponibile "
-          title: "⚠️ Server DISCO ⚠️ "
-        service: notify.gruppo_centro_server
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: "Stai utilizzando il {{ states('sensor.disk_use_percent') }} % di DISCO disponibile "
+              title: "⚠️ Server DISCO ⚠️ "
+            service: notify.gruppo_centro_server
 
 ####################################################
 # Alert SSL
@@ -1138,10 +1163,15 @@ automation:
         entity_id: input_boolean.notifica_certificato_scaduto
         state: 'on'
       sequence:
-      - data_template:
-          message: "🔐 Certificato SSL Scaduto 🔐"
-          title: "⚠️ Certificato SSL ⚠️ "
-        service: notify.gruppo_centro_server
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: "🔐 Certificato SSL Scaduto 🔐"
+              title: "⚠️ Certificato SSL ⚠️ "
+            service: notify.gruppo_centro_server
 
 #####################################################
 # Notifica Avvio Home Assistant
@@ -1155,10 +1185,15 @@ automation:
         state: 'on'
       sequence:
       - delay: '00:00:05'
-      - data_template:
-          message: "✅ Home Assistant Avviato ✅"
-          title: 🖥 Server 🖥
-        service: notify.gruppo_centro_server
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: "✅ Home Assistant Avviato ✅"
+              title: 🖥 Server 🖥
+            service: notify.gruppo_centro_server
 
 ####################################################
 # Notifica Tempo Avvio Home Assistant
@@ -1172,10 +1207,15 @@ automation:
         state: 'on'
       sequence:
       - delay: '00:01:00'
-      - data_template:
-          message: "{{ states('sensor.template_tempo_di_avvio_homeassistant') }}"
-          title: ⏱ Server ⏱
-        service: notify.gruppo_centro_server
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: "{{ states('sensor.template_tempo_di_avvio_homeassistant') }}"
+              title: ⏱ Server ⏱
+            service: notify.gruppo_centro_server
 
 ####################################################
 # Notifica Login Errato
@@ -1188,10 +1228,15 @@ automation:
         entity_id: input_boolean.notifica_login_errato
         state: 'on'
       sequence:
-      - data_template:
-          message: "Login Errato - {{as_timestamp(now()) | timestamp_custom('%d/%m/%Y - %H:%M', True) }}"
-          title: '⛔️ Accesso Fallito ⛔️'
-        service: notify.gruppo_centro_server
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: "Login Errato - {{as_timestamp(now()) | timestamp_custom('%d/%m/%Y - %H:%M', True) }}"
+              title: '⛔️ Accesso Fallito ⛔️'
+            service: notify.gruppo_centro_server
 
 ####################################################
 # Notifica UPDATE CORE
@@ -1222,13 +1267,18 @@ automation:
           {% else %} false
           {% endif %}
       sequence:
-      - data_template:
-          message: >
-            Nuova versione {{state_attr('sensor.updater_core','newest_version')}}
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: >
+                Nuova versione {{state_attr('sensor.updater_core','newest_version')}}
 
-            Installata {{state_attr('sensor.updater_core','current_version')}}
-          title: "📥 Aggiornamento Core 📥"
-        service: notify.gruppo_centro_server
+                Installata {{state_attr('sensor.updater_core','current_version')}}
+              title: "📥 Aggiornamento Core 📥"
+            service: notify.gruppo_centro_server
 
 ####################################################
 # Notifica UPDATE SUPERVISOR
@@ -1259,13 +1309,18 @@ automation:
           {% else %} false
           {% endif %}
       sequence:
-      - data_template:
-          message: >
-            Nuova versione {{ state_attr('sensor.supervisor_updates', 'newest_version') }}
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: >
+                Nuova versione {{ state_attr('sensor.supervisor_updates', 'newest_version') }}
 
-            Installata {{ state_attr('sensor.supervisor_updates', 'current_version') }}
-          title: "📥 Aggiornamento Supervisor 📥"
-        service: notify.gruppo_centro_server
+                Installata {{ state_attr('sensor.supervisor_updates', 'current_version') }}
+              title: "📥 Aggiornamento Supervisor 📥"
+            service: notify.gruppo_centro_server
 
 ####################################################
 # Notifica UPDATE ADD-ON
@@ -1296,21 +1351,26 @@ automation:
           {% else %} false
           {% endif %}
       sequence:
-      - data_template:
-          message: >
-            {% if (states('sensor.supervisor_updates')
-            | int(0)) > 0 %}
-              **Ci sono {{ states('sensor.supervisor_updates') }} add-on da aggiornare:**
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: >
+                {% if (states('sensor.supervisor_updates')
+                | int(0)) > 0 %}
+                  **Ci sono {{ states('sensor.supervisor_updates') }} add-on da aggiornare:**
 
-              {% for addon in state_attr('sensor.supervisor_updates', 'addons') %}
-              > 📌 {{ addon.name }} ({{ addon.version }} → {{ addon.version_latest }})
-              {% endfor %}
-            {% else %}
-              ✅ Tutti gli add-on sono aggiornati!
-            {% endif
-            %}
-          title: "📥 Aggiornamento ADD-ON 📥"
-        service: notify.gruppo_centro_server
+                  {% for addon in state_attr('sensor.supervisor_updates', 'addons') %}
+                  > 📌 {{ addon.name }} ({{ addon.version }} → {{ addon.version_latest }})
+                  {% endfor %}
+                {% else %}
+                  ✅ Tutti gli add-on sono aggiornati!
+                {% endif
+                %}
+              title: "📥 Aggiornamento ADD-ON 📥"
+            service: notify.gruppo_centro_server
 
 ####################################################
 # Notifica UPDATE HACS
@@ -1341,20 +1401,25 @@ automation:
           {% else %} false
           {% endif %}
       sequence:
-      - data_template:
-          message: >
-            {% if (states('sensor.hacs') | int(0)) > 0 %}
-              **Ci sono {{ states('sensor.hacs') }} aggiornamenti HACS disponibili:**
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: >
+                {% if (states('sensor.hacs') | int(0)) > 0 %}
+                  **Ci sono {{ states('sensor.hacs') }} aggiornamenti HACS disponibili:**
 
-              {% set hacs_updates = states.update | selectattr('entity_id','in',integration_entities('hacs')) | selectattr('state','eq','on') | list %}
-              {% for update in hacs_updates %}
-              > 📌 {{ update.name }} ({{ update.attributes.installed_version }} → {{ update.attributes.latest_version }})
-              {% endfor %}
-            {% else %}
-              ✅ Tutti i custom sono aggiornati!
-            {% endif %}
-          title: "📥 Aggiornamento HACS 📥"
-        service: notify.gruppo_centro_server
+                  {% set hacs_updates = states.update | selectattr('entity_id','in',integration_entities('hacs')) | selectattr('state','eq','on') | list %}
+                  {% for update in hacs_updates %}
+                  > 📌 {{ update.name }} ({{ update.attributes.installed_version }} → {{ update.attributes.latest_version }})
+                  {% endfor %}
+                {% else %}
+                  ✅ Tutti i custom sono aggiornati!
+                {% endif %}
+              title: "📥 Aggiornamento HACS 📥"
+            service: notify.gruppo_centro_server
 
 ####################################################
 # Backup Home Assistant
@@ -1407,10 +1472,15 @@ automation:
           {% else %} false
           {% endif %}
       sequence:
-      - data_template:
-          message: "Riavvio Programmato HA - {{as_timestamp(now()) | timestamp_custom('%d/%m/%Y - %H:%M', True) }}"
-          title: "🕐 Riavvio Home Assistant 🕐"
-        service: notify.gruppo_centro_server
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: "Riavvio Programmato HA - {{as_timestamp(now()) | timestamp_custom('%d/%m/%Y - %H:%M', True) }}"
+              title: "🕐 Riavvio Home Assistant 🕐"
+            service: notify.gruppo_centro_server
       - delay: '00:00:05'
       - service: homeassistant.restart
 
@@ -1438,10 +1508,15 @@ automation:
           {% else %} false
           {% endif %}
       sequence:
-      - data_template:
-          message: "Riavvio Programmato Server - {{as_timestamp(now()) | timestamp_custom('%d/%m/%Y - %H:%M', True) }}"
-          title: "🕐 Riavvio Server 🕐"
-        service: notify.gruppo_centro_server
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: "Riavvio Programmato Server - {{as_timestamp(now()) | timestamp_custom('%d/%m/%Y - %H:%M', True) }}"
+              title: "🕐 Riavvio Server 🕐"
+            service: notify.gruppo_centro_server
       - delay: '00:00:05'
       - service: hassio.host_reboot
 
@@ -1456,10 +1531,15 @@ automation:
         entity_id: input_boolean.on_off_ventola_rack
         state: 'on'
       sequence:
-      - data_template:
-          message: "Avvio Ventola Rack"
-          title: "⚠️ Temeperatura CPU Alta⚠️ "
-        service: notify.gruppo_centro_server
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: "Avvio Ventola Rack"
+              title: "⚠️ Temeperatura CPU Alta⚠️ "
+            service: notify.gruppo_centro_server
       - entity_id: *ventola_rack
         service: homeassistant.turn_on
 
@@ -1474,9 +1554,14 @@ automation:
         entity_id: input_boolean.on_off_ventola_rack
         state: 'on'
       sequence:
-      - data_template:
-          message: Temperatura OK Ventola Rack Spenta
-          title: "⚠️ Temeperatura CPU OK⚠️ "
-        service: notify.gruppo_centro_server
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - data_template:
+              message: Temperatura OK Ventola Rack Spenta
+              title: "⚠️ Temeperatura CPU OK⚠️ "
+            service: notify.gruppo_centro_server
       - entity_id: *ventola_rack
         service: homeassistant.turn_off

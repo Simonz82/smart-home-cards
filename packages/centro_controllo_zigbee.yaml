@@ -126,13 +126,18 @@ script:
     icon: mdi:bell-ring
     mode: single
     sequence:
-      - action: notify.mobile_app_il_tuo_telefono
-        data:
-          title: "📡 Zigbee - prova"
-          message: >-
-            Notifica di prova della rete Zigbee:
-            {{ state_attr('sensor.zigbee_dispositivi_offline', 'online') }}/{{ state_attr('sensor.zigbee_dispositivi_offline', 'totale') }} online,
-            LQI medio {{ state_attr('sensor.zigbee_dispositivi_offline', 'lqi_medio') }}.
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono
+            data:
+              title: "📡 Zigbee - prova"
+              message: >-
+                Notifica di prova della rete Zigbee:
+                {{ state_attr('sensor.zigbee_dispositivi_offline', 'online') }}/{{ state_attr('sensor.zigbee_dispositivi_offline', 'totale') }} online,
+                LQI medio {{ state_attr('sensor.zigbee_dispositivi_offline', 'lqi_medio') }}.
 
 mqtt:
   sensor:
@@ -435,10 +440,15 @@ automation:
                 {% endfor %}
                 Offline da oltre {{ soglia }} minuti: {{ ns.l | join(', ') }}.
                 {% endif %}
-          - action: notify.mobile_app_il_tuo_telefono
-            data:
-              title: "📡 Zigbee offline"
-              message: "{{ messaggio }}"
+          - if:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "on"
+            then:
+              - action: notify.mobile_app_il_tuo_telefono
+                data:
+                  title: "📡 Zigbee offline"
+                  message: "{{ messaggio }}"
           - action: persistent_notification.create
             data:
               notification_id: zigbee_offline
@@ -449,10 +459,15 @@ automation:
           - condition: template
             value_template: "{{ tornati | count > 0 }}"
         then:
-          - action: notify.mobile_app_il_tuo_telefono
-            data:
-              title: "📡 Zigbee di nuovo online"
-              message: "Tornati online: {{ tornati | join(', ') }}."
+          - if:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "on"
+            then:
+              - action: notify.mobile_app_il_tuo_telefono
+                data:
+                  title: "📡 Zigbee di nuovo online"
+                  message: "Tornati online: {{ tornati | join(', ') }}."
       - if:
           - condition: template
             value_template: "{{ da_avvisare | count > 0 or tornati | count > 0 }}"
@@ -481,10 +496,15 @@ automation:
                   {% if d.n in batt_da_avvisare %}{% set ns.l = ns.l + [d.n ~ ' ' ~ d.b ~ '%'] %}{% endif %}
                 {% endfor %}
                 {{ ns.l | join(', ') }}
-          - action: notify.mobile_app_il_tuo_telefono
-            data:
-              title: "🪫 Zigbee batteria bassa"
-              message: "Da cambiare presto: {{ righe }}."
+          - if:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "on"
+            then:
+              - action: notify.mobile_app_il_tuo_telefono
+                data:
+                  title: "🪫 Zigbee batteria bassa"
+                  message: "Da cambiare presto: {{ righe }}."
       - if:
           - condition: template
             value_template: "{{ batt_da_avvisare | count > 0 or batt_ricaricate | count > 0 }}"
@@ -499,10 +519,15 @@ automation:
           - condition: template
             value_template: "{{ nuovi | length > 0 }}"
         then:
-          - action: notify.mobile_app_il_tuo_telefono
-            data:
-              title: "🆕 Nuovo dispositivo Zigbee"
-              message: "{{ nuovi }}"
+          - if:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "on"
+            then:
+              - action: notify.mobile_app_il_tuo_telefono
+                data:
+                  title: "🆕 Nuovo dispositivo Zigbee"
+                  message: "{{ nuovi }}"
           - action: persistent_notification.create
             data:
               title: "🆕 Nuovo dispositivo Zigbee"

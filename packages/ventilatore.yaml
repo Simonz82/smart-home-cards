@@ -98,14 +98,24 @@ automation:
       - condition: template
         value_template: "{{ this.attributes.last_triggered == None or this.attributes.last_triggered < today_at('00:00') }}"
     action:
-      - action: notify.mobile_app_il_tuo_telefono
-        data:
-          title: "💧 Allarme Ventilatore"
-          message: "Il serbatoio dell'acqua è vuoto. Riempilo!"
-      - action: notify.mobile_app_del_partner
-        data:
-          title: "💧 Allarme Ventilatore"
-          message: "Il serbatoio dell'acqua è vuoto. Riempilo!"
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono
+            data:
+              title: "💧 Allarme Ventilatore"
+              message: "Il serbatoio dell'acqua è vuoto. Riempilo!"
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_del_partner
+            data:
+              title: "💧 Allarme Ventilatore"
+              message: "Il serbatoio dell'acqua è vuoto. Riempilo!"
 
   # 4. Spegnimento Luce in Modalità Sonno
   - id: ventilatore_sonno_luce_off
@@ -242,14 +252,24 @@ automation:
           entity_id: input_number.ventilatore_ultima_soglia_pulizia
         data:
           value: "{{ trigger.to_state.state | float(0) }}"
-      - action: notify.mobile_app_il_tuo_telefono
-        data:
-          title: "🧽 Ventilatore da pulire"
-          message: "Sono passate {{ trigger.to_state.state | int(0) }} ore di utilizzo dall'ultima pulizia. E' ora di pulirlo."
-      - action: notify.mobile_app_del_partner
-        data:
-          title: "🧽 Ventilatore da pulire"
-          message: "Sono passate {{ trigger.to_state.state | int(0) }} ore di utilizzo dall'ultima pulizia. E' ora di pulirlo."
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono
+            data:
+              title: "🧽 Ventilatore da pulire"
+              message: "Sono passate {{ trigger.to_state.state | int(0) }} ore di utilizzo dall'ultima pulizia. E' ora di pulirlo."
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_push
+            state: "on"
+        then:
+          - action: notify.mobile_app_del_partner
+            data:
+              title: "🧽 Ventilatore da pulire"
+              message: "Sono passate {{ trigger.to_state.state | int(0) }} ore di utilizzo dall'ultima pulizia. E' ora di pulirlo."
 
   # 7. Reset soglia pulizia quando il contatore scende (pulizia effettuata sul dispositivo)
   - id: ventilatore_reset_soglia_pulizia
