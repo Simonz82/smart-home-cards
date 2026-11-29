@@ -203,9 +203,22 @@ Metodo ispirato al video https://www.youtube.com/watch?v=JF5k4Pg0IEY (sensore Bl
 
 ## Impostazioni (ingranaggio)
 
-L'ingranaggio in alto a destra della card apre le impostazioni dell'auto della card, come nelle altre card smart-home-cards: **nome dell'auto**, **persona associata**, **notifica a ogni parcheggio** (spento = la posizione si registra comunque, senza notifica), **nome Bluetooth dell'auto**, **anche quando scendo dall'auto** e **precisione GPS massima**. Sono gli helper `auto_parcheggio_auto<N>_*` del package; le righe compaiono solo se l'helper esiste. Entità personalizzabili con `entity`, `name_entity`, `phone_entity`, `notify_entity`, `activity_entity`, `threshold_entity`, `bt_entity`, `photo_entity`.
+L'ingranaggio in alto a destra della card apre le impostazioni dell'auto della card, come nelle altre card smart-home-cards: **nome dell'auto**, **persona associata**, **notifica a ogni parcheggio** (spento = la posizione si registra comunque, senza notifica), **nome Bluetooth dell'auto**, **zona abituale**, **anche quando scendo dall'auto** e **precisione GPS massima**. Sono gli helper `auto_parcheggio_auto<N>_*` del package; le righe compaiono solo se l'helper esiste. Entità personalizzabili con `entity`, `name_entity`, `phone_entity`, `notify_entity`, `activity_entity`, `threshold_entity`, `bt_entity`, `zone_entity`, `photo_entity`.
 
 **EN** — The gear icon opens the settings of the car of that card: car name, linked person, notify on every parking (off = position still saved, no notification), car Bluetooth name, also detect when leaving the car (activity) and maximum GPS accuracy. Rows only appear when the helper exists; every entity can be overridden in the card config.
+
+## Zona abituale di parcheggio
+
+Se lasci di solito l'auto in una zona **vicina a casa** (per esempio dai genitori) e il GPS al chiuso oscilla tra le due zone, imposta la **zona abituale** dell'auto: nell'ingranaggio compare la riga "Zona abituale di parcheggio" (helper `input_text.auto_parcheggio_auto<N>_zona`). Scrivi l'entità zona, per esempio `zone.garage_genitori`; vuoto = Casa (`zone.home`). Quando la persona è in Casa o in quella zona, la sosta si salva al **centro della zona** con il **nome della zona** come indirizzo. Serve il package aggiornato (1.36.0): l'helper nasce con il riavvio. La zona abituale sostituisce Casa come punto di sosta anche quando il telefono risulta a casa. Se non lo usi non cambia nulla.
+
+**EN** — If you usually leave the car in a zone close to home and indoor GPS flips between the two, set the car's **usual zone** in the gear panel (helper `input_text.auto_parcheggio_auto<N>_zona`, e.g. `zone.parents_garage`; empty = Home). When the person is in Home or in that zone, parking is saved at the zone centre, with the zone name as address. Needs the updated package (1.36.0).
+
+## Priorità e controlli sul salvataggio
+
+- **Con il Bluetooth dell'auto ancora collegato non si salva** da "anche quando scendo dall'auto" (attività) né da Android Auto: l'auto non è parcheggiata (es. scarichi la spesa e riparti). Controlla il sensore `bluetooth_connection` del telefono; con il nome Bluetooth vuoto non c'è nessun blocco.
+- **Il Bluetooth ha la priorità**: la regola "niente doppioni negli ultimi 3 minuti" vale solo se l'ultimo salvataggio era già Bluetooth; lo stacco del Bluetooth sovrascrive un salvataggio recente da attività o Android Auto.
+
+**EN** — While the car's Bluetooth is still connected, activity and Android Auto do not save (empty Bluetooth name = no block). Bluetooth has priority: the 3-minute duplicate rule only applies when the last save was Bluetooth, so a Bluetooth disconnect overrides a recent activity / Android Auto save.
 
 ## Storico delle soste
 

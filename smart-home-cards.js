@@ -20901,6 +20901,9 @@ Object.assign(SHC_I18N.it, {
   "pk.m_manuale": "Pulsante",
   "pk.at_home": "A casa",
   "pk.history": "Storico soste",
+  "pk.set_zone": "Zona abituale di parcheggio",
+  "pk.set_zone_ph": "zone.xxx (vuoto = Casa)",
+  "pk.set_zone_hint": "Se lasci di solito l'auto in una zona vicina a casa (es. dai genitori), scrivi qui l'entità zona: lì la sosta si salva al centro della zona, col suo nome.",
   "pk.h_loading": "Caricamento…",
   "pk.h_none": "Nessuna sosta registrata",
   "pk.h_zone": "zona",
@@ -20973,6 +20976,9 @@ Object.assign(SHC_I18N.en, {
   "pk.m_manuale": "Button",
   "pk.at_home": "At home",
   "pk.history": "Parking history",
+  "pk.set_zone": "Usual parking zone",
+  "pk.set_zone_ph": "zone.xxx (empty = Home)",
+  "pk.set_zone_hint": "If you usually leave the car in a zone close to home, enter the zone entity here: parking there is saved at the zone centre with its name.",
   "pk.h_loading": "Loading…",
   "pk.h_none": "No parking recorded",
   "pk.h_zone": "zone",
@@ -21045,6 +21051,9 @@ Object.assign(SHC_I18N.nl, {
   "pk.m_manuale": "Knop",
   "pk.at_home": "Thuis",
   "pk.history": "Parkeergeschiedenis",
+  "pk.set_zone": "Gebruikelijke parkeerzone",
+  "pk.set_zone_ph": "zone.xxx (leeg = Thuis)",
+  "pk.set_zone_hint": "Laat je de auto meestal in een zone vlak bij huis staan, vul dan hier de zone-entiteit in: parkeren daar wordt op het zonecentrum met de zonenaam opgeslagen.",
   "pk.h_loading": "Laden…",
   "pk.h_none": "Geen parkeerplek geregistreerd",
   "pk.h_zone": "zone",
@@ -21153,7 +21162,7 @@ class ShcParkingCard extends ShcDeviceCardBase {
     // ogni card e' legata a un'auto (car: 1, 2 o 3); gli helper del package si chiamano auto_parcheggio_auto<N>_*
     const car = Math.min(3, Math.max(1, Math.round(Number(config.car)) || 1));
     const pre = `auto_parcheggio_auto${car}_`;
-    this._config = { save_script: "script.auto_parcheggio_salva", entity: `sensor.${pre}posizione`, photo_entity: `input_text.${pre}foto`, notify_entity: `input_boolean.${pre}notifica`, activity_entity: `input_boolean.${pre}usa_attivita`, threshold_entity: `input_number.${pre}soglia_precisione`, bt_entity: `input_text.${pre}bt`, name_entity: `input_text.${pre}nome`, detect_entity: `input_select.${pre}rilevamento`, phone_entity: `input_text.${pre}persona`, ...config, car };
+    this._config = { save_script: "script.auto_parcheggio_salva", entity: `sensor.${pre}posizione`, photo_entity: `input_text.${pre}foto`, notify_entity: `input_boolean.${pre}notifica`, activity_entity: `input_boolean.${pre}usa_attivita`, threshold_entity: `input_number.${pre}soglia_precisione`, bt_entity: `input_text.${pre}bt`, name_entity: `input_text.${pre}nome`, detect_entity: `input_select.${pre}rilevamento`, phone_entity: `input_text.${pre}persona`, zone_entity: `input_text.${pre}zona`, ...config, car };
     this._root = this._root || this.attachShadow({ mode: "open" });
     this._uid = this._uid || Math.random().toString(36).slice(2, 8);
     this._mapKey = null;
@@ -21455,6 +21464,7 @@ class ShcParkingCard extends ShcDeviceCardBase {
     const thr = hs[cfg.threshold_entity];
     const nameRow = txt(cfg.name_entity, "pk.set_name", "pk.set_name_ph");
     const phoneRow = txt(cfg.phone_entity, "pk.set_phone", "pk.set_phone_ph");
+    const zoneRow = txt(cfg.zone_entity, "pk.set_zone", "pk.set_zone_ph");
     // come capisco che sono in auto (senza l'helper: comportamento di prima, solo Bluetooth)
     const dst = hs[cfg.detect_entity];
     const mode = dst && ["bluetooth", "android_auto", "carplay_comandi", "solo_manuale"].includes(dst.state) ? dst.state : "bluetooth";
@@ -21467,10 +21477,10 @@ class ShcParkingCard extends ShcDeviceCardBase {
     const act = this._has(cfg.activity_entity) ? this._row(T("pk.set_activity"), this._switchHtml(cfg.activity_entity)) : "";
     const thrRow = thr ? this._row(T("pk.set_accuracy"), this._stepperHtml(cfg.threshold_entity, `${Math.round(Number(thr.state))} m`, 5)) : "";
     const html = `
-      ${nameRow || phoneRow ? `<div class="shc-ap-sec"><div class="shc-ap-sec-cap">${esc(T("pk.set_car"))} ${cfg.car}</div>${nameRow}${phoneRow}${phoneRow ? `<p class="shc-cl-note">${esc(T("pk.set_phone_hint"))}</p>` : ""}</div>` : ""}
+      ${nameRow || phoneRow || zoneRow ? `<div class="shc-ap-sec"><div class="shc-ap-sec-cap">${esc(T("pk.set_car"))} ${cfg.car}</div>${nameRow}${phoneRow}${phoneRow ? `<p class="shc-cl-note">${esc(T("pk.set_phone_hint"))}</p>` : ""}${zoneRow}${zoneRow ? `<p class="shc-cl-note">${esc(T("pk.set_zone_hint"))}</p>` : ""}</div>` : ""}
       ${notif ? `<div class="shc-ap-sec"><div class="shc-ap-sec-cap">${esc(T("pk.set_notifications"))}</div>${notif}<p class="shc-cl-note">${esc(T("pk.set_notify_hint"))}</p></div>` : ""}
       ${act || thrRow || btRow || detRow ? `<div class="shc-ap-sec"><div class="shc-ap-sec-cap">${esc(T("pk.set_detection"))}</div>${detRow}${detHint}${btRow}${act}${thrRow}${btRow ? `<p class="shc-cl-note">${esc(T("pk.set_bt_hint"))}</p>` : ""}</div>` : ""}
-      ${!notif && !act && !thrRow && !btRow && !nameRow && !detRow ? `<p class="shc-cl-note">${esc(T("pk.set_none"))}</p>` : ""}`;
+      ${!notif && !act && !thrRow && !btRow && !nameRow && !zoneRow && !detRow ? `<p class="shc-cl-note">${esc(T("pk.set_none"))}</p>` : ""}`;
     const live = () => {
       if (this._root.activeElement?.classList?.contains("pk-set-input")) return;
       this._openSettings();

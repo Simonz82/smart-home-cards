@@ -141,6 +141,10 @@ input_text:
   auto_parcheggio_auto1_foto:
     name: Auto parcheggio auto 1 foto (URL caricato dalla card)
     max: 255
+  auto_parcheggio_auto1_zona:
+    name: Auto parcheggio auto 1 zona abituale (zone.xxx, vuoto = Casa)
+    max: 100
+    icon: mdi:home-map-marker
   auto_parcheggio_auto1_nome:
     name: Auto parcheggio auto 1 nome dell'auto
     max: 50
@@ -166,6 +170,10 @@ input_text:
   auto_parcheggio_auto2_foto:
     name: Auto parcheggio auto 2 foto (URL caricato dalla card)
     max: 255
+  auto_parcheggio_auto2_zona:
+    name: Auto parcheggio auto 2 zona abituale (zone.xxx, vuoto = Casa)
+    max: 100
+    icon: mdi:home-map-marker
   auto_parcheggio_auto2_nome:
     name: Auto parcheggio auto 2 nome dell'auto
     max: 50
@@ -191,6 +199,10 @@ input_text:
   auto_parcheggio_auto3_foto:
     name: Auto parcheggio auto 3 foto (URL caricato dalla card)
     max: 255
+  auto_parcheggio_auto3_zona:
+    name: Auto parcheggio auto 3 zona abituale (zone.xxx, vuoto = Casa)
+    max: 100
+    icon: mdi:home-map-marker
   auto_parcheggio_auto3_nome:
     name: Auto parcheggio auto 3 nome dell'auto
     max: 50
@@ -318,6 +330,11 @@ script:
         default: false
         selector:
           boolean:
+      zona:
+        description: zona abituale dove l'auto sta di solito (es. zone.garage_genitori); se la persona e' in questa zona o in Casa si salva il centro della zona
+        default: ""
+        selector:
+          text:
       soglia:
         description: soglia di precisione in metri
         default: 60
@@ -331,17 +348,23 @@ script:
           scarta: "{{ scarta_se_impreciso | default(false) }}"
           tracker: "device_tracker.{{ p }}"
           limite: "{{ soglia | default(60) | float(60) }}"
-      # a casa: coordinate della zona Casa (il GPS al chiuso e' impreciso e darebbe un falso punto)
+          zona_ab: "{{ zona if zona is defined and zona is string and zona.startswith('zone.') and states(zona) not in ['unknown', 'unavailable'] else '' }}"
+      # a casa o nella zona abituale: il GPS al chiuso e' impreciso, si usa il centro della zona abituale (se impostata)
+      # altrimenti quello di Casa
       - if:
           - condition: template
-            value_template: "{{ is_state(tracker, 'home') or ('person.' ~ p) in (state_attr('zone.home', 'persons') | default([], true)) }}"
+            value_template: >-
+              {{ is_state(tracker, 'home') or ('person.' ~ p) in (state_attr('zone.home', 'persons') | default([], true))
+                 or (zona_ab != '' and ('person.' ~ p) in (state_attr(zona_ab, 'persons') | default([], true))) }}
         then:
           - variables:
+              rif: "{{ zona_ab if zona_ab != '' else 'zone.home' }}"
               out:
                 ok: true
                 casa: true
-                lat: "{{ state_attr('zone.home', 'latitude') | float(0) }}"
-                lon: "{{ state_attr('zone.home', 'longitude') | float(0) }}"
+                nome: "{{ 'Casa' if rif == 'zone.home' else state_attr(rif, 'friendly_name') | default('Casa', true) }}"
+                lat: "{{ state_attr(rif, 'latitude') | float(0) }}"
+                lon: "{{ state_attr(rif, 'longitude') | float(0) }}"
                 acc: 0
           - stop: A casa
             response_variable: out
@@ -448,6 +471,7 @@ script:
           persona: "{{ p }}"
           scarta_se_impreciso: "{{ scarta_se_impreciso | default(false) }}"
           soglia: "{{ soglia }}"
+          zona: "{{ states('input_text.auto_parcheggio_auto' ~ a ~ '_zona') | trim }}"
         response_variable: pos
       # il sensore indirizzo dell'app si aggiorna poco dopo la posizione
       - delay: "00:00:05"
@@ -458,7 +482,7 @@ script:
           acc: "{{ pos.acc }}"
           loc: "{{ state_attr(geo, 'location') }}"
           indirizzo: >-
-            {% if pos.casa %}Casa
+            {% if pos.casa %}{{ pos.nome | default('Casa') }}
             {% elif loc is iterable and loc is not string and loc | length == 2 and (loc[0] | float(0) - pos.lat) | abs < 0.002 and (loc[1] | float(0) - pos.lon) | abs < 0.002 and states(geo) not in ['unknown', 'unavailable', 'None', ''] %}{{ states(geo) }}{% endif %}
       - if:
           - condition: template
@@ -586,9 +610,9 @@ automation:
           {% set s = states.sensor[trigger.id ~ '_bluetooth_connection'] %}
           {% set ora = (s.attributes.connected_paired_devices | default([]) + s.attributes.connected_not_paired_devices | default([])) | join('|') | lower %}
           {{ nomi | select('in', ora) | list | length == 0 }}
-      # niente doppioni sulla stessa auto negli ultimi 3 minuti
+      # niente doppioni Bluetooth sulla stessa auto negli ultimi 3 minuti; il Bluetooth ha la priorita' e sovrascrive un salvataggio attivita'/Android Auto recente
       - condition: template
-        value_template: "{{ (now() | as_timestamp - as_timestamp(states('input_datetime.auto_parcheggio_auto' ~ (auto | int(0)) ~ '_quando'), 0)) > 180 }}"
+        value_template: "{{ (now() | as_timestamp - as_timestamp(states('input_datetime.auto_parcheggio_auto' ~ (auto | int(0)) ~ '_quando'), 0)) > 180 or not is_state('input_text.auto_parcheggio_auto' ~ (auto | int(0)) ~ '_metodo', 'bluetooth') }}"
       - action: script.auto_parcheggio_salva
         data:
           auto: "{{ auto | int(0) }}"
@@ -622,6 +646,13 @@ automation:
       # "from + for" non regge uno scollegamento breve: serve che l'attivita' sia davvero cambiata e che non sia tornata in auto
       - condition: template
         value_template: "{{ not is_state('sensor.' ~ trigger.id ~ '_detected_activity', ['in_vehicle', 'unknown', 'unavailable']) }}"
+      # con il Bluetooth dell'auto ancora collegato l'auto non e' parcheggiata (es. scarichi la spesa a casa e riparti)
+      - condition: template
+        value_template: >-
+          {% set nomi = states('input_text.auto_parcheggio_auto' ~ (auto | int(0)) ~ '_bt').split(',') | map('trim') | reject('eq', '') | map('lower') | list %}
+          {% set s = states.sensor[trigger.id ~ '_bluetooth_connection'] %}
+          {% set ora = ((s.attributes.connected_paired_devices | default([]) + s.attributes.connected_not_paired_devices | default([])) | join('|') | lower) if s is not none else '' %}
+          {{ nomi | select('in', ora) | list | length == 0 }}
       - condition: template
         value_template: "{{ (now() | as_timestamp - as_timestamp(states('input_datetime.auto_parcheggio_auto' ~ (auto | int(0)) ~ '_quando'), 0)) > 180 }}"
       - action: script.auto_parcheggio_salva
@@ -668,6 +699,13 @@ automation:
       - delay: "00:00:20"
       - condition: template
         value_template: "{{ is_state('binary_sensor.' ~ trigger.id ~ '_android_auto', 'off') }}"
+      # con il Bluetooth dell'auto ancora collegato l'auto non e' parcheggiata (es. scarichi la spesa a casa e riparti)
+      - condition: template
+        value_template: >-
+          {% set nomi = states('input_text.auto_parcheggio_auto' ~ (auto | int(0)) ~ '_bt').split(',') | map('trim') | reject('eq', '') | map('lower') | list %}
+          {% set s = states.sensor[trigger.id ~ '_bluetooth_connection'] %}
+          {% set ora = ((s.attributes.connected_paired_devices | default([]) + s.attributes.connected_not_paired_devices | default([])) | join('|') | lower) if s is not none else '' %}
+          {{ nomi | select('in', ora) | list | length == 0 }}
       # niente doppioni sulla stessa auto negli ultimi 3 minuti
       - condition: template
         value_template: "{{ (now() | as_timestamp - as_timestamp(states('input_datetime.auto_parcheggio_auto' ~ (auto | int(0)) ~ '_quando'), 0)) > 180 }}"

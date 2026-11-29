@@ -1,7 +1,11 @@
 # Changelog
 
-## 2026-11-29 - 1.36.0: parking card - parking history pop-up
+## 2026-11-29 - 1.36.0: parking card - parking history pop-up, usual zone, Bluetooth priority
 
+- **`packages/auto_parcheggio.yaml` - usual parking zone**: new helpers `input_text.auto_parcheggio_auto<N>_zona` (`zone.xxx`, empty = Home). The "at home" branch of `script.auto_parcheggio_leggi` now also triggers when the person is in the usual zone and saves the centre and the name of that zone (before it always used Home). New `zona` field of the script. In the card's gear panel: "Usual parking zone" row (`zone_entity`). Needs the updated package and a restart.
+- **`packages/auto_parcheggio.yaml` - activity / Android Auto**: no save while the car's Bluetooth is still connected (checked on the phone's `bluetooth_connection` sensor; empty Bluetooth name = no block).
+- **`packages/auto_parcheggio.yaml` - Bluetooth priority**: the 3-minute duplicate rule in `auto_parcheggio_bluetooth` only applies when the last save was Bluetooth; a Bluetooth disconnect overrides a recent activity / Android Auto save.
+- The `notifiche_push` / `notifiche_telegram` flags (1.35.0) and the `inizio` fix (1.35.1) are kept.
 - **`shc-parking-card`**: new **history** button (`mdi:history`) in the top bar, next to the camera. It opens a pop-up with the parking history of the selected car, newest first: date and time, street and city (split from `address` when there is no separate city), GPS accuracy in metres (0 or missing = "zone"), method (Bluetooth / in vehicle / Android Auto / CarPlay / button). Tap a row to open the spot in Google Maps; without an address the coordinates are shown. "No parking recorded" when there is no data.
 - Data: recorder history of the position sensor (`history/history_during_period`), read only when the pop-up opens (no polling). One row per distinct state; attribute-only changes are merged, the last valid attributes are kept.
 - New option `history_days` (default 10, 1-365) and a field in the visual editor. Home Assistant's recorder keeps 10 days by default: raise `purge_keep_days` to see more. Italian / English / Dutch. Guide: `docs/auto-parcheggiata.md`.
