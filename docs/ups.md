@@ -50,7 +50,7 @@ Non serve scrivere configurazione a mano: "Aggiungi card" → cerca **"UPS"** �
 | `name` | No | `"UPS"` | Titolo card |
 | `model` | No | — | Testo libero, es. `"APC Back-UPS BE850G2"` |
 | `rated_watts` | No | `450` | Potenza nominale dell'UPS, usata come fondo scala della barra di carico |
-| `status_code_entity` | No | — | Codice di stato grezzo, se la tua integrazione lo espone separatamente dal testo |
+| `status_code_entity` | No | — | Codice di stato grezzo NUT (es. `OL CHRG`, `OB DISCHRG`). Se c'è, la card lo usa per capire lo stato: `OB` / `DISCHRG` = a batteria; `OL`, `CHRG`, `BOOST`, `TRIM` = online (con `CHRG` il badge dice **IN CARICA**). Senza, legge il testo di `status_entity` ("Online", "Online, Battery Charging", "On Battery") |
 | `battery_entity` | No | — | `sensor` percentuale di carica batteria |
 | `load_entity` | No | — | `sensor` percentuale di carico attuale |
 | `runtime_entity` | No | — | `sensor` autonomia residua stimata (secondi, minuti o ore: la card legge l'unità di misura del sensore; senza unità si considerano secondi) |

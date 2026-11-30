@@ -2336,6 +2336,7 @@ const SHC_I18N = {
       "ups.load_ups_estimate_inaccurate": "Carico (stima UPS, poco precisa)",
       "ups.mains_power": "Rete elettrica",
       "ups.on_battery": "A BATTERIA",
+      "ups.charging": "IN CARICA",
       "ups.running_on_battery_runtime": "⚠ In funzione a batteria — autonomia {1}",
       "garbage.entity_is_required": "entity è obbligatorio",
       "garbage.collection_types": "Tipi di raccolta",
@@ -3550,6 +3551,7 @@ const SHC_I18N = {
       "ups.load_ups_estimate_inaccurate": "Load (UPS estimate, inaccurate)",
       "ups.mains_power": "Mains power",
       "ups.on_battery": "ON BATTERY",
+      "ups.charging": "CHARGING",
       "ups.running_on_battery_runtime": "⚠ Running on battery — runtime {1}",
       "garbage.entity_is_required": "entity is required",
       "garbage.collection_types": "Collection types",
@@ -4709,6 +4711,7 @@ const SHC_I18N = {
       "ups.load_ups_estimate_inaccurate": "Belasting (UPS-schatting, onnauwkeurig)",
       "ups.mains_power": "Netstroom",
       "ups.on_battery": "OP BATTERIJ",
+      "ups.charging": "OPLADEN",
       "ups.running_on_battery_runtime": "⚠ Draait op batterij — looptijd {1}",
       "garbage.entity_is_required": "entity is verplicht",
       "garbage.collection_types": "Afvalsoorten",
@@ -11348,6 +11351,24 @@ window.customCards.push({
   author: "Simonz82",
 });
 
+// Classificazione dello stato UPS (NUT): i codici di status_code_entity (OL, OB, CHRG, DISCHRG, BOOST, TRIM, LB...) hanno la
+// precedenza; senza codice si legge il testo ("Online", "Online, Battery Charging", "On Battery"...).
+function shcUpsClass(text, code) {
+  const t = String(text ?? "").trim().toLowerCase();
+  const c = String(code ?? "").trim().toUpperCase();
+  const none = (v) => ["", "UNKNOWN", "UNAVAILABLE", "NONE", "\u2014"].includes(v);
+  if (none(t.toUpperCase()) && none(c)) return { unknown: true, onBattery: false, charging: false };
+  const tokens = none(c) ? [] : c.split(/[\s,;]+/).filter(Boolean);
+  if (tokens.some((x) => ["OL", "OB"].includes(x))) {
+    const ob = tokens.includes("OB") || tokens.includes("DISCHRG");
+    return { unknown: false, onBattery: ob, charging: !ob && tokens.includes("CHRG") };
+  }
+  const chg = /charging|chrg|in carica|opladen/.test(t.replace(/dis(charg\w*|chrg)/g, ""));
+  if (/dis(charg|chrg)|on ?batt|\bob\b|a batteria|su batteria|op batterij/.test(t)) return { unknown: false, onBattery: true, charging: false };
+  if (chg || /\bon ?line\b|\bol\b|\bboost\b|\btrim\b|\bbypass\b|in linea/.test(t)) return { unknown: false, onBattery: false, charging: chg };
+  return { unknown: none(t.toUpperCase()), onBattery: !none(t.toUpperCase()), charging: false }; // testo non riconosciuto: comportamento storico
+}
+
 class ShcUpsCard extends HTMLElement {
   setConfig(config) {
     if (!config.status_entity) throw new Error(shcT(this._hass, "ups.statusentity_is_required"));
@@ -11677,7 +11698,7 @@ class ShcUpsCard extends HTMLElement {
       .sendMessagePromise({ type: "history/history_during_period", start_time: new Date(end.getTime() - days * 86400000).toISOString(), end_time: end.toISOString(), entity_ids: [cfg.status_entity], minimal_response: true, no_attributes: true })
       .then((res) => {
         const rows = res?.[cfg.status_entity] || [];
-        const bad = (v) => !["online", "ol", "unknown", "unavailable", "none", ""].includes(String(v || "").toLowerCase());
+        const bad = (v) => shcUpsClass(v, "").onBattery;
         let start = null;
         let prevBad = false;
         let ongoing = false;
@@ -11795,12 +11816,14 @@ class ShcUpsCard extends HTMLElement {
       this._outageMaybeFetch(statusRaw);
     }
 
-    const onBattery = statusRaw !== "Online" && statusRaw !== "\u2014";
+    const codeRaw = cfg.status_code_entity ? hass.states[cfg.status_code_entity]?.state : "";
+    const upsCls = shcUpsClass(statusRaw, codeRaw);
+    const onBattery = upsCls.onBattery;
     const led = this._root.querySelector(".shc-u-led");
     if (led) led.setAttribute("fill", onBattery ? "#ef4444" : "#22c55e");
 
     const badge = this._root.querySelector(".shc-ap-badge-label");
-    if (badge) badge.textContent = onBattery ? shcT(this._hass, "ups.on_battery") : "ONLINE";
+    if (badge) badge.textContent = onBattery ? shcT(this._hass, "ups.on_battery") : upsCls.charging ? shcT(this._hass, "ups.charging") : "ONLINE";
     const badgeEl = this._root.querySelector(".shc-ap-badge");
     if (badgeEl) badgeEl.classList.toggle("run", !onBattery);
 
@@ -20261,7 +20284,7 @@ class ShcXaBase extends ShcDeviceCardBase {
     const T = (k) => shcT(this._hass, k);
     const row = ([cls, icon, key]) =>
       `<div class="shc-ap-cycle-row shc-ap-cycle-row-b"><span class="shc-ap-cycle-label"><span class="shc-ap-cycle-ic"><ha-icon icon="${icon}" style="--mdc-icon-size:16px"></ha-icon></span><small data-i18n="${key}">${esc(T(key))}</small></span><b class="${cls}">—</b></div>`;
-    this._root.innerHTML = `<style>${STYLE}${CL_STYLE}${DV_STYLE}${XA_STYLE}</style>
+    this._root.innerHTML = `<style>${STYLE}${CL_STYLE}${DV_STYLE}${XA_STYLE}${o.style || ""}</style>
       <article class="shc-ap-card shc-cl-card cl-img shc-xa ${o.cls}">
         <div class="shc-ap-top">
           <span class="shc-ap-chip shc-cl-chip"><ha-icon icon="${esc(this._config.icon || o.icon)}"></ha-icon></span>
@@ -21044,6 +21067,434 @@ window.customCards.push({
   name: "Stampante",
   description: "Stampante (integrazione IPP) animata: stato, livelli di inchiostro / toner con i colori, contatore pagine, avviso inchiostro basso",
   author: "Simonz82",
+});
+
+// ---------------------------------------------------------------- robot aspirapolvere (1.38.0)
+const VC_STYLE = `
+@keyframes vc-clean{0%{transform:translate(52px,46px)}22%{transform:translate(150px,46px)}33%{transform:translate(150px,74px)}55%{transform:translate(52px,74px)}66%{transform:translate(52px,102px)}88%{transform:translate(150px,102px)}100%{transform:translate(52px,46px)}}
+@keyframes vc-ret{0%{transform:translate(70px,62px)}70%{transform:translate(150px,118px)}100%{transform:translate(156px,118px)}}
+@keyframes vc-idle{0%,100%{transform:translate(110px,76px) rotate(0)}50%{transform:translate(110px,76px) rotate(3deg)}}
+@keyframes vc-trail{to{stroke-dashoffset:-24}}
+@keyframes vc-dockled{0%,100%{opacity:.35}50%{opacity:1}}
+.vc-robot{transform:translate(110px,76px)}
+.shc-ap-card.vc-docked .vc-robot{transform:translate(156px,118px)}
+.shc-ap-card.vc-paused .vc-robot,.shc-ap-card.vc-idle .vc-robot,.shc-ap-card.vc-error .vc-robot{transform:translate(110px,76px)}
+.shc-ap-card.vc-cleaning .vc-robot{animation:vc-clean 14s linear infinite}
+.shc-ap-card.vc-returning .vc-robot{animation:vc-ret 4s ease-in-out infinite}
+.vc-brush{transform-box:fill-box;transform-origin:center}
+.shc-ap-card.vc-cleaning .vc-brush,.shc-ap-card.vc-returning .vc-brush{animation:xa-spin .6s linear infinite}
+.vc-dust{fill:#94a3b8;opacity:0;transform-box:fill-box}
+.shc-ap-card.vc-cleaning .vc-dust{animation:xa-in 1.8s ease-in infinite}
+.vc-trail{fill:none;stroke:#38bdf8;stroke-width:3;stroke-linecap:round;stroke-dasharray:6 6;opacity:0}
+.shc-ap-card.vc-cleaning .vc-trail{opacity:.35;animation:vc-trail 1.4s linear infinite}
+.vc-led{fill:#94a3b8}
+.shc-ap-card.vc-cleaning .vc-led,.shc-ap-card.vc-returning .vc-led{fill:#22c55e}
+.shc-ap-card.vc-docked .vc-led{fill:#38bdf8}
+.shc-ap-card.vc-error .vc-led{fill:#ef4444;animation:xa-blink .8s ease-in-out infinite}
+.shc-ap-card.vc-error .vc-body{stroke:#ef4444;stroke-width:2.4}
+.vc-dockled{fill:#94a3b8}
+.shc-ap-card.vc-docked .vc-dockled{fill:#22c55e;animation:vc-dockled 1.6s ease-in-out infinite}
+.vc-btn{display:inline-flex;align-items:center;gap:4px}
+.vc-btn[hidden]{display:none}
+.vc-btn.main{background:#22c55e;color:#fff}
+.shc-ap-card.vc-cleaning .vc-btn.main{background:#f59e0b}
+.vc-fans{max-width:100%}
+.vc-batt .xp-bar i{transition:width .6s,background .6s}
+`;
+
+function vcHeroSvg(id) {
+  return `<svg class="shc-dv-svg" viewBox="0 0 240 160" preserveAspectRatio="xMidYMid meet" role="img" aria-hidden="true">
+    <defs>
+      <filter id="shcv-blur-${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
+      <radialGradient id="shcv-body-${id}" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#e2e8f0"/><stop offset="1" stop-color="#a9b6c6"/></radialGradient>
+      <linearGradient id="shcv-dock-${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cbd5e1"/><stop offset=".5" stop-color="#f8fafc"/><stop offset="1" stop-color="#94a3b8"/></linearGradient>
+    </defs>
+    <rect x="10" y="10" width="220" height="140" rx="16" fill="#e2e8f0" opacity=".35"/>
+    <path d="M10 46h220M10 74h220M10 102h220" stroke="#94a3b8" stroke-opacity=".18" stroke-width="1"/>
+    <path class="vc-trail" d="M52 46H150M150 46V74M150 74H52M52 74V102M52 102H150"/>
+    <g>
+      <rect x="186" y="98" width="42" height="42" rx="9" fill="url(#shcv-dock-${id})" stroke="#8fa0b3" stroke-opacity=".7" stroke-width="1.4"/>
+      <rect x="192" y="104" width="30" height="8" rx="3" fill="#1f2937"/>
+      <circle class="vc-dockled" cx="207" cy="108" r="2.2"/>
+      <rect x="183" y="112" width="4" height="14" rx="2" fill="#64748b"/>
+    </g>
+    <g class="vc-robot">
+      <ellipse cx="2" cy="5" rx="30" ry="29" fill="#0f172a" opacity=".2" filter="url(#shcv-blur-${id})"/>
+      <circle class="vc-body" r="28" fill="url(#shcv-body-${id})" stroke="#8fa0b3" stroke-opacity=".8" stroke-width="1.5"/>
+      <circle r="21" fill="none" stroke="#94a3b8" stroke-opacity=".6" stroke-width="1"/>
+      <path d="M-26 -10A28 28 0 0 1 -10 -26" fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+      <circle cx="0" cy="-3" r="8.5" fill="#1f2937"/><circle cx="0" cy="-3" r="4.4" fill="#334155"/><circle cx="-1.4" cy="-4.4" r="1.3" fill="#94a3b8"/>
+      <rect x="-9" y="9" width="18" height="6" rx="3" fill="#1f2937"/>
+      <circle class="vc-led" cx="0" cy="12" r="2.2"/>
+      <g class="vc-brush"><g stroke="#64748b" stroke-width="2.2" stroke-linecap="round" transform="translate(-21 17)"><path d="M0 0L0 -7M0 0L6 3M0 0L-6 3"/></g></g>
+      ${[[-36, 6, 12, 0], [-40, -6, 14, 0.6], [-34, -14, 12, 1.2]].map(([x, y, dx, d]) => `<circle class="vc-dust" style="--dx:${dx}px;--dy:2px;animation-delay:${d}s" cx="${x}" cy="${y}" r="2.4"/>`).join("")}
+    </g>
+  </svg>`;
+}
+
+class ShcVacuumCard extends ShcXaBase {
+  setConfig(config) {
+    if (!config.entity || typeof config.entity !== "string") throw new Error(shcT(this._hass, "vc.entity_required"));
+    this._config = { name: shcT(this._hass, "vc.name"), layout: "centrato", wear_low: 10, wear_low_hours: 5, ...config };
+    const btn = (act, icon, cls = "") => `<button type="button" class="xa-chip vc-btn ${cls}" data-act="${act}"><ha-icon icon="${icon}" style="--mdc-icon-size:15px"></ha-icon><span class="vc-t-${act}"></span></button>`;
+    this._build({
+      cls: "shc-vc-card",
+      style: VC_STYLE,
+      icon: "mdi:robot-vacuum",
+      nameKey: "vc.name",
+      hero: vcHeroSvg(this._uid || (this._uid = Math.random().toString(36).slice(2, 8))),
+      ctrl: `<div class="xa-line">${btn("go", "mdi:play", "main")}${btn("stop", "mdi:stop")}${btn("dock", "mdi:home-import-outline")}</div><div class="xa-line">${btn("locate", "mdi:map-marker-radius-outline")}${btn("spot", "mdi:target")}${btn("map", "mdi:map-outline")}</div><div class="xa-line vc-fans" hidden></div>`,
+      below: `<div class="xp-inks vc-batt"></div>`,
+      rows: [["vc-r-state", "mdi:robot-vacuum", "vc.state"], ["vc-r-fan", "mdi:fan", "vc.fan"], ["vc-r-area", "mdi:texture-box", "vc.area"], ["vc-r-time", "mdi:timer-outline", "vc.time"], ["vc-r-main", "mdi:broom", "vc.main_brush"], ["vc-r-side", "mdi:rotate-right", "vc.side_brush"], ["vc-r-filter", "mdi:air-filter", "vc.filter"]],
+    });
+    this._q(".xa-ctrl").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const b = e.target.closest("button[data-act]");
+      if (b && !b.hidden) this._act(b.dataset.act);
+    });
+    this._q(".vc-batt").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const b = this._battEntity();
+      if (b) this._moreInfo(b);
+    });
+  }
+
+  _feat() {
+    const f = this._st()?.attributes?.supported_features;
+    return typeof f === "number" ? f : null;
+  }
+
+  _sup(bit) {
+    const f = this._feat();
+    return f === null || (f & bit) !== 0;
+  }
+
+  _stateKey() {
+    const st = this._st();
+    if (!st || ["unavailable", "unknown"].includes(st.state)) return null;
+    const v = String(st.state).toLowerCase();
+    return ["cleaning", "docked", "returning", "paused", "idle", "error"].includes(v) ? v : "other";
+  }
+
+  _battEntity() {
+    const cfg = this._config;
+    if (cfg.battery_entity) return cfg.battery_entity;
+    const hass = this._hass;
+    const dev = hass?.entities?.[cfg.entity]?.device_id;
+    if (!dev) return null;
+    if (this._battAuto && this._battAuto.dev === dev && hass.states[this._battAuto.id]) return this._battAuto.id;
+    const id = Object.keys(hass.entities).find((x) => x.startsWith("sensor.") && hass.entities[x].device_id === dev && hass.states[x]?.attributes?.device_class === "battery");
+    this._battAuto = id ? { dev, id } : null;
+    return id || null;
+  }
+
+  _battery() {
+    const e = this._battEntity();
+    const v = e ? this._val(e) : null;
+    if (v !== null) return v;
+    const a = Number(this._st()?.attributes?.battery_level);
+    return Number.isFinite(a) && this._st()?.attributes?.battery_level !== null && this._st()?.attributes?.battery_level !== undefined ? a : null;
+  }
+
+  _act(a) {
+    const id = this._config.entity;
+    const k = this._stateKey();
+    if (a === "go") return this._call("vacuum", k === "cleaning" && this._sup(4) ? "pause" : "start", { entity_id: id });
+    if (a === "stop") return this._call("vacuum", "stop", { entity_id: id });
+    if (a === "dock") return this._call("vacuum", "return_to_base", { entity_id: id });
+    if (a === "locate") return this._call("vacuum", "locate", { entity_id: id });
+    if (a === "spot") return this._call("vacuum", "clean_spot", { entity_id: id });
+    if (a === "map") return this._openMap();
+  }
+
+  _openMap() {
+    const cam = this._config.camera_entity;
+    const st = cam ? this._hass.states[cam] : null;
+    const pic = st?.attributes?.entity_picture;
+    const url = pic ? (this._hass.hassUrl ? this._hass.hassUrl(pic) : pic) : "";
+    this._openDialog(shcT(this._hass, "vc.map"), url ? `<img src="${esc(url)}" alt="" style="width:100%;border-radius:12px;display:block">` : `<div class="shc-ap-row-val">${esc(shcT(this._hass, "vc.map_none"))}</div>`);
+  }
+
+  _wear() {
+    const c = this._config;
+    return [["vc-r-main", c.main_brush_entity, "vc.main_brush"], ["vc-r-side", c.side_brush_entity, "vc.side_brush"], ["vc-r-filter", c.filter_entity, "vc.filter"]].map(([cls, entity, key]) => {
+      const v = this._val(entity);
+      const unit = this._unit(entity);
+      const low = v !== null && (unit === "%" ? v <= Number(c.wear_low) : v <= Number(c.wear_low_hours));
+      return { cls, entity, key, v, low };
+    });
+  }
+
+  _graphSeries() {
+    const c = this._config;
+    const s = [];
+    const b = this._battEntity();
+    if (b) s.push({ key: "batt", entity: b, label: shcT(this._hass, "vc.battery"), color: "#22c55e" });
+    if (c.area_entity) s.push({ key: "area", entity: c.area_entity, label: shcT(this._hass, "vc.area"), color: "#0ea5e9" });
+    if (c.time_entity) s.push({ key: "time", entity: c.time_entity, label: shcT(this._hass, "vc.time"), color: "#f59e0b" });
+    return s;
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    shcApplyI18n(this);
+    if (!this._config) return;
+    applyLayoutChoice(this._root, this._config, hass);
+    const cfg = this._config;
+    const q = (s) => this._q(s);
+    const T = (k, v) => shcT(this._hass, k, v);
+    const k = this._stateKey();
+    const unav = k === null;
+    const st = this._st();
+    const a = st?.attributes || {};
+    const batt = this._battery();
+    const wear = this._wear();
+    const lowWear = wear.filter((w) => w.low);
+
+    const card = q(".shc-ap-card");
+    card.classList.remove("is-run", "is-off", "is-unavailable", "xa-alert", "vc-cleaning", "vc-docked", "vc-returning", "vc-paused", "vc-idle", "vc-error");
+    card.classList.add(unav ? "is-unavailable" : k === "cleaning" || k === "returning" ? "is-run" : "is-off");
+    if (!unav && k !== "other") card.classList.add("vc-" + k);
+    if (k === "error" || lowWear.length || (batt !== null && batt <= 10 && k !== "docked")) card.classList.add("xa-alert");
+    const label = unav ? "OFFLINE" : T(k === "other" ? "vc.st_unknown" : "vc.st_" + k);
+    this._setBadge(unav ? "unavailable" : k === "cleaning" || k === "returning" ? "run" : k === "error" ? "off" : "standby", k === "other" ? this._pretty(st.state) : label);
+
+    // batteria
+    const box = q(".vc-batt");
+    if (!box._built) {
+      box._built = true;
+      box.innerHTML = `<div class="xp-ink"><span></span><div class="xp-bar"><i></i></div><b>—</b></div>`;
+    }
+    const bi = box.querySelector(".xp-ink");
+    bi.querySelector("span").textContent = T("vc.battery");
+    bi.querySelector("i").style.width = `${batt === null ? 0 : Math.min(100, Math.max(0, batt))}%`;
+    bi.querySelector("i").style.background = batt === null ? "#94a3b8" : batt <= 15 ? "#ef4444" : batt <= 30 ? "#f59e0b" : "#22c55e";
+    bi.querySelector("b").textContent = batt === null ? "—" : `${Math.round(batt)}%`;
+    bi.classList.toggle("low", batt !== null && batt <= 15 && k !== "docked");
+    box.hidden = batt === null;
+
+    // pulsanti secondo supported_features e stato
+    const show = (act, on) => (q(`[data-act="${act}"]`).hidden = !on || unav);
+    const active = k === "cleaning" || k === "returning" || k === "paused";
+    q(".vc-t-go").textContent = T(k === "cleaning" && this._sup(4) ? "vc.pause" : k === "paused" ? "vc.resume" : "vc.start");
+    q('[data-act="go"] ha-icon').setAttribute("icon", k === "cleaning" && this._sup(4) ? "mdi:pause" : "mdi:play");
+    show("go", !(k === "cleaning" && !this._sup(4)) && (this._sup(8192) || this._sup(1) || this._sup(4)));
+    q(".vc-t-stop").textContent = T("vc.stop");
+    show("stop", active && this._sup(8));
+    q(".vc-t-dock").textContent = T("vc.dock");
+    show("dock", this._sup(16) && k !== "docked" && k !== "returning");
+    q(".vc-t-locate").textContent = T("vc.locate");
+    show("locate", this._sup(512));
+    q(".vc-t-spot").textContent = T("vc.spot");
+    show("spot", this._sup(1024) && (k === "idle" || k === "docked" || k === "paused"));
+    q(".vc-t-map").textContent = T("vc.map");
+    show("map", !!cfg.camera_entity);
+    q(".xa-ctrl").querySelectorAll(".xa-line:not(.vc-fans)").forEach((l) => (l.hidden = ![...l.querySelectorAll("button")].some((b) => !b.hidden)));
+
+    const fl = Array.isArray(a.fan_speed_list) && this._sup(32) ? a.fan_speed_list.map(String) : [];
+    this._chips(".vc-fans", unav ? [] : fl, a.fan_speed === undefined ? undefined : String(a.fan_speed), (v) => this._call("vacuum", "set_fan_speed", { entity_id: cfg.entity, fan_speed: v }));
+
+    q(".vc-r-state").textContent = unav ? "—" : k === "other" ? this._pretty(st.state) : T("vc.st_" + k);
+    this._setRow("vc-r-fan", a.fan_speed !== undefined && a.fan_speed !== null ? this._pretty(a.fan_speed) : "—", !unav && a.fan_speed !== undefined && a.fan_speed !== null);
+    this._setRow("vc-r-area", this._numText(cfg.area_entity, 1), !!cfg.area_entity);
+    this._setRow("vc-r-time", this._numText(cfg.time_entity, 0), !!cfg.time_entity);
+    wear.forEach((w) => {
+      this._setRow(w.cls, this._numText(w.entity, 0), !!w.entity);
+      this._q("." + w.cls).style.color = w.low ? "#ef4444" : "";
+    });
+    q(".shc-ap-graph").style.display = this._graphSeries().length ? "" : "none";
+    const err = a.error || a.status_error || "";
+    this._setWarn(unav ? T("xa.unreachable") : k === "error" ? (err ? T("vc.error_txt", { "1": String(err) }) : T("vc.error_warn")) : lowWear.length ? T("vc.replace_warn", { "1": lowWear.map((w) => T(w.key)).join(", ") }) : "");
+    this._liveRefresh([cfg.entity, this._battEntity(), cfg.area_entity, cfg.time_entity, cfg.main_brush_entity, cfg.side_brush_entity, cfg.filter_entity, cfg.camera_entity]);
+  }
+
+  _openInfo() {
+    const cfg = this._config;
+    const T = (k) => shcT(this._hass, k);
+    const st = this._st();
+    const a = st?.attributes || {};
+    const k = this._stateKey();
+    const batt = this._battery();
+    this._openInfoRows("vc.name", (more) => [
+      this._row(T("vc.state"), this._valHtml(k === null ? T("xa.unreachable") : k === "other" ? this._pretty(st.state) : T("vc.st_" + k))),
+      batt !== null ? more(T("vc.battery"), this._battEntity(), `${Math.round(batt)}%`) || this._row(T("vc.battery"), this._valHtml(`${Math.round(batt)}%`)) : "",
+      a.fan_speed !== undefined ? this._row(T("vc.fan"), this._valHtml(this._pretty(a.fan_speed))) : "",
+      more(T("vc.area"), cfg.area_entity, this._numText(cfg.area_entity, 1)),
+      more(T("vc.time"), cfg.time_entity, this._numText(cfg.time_entity, 0)),
+      more(T("vc.main_brush"), cfg.main_brush_entity, this._numText(cfg.main_brush_entity, 0)),
+      more(T("vc.side_brush"), cfg.side_brush_entity, this._numText(cfg.side_brush_entity, 0)),
+      more(T("vc.filter"), cfg.filter_entity, this._numText(cfg.filter_entity, 0)),
+      a.error ? this._row(T("vc.error"), this._valHtml(String(a.error))) : "",
+    ]);
+  }
+
+  static getConfigElement() {
+    return document.createElement("shc-vacuum-card-editor");
+  }
+
+  static getStubConfig(hass) {
+    const e = Object.keys(hass?.states || {}).find((x) => x.startsWith("vacuum.")) || "vacuum.robot_aspirapolvere";
+    return { name: shcT(hass, "vc.name"), entity: e };
+  }
+}
+
+class ShcVacuumCardEditor extends ShcSimpleCardEditorBase {
+  get schema() {
+    const T = (k) => shcT(this._hass, k);
+    return [
+      { title: T("fritzcard.basic"), fields: [
+        { key: "name", label: T("fritzcard.name"), kind: "text", placeholder: T("vc.name") },
+        { key: "entity", label: T("vc.ed_entity"), domain: ["vacuum"], required: true },
+        { key: "battery_entity", label: T("vc.ed_battery"), domain: ["sensor"] },
+        { key: "icon", label: T("xa.ed_icon"), kind: "text", placeholder: "mdi:robot-vacuum" },
+      ]},
+      { title: T("xa.sec_extra"), fields: [
+        { key: "area_entity", label: T("vc.ed_area"), domain: ["sensor"] },
+        { key: "time_entity", label: T("vc.ed_time"), domain: ["sensor"] },
+        { key: "main_brush_entity", label: T("vc.ed_main_brush"), domain: ["sensor"] },
+        { key: "side_brush_entity", label: T("vc.ed_side_brush"), domain: ["sensor"] },
+        { key: "filter_entity", label: T("vc.ed_filter"), domain: ["sensor"] },
+        { key: "camera_entity", label: T("vc.ed_camera"), domain: ["camera", "image"] },
+        { key: "automation_entity", label: T("xa.ed_automation"), domain: ["automation"] },
+        { key: "automation_entities", label: T("upscard.more_automations"), kind: "list", itemFields: [
+          { key: "entity", label: T("upscard.automation"), kind: "entity", domain: ["automation"] },
+          { key: "name", label: T("fritzcard.name"), kind: "text" },
+        ]},
+      ]},
+      { title: T("climatecard.other"), fields: [
+        { key: "layout_entity", label: T("fritzcard.layout_menu_classiccentered"), domain: ["input_select"] },
+      ]},
+    ];
+  }
+}
+customElements.define("shc-vacuum-card-editor", ShcVacuumCardEditor);
+customElements.define("shc-vacuum-card", ShcVacuumCard);
+window.customCards.push({
+  type: "shc-vacuum-card",
+  name: "Robot aspirapolvere",
+  description: "Robot aspirapolvere (entità vacuum): stato animato, batteria, avvia / pausa / stop / base / trova, potenza di aspirazione, area e durata, usura spazzole e filtro, mappa",
+  author: "Simonz82",
+});
+
+Object.assign(SHC_I18N.it, {
+  "vc.name": "Robot aspirapolvere",
+  "vc.entity_required": "Imposta entity con il robot aspirapolvere (vacuum.…)",
+  "vc.state": "Stato",
+  "vc.st_cleaning": "In pulizia",
+  "vc.st_docked": "In base",
+  "vc.st_returning": "Torna alla base",
+  "vc.st_paused": "In pausa",
+  "vc.st_idle": "Fermo",
+  "vc.st_error": "Errore",
+  "vc.st_unknown": "Sconosciuto",
+  "vc.battery": "Batteria",
+  "vc.fan": "Potenza aspirazione",
+  "vc.area": "Area pulita",
+  "vc.time": "Durata pulizia",
+  "vc.main_brush": "Spazzola principale",
+  "vc.side_brush": "Spazzola laterale",
+  "vc.filter": "Filtro",
+  "vc.start": "Avvia",
+  "vc.pause": "Pausa",
+  "vc.resume": "Riprendi",
+  "vc.stop": "Stop",
+  "vc.dock": "Base",
+  "vc.locate": "Trova",
+  "vc.spot": "Punto",
+  "vc.map": "Mappa",
+  "vc.map_none": "Mappa non disponibile",
+  "vc.error": "Errore",
+  "vc.error_warn": "Il robot segnala un errore: controlla l'app del produttore",
+  "vc.error_txt": "Errore del robot: {1}",
+  "vc.replace_warn": "Da sostituire o pulire: {1}",
+  "vc.ed_entity": "Robot (entità vacuum)",
+  "vc.ed_battery": "Batteria (sensore, facoltativo)",
+  "vc.ed_area": "Area pulita (sensore)",
+  "vc.ed_time": "Durata pulizia (sensore)",
+  "vc.ed_main_brush": "Usura spazzola principale (sensore)",
+  "vc.ed_side_brush": "Usura spazzola laterale (sensore)",
+  "vc.ed_filter": "Usura filtro (sensore)",
+  "vc.ed_camera": "Mappa (camera o image)"
+});
+Object.assign(SHC_I18N.en, {
+  "vc.name": "Robot vacuum",
+  "vc.entity_required": "Set entity to the robot vacuum (vacuum.…)",
+  "vc.state": "Status",
+  "vc.st_cleaning": "Cleaning",
+  "vc.st_docked": "Docked",
+  "vc.st_returning": "Returning to dock",
+  "vc.st_paused": "Paused",
+  "vc.st_idle": "Idle",
+  "vc.st_error": "Error",
+  "vc.st_unknown": "Unknown",
+  "vc.battery": "Battery",
+  "vc.fan": "Suction power",
+  "vc.area": "Area cleaned",
+  "vc.time": "Cleaning time",
+  "vc.main_brush": "Main brush",
+  "vc.side_brush": "Side brush",
+  "vc.filter": "Filter",
+  "vc.start": "Start",
+  "vc.pause": "Pause",
+  "vc.resume": "Resume",
+  "vc.stop": "Stop",
+  "vc.dock": "Dock",
+  "vc.locate": "Find",
+  "vc.spot": "Spot",
+  "vc.map": "Map",
+  "vc.map_none": "Map not available",
+  "vc.error": "Error",
+  "vc.error_warn": "The robot reports an error: check the manufacturer app",
+  "vc.error_txt": "Robot error: {1}",
+  "vc.replace_warn": "Replace or clean: {1}",
+  "vc.ed_entity": "Robot (vacuum entity)",
+  "vc.ed_battery": "Battery (sensor, optional)",
+  "vc.ed_area": "Area cleaned (sensor)",
+  "vc.ed_time": "Cleaning time (sensor)",
+  "vc.ed_main_brush": "Main brush wear (sensor)",
+  "vc.ed_side_brush": "Side brush wear (sensor)",
+  "vc.ed_filter": "Filter wear (sensor)",
+  "vc.ed_camera": "Map (camera or image)"
+});
+Object.assign(SHC_I18N.nl, {
+  "vc.name": "Stofzuigerrobot",
+  "vc.entity_required": "Stel entity in op de stofzuigerrobot (vacuum.…)",
+  "vc.state": "Status",
+  "vc.st_cleaning": "Aan het schoonmaken",
+  "vc.st_docked": "In het dock",
+  "vc.st_returning": "Terug naar het dock",
+  "vc.st_paused": "Gepauzeerd",
+  "vc.st_idle": "Stilstaand",
+  "vc.st_error": "Fout",
+  "vc.st_unknown": "Onbekend",
+  "vc.battery": "Batterij",
+  "vc.fan": "Zuigkracht",
+  "vc.area": "Gereinigd oppervlak",
+  "vc.time": "Reinigingstijd",
+  "vc.main_brush": "Hoofdborstel",
+  "vc.side_brush": "Zijborstel",
+  "vc.filter": "Filter",
+  "vc.start": "Start",
+  "vc.pause": "Pauze",
+  "vc.resume": "Hervatten",
+  "vc.stop": "Stop",
+  "vc.dock": "Dock",
+  "vc.locate": "Zoek",
+  "vc.spot": "Plek",
+  "vc.map": "Kaart",
+  "vc.map_none": "Kaart niet beschikbaar",
+  "vc.error": "Fout",
+  "vc.error_warn": "De robot meldt een fout: controleer de app van de fabrikant",
+  "vc.error_txt": "Robotfout: {1}",
+  "vc.replace_warn": "Vervangen of reinigen: {1}",
+  "vc.ed_entity": "Robot (vacuum-entiteit)",
+  "vc.ed_battery": "Batterij (sensor, optioneel)",
+  "vc.ed_area": "Gereinigd oppervlak (sensor)",
+  "vc.ed_time": "Reinigingstijd (sensor)",
+  "vc.ed_main_brush": "Slijtage hoofdborstel (sensor)",
+  "vc.ed_side_brush": "Slijtage zijborstel (sensor)",
+  "vc.ed_filter": "Slijtage filter (sensor)",
+  "vc.ed_camera": "Kaart (camera of image)"
 });
 
 // ---------------------------------------------------------------- posizione auto parcheggiata
@@ -23862,5 +24313,5 @@ customElements.define("shc-water-card-editor", ShcWaterCardEditor);
     if (E) E.commonFields = list;
   });
   common(["shc-router-card-editor", "shc-fritz-card-editor", "shc-server-card-editor", "shc-nas-card-editor", "shc-proxmox-card-editor", "shc-energy-card-editor", "shc-garbage-card-editor"], ["automation_entities", "image_scale"]);
-  common(["shc-ups-card-editor", "shc-coffee-card-editor", "shc-heater-card-editor", "shc-fan-card-editor", "shc-boiler-card-editor", "shc-water-heater-card-editor", "shc-climate-card-editor", "shc-zigbee-card-editor", "shc-purifier-card-editor", "shc-dehumidifier-card-editor", "shc-printer-card-editor"], ["image_scale"]);
+  common(["shc-ups-card-editor", "shc-coffee-card-editor", "shc-heater-card-editor", "shc-fan-card-editor", "shc-boiler-card-editor", "shc-water-heater-card-editor", "shc-climate-card-editor", "shc-zigbee-card-editor", "shc-purifier-card-editor", "shc-dehumidifier-card-editor", "shc-printer-card-editor", "shc-vacuum-card-editor"], ["image_scale"]);
 })();

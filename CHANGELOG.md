@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 - 1.38.0: new robot vacuum card, UPS card understands NUT status codes
+
+Requests from issue #37 (robot vacuum card) and issue #35 (UPS shown "on battery" while charging).
+
+- **New card `shc-vacuum-card` (robot vacuum, any `vacuum.*` entity)**: animated robot (cleans along a path with spinning brush and dust, stops next to its dock when docked, moves towards the dock when returning, red outline and blinking LED on error), status badge (cleaning, docked, returning, paused, idle, error), battery bar (found by itself from the device battery sensor, the `battery_level` attribute or `battery_entity`), suction power chips from `fan_speed_list`, and buttons **Start / Pause / Resume, Stop, Dock, Find, Spot** shown only when `supported_features` allows them. Optional sensors: `area_entity`, `time_entity`, `main_brush_entity`, `side_brush_entity`, `filter_entity` (warning when worn: `wear_low` % or `wear_low_hours`), and `camera_entity` for a **Map** pop-up. Info pop-up, graph (battery / area / time), automation switches in Settings, visual editor, IT / EN / NL. Docs: [docs/robot-aspirapolvere.md](docs/robot-aspirapolvere.md). Tested with simulated entities, not yet with a real robot: feedback welcome.
+- **`shc-ups-card` (issue #35)**: the status is now classified with the NUT status codes of `status_code_entity` when set (`OB` / `DISCHRG` = on battery; `OL`, `CHRG`, `BOOST`, `TRIM`... = online), otherwise from the text ("Online", "Online, Battery Charging", "On Battery"...). **Online and charging no longer shows ON BATTERY**: the badge says CHARGING (IN CARICA / OPLADEN). `last_outage_auto` uses the same classification, so charging and temporary unknown / unavailable states are not counted as outages. A status text that is not recognised still counts as on battery, as before.
+
 ## 2026-11-29 - 1.37.0: water card pop-up settings, own images for on / off appliances, Proxmox card with the new integration
 
 Requests from discussions #32 (water card) and #34 (appliance images, Proxmox VE).
