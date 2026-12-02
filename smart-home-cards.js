@@ -12274,6 +12274,10 @@ function shcProxmoxAuto(hass, nodeHint) {
   const dUsed = list.find((x) => x.tk === "node_disk");
   const dMax = list.find((x) => x.tk === "node_max_disk");
   if (!out.sensors.disk_pct && dUsed && dMax) out.diskCalc = { used: dUsed.id, max: dMax.id };
+  // RAM libera: se non c'e' un sensore, la ricavo da max - usata (integrazione del core: nessun sensore "memoria libera")
+  const mUsed = list.find((x) => x.dom === "sensor" && x.tk === "node_memory") || list.find((x) => x.dom === "sensor" && x.tk === "memory_used");
+  const mMax = list.find((x) => x.dom === "sensor" && x.tk === "node_max_memory") || list.find((x) => x.dom === "sensor" && /_max_memory(_usage)?$/.test(x.id));
+  if (!out.sensors.ram_free && mUsed && mMax) out.ramCalc = { used: mUsed.id, max: mMax.id };
   const nodeGuests = guestsAll.filter((g) => hass.devices?.[g.dev]?.via_device_id === nodeDev);
   out.guests = nodeGuests.length || nodes.length > 1 ? nodeGuests : guestsAll;
   return out;
@@ -12438,6 +12442,16 @@ class ShcProxmoxCard extends HTMLElement {
     const u = shcPxBytes(hass.states[c.used]);
     const m = shcPxBytes(hass.states[c.max]);
     return m > 0 && Number.isFinite(u) ? (u / m) * 100 : NaN;
+  }
+
+  // RAM libera: sensore se c'e', altrimenti totale - usata (stesse unita' dei due sensori, mostrata in GiB)
+  _ramFree(hass, s) {
+    if (s.ram_free) return this._val(hass, s.ram_free, 1);
+    const c = this._auto?.ramCalc;
+    if (!c) return "\u2014";
+    const u = shcPxBytes(hass.states[c.used]);
+    const m = shcPxBytes(hass.states[c.max]);
+    return m > 0 && Number.isFinite(u) && m >= u ? `${((m - u) / 1073741824).toFixed(1)} GiB` : "\u2014";
   }
 
   // numero di VM / container in funzione: sensore se c'e', altrimenti conta le entita' "Stato" dei guest (running)
@@ -12706,7 +12720,7 @@ class ShcProxmoxCard extends HTMLElement {
     const sistemaHtml = [
       this._statRow("CPU", val(s.cpu, 1)),
       this._statRow(shcT(this._hass, "proxmoxcard.ram_used"), val(s.ram_used, 1)),
-      this._statRow(shcT(this._hass, "proxmoxcard.ram_free"), val(s.ram_free, 1)),
+      this._statRow(shcT(this._hass, "proxmoxcard.ram_free"), this._ramFree(hass, s)),
       this._statRow("RAM %", val(s.ram_pct, 1)),
       this._statRow(shcT(this._hass, "server.disk"), s.disk_pct || !Number.isFinite(diskCalc) ? val(s.disk_pct, 1) : `${diskCalc.toFixed(1)} %`),
       this._statRow(shcT(this._hass, "proxmox.locallvm_disk"), val(s.disk_lvm_pct, 1)),
