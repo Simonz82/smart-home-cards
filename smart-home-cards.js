@@ -7241,9 +7241,9 @@ class ShcApplianceCloneCard extends HTMLElement {
           pv.textContent = "\u2014";
         } else {
           const w = (ps.attributes?.unit_of_measurement || "W").toLowerCase() === "kw" ? raw * 1000 : raw;
-          const mode = ["charge", "discharge"].includes(cfg.battery_power_mode) ? cfg.battery_power_mode : "bidirectional";
+          const mode = ["charge", "discharge", "bidirectional_inverted"].includes(cfg.battery_power_mode) ? cfg.battery_power_mode : "bidirectional";
           const mag = Math.abs(w);
-          if (mag >= 5) btDir = mode === "charge" ? "charge" : mode === "discharge" ? "discharge" : w > 0 ? "charge" : "discharge";
+          if (mag >= 5) btDir = mode === "charge" ? "charge" : mode === "discharge" ? "discharge" : (w > 0) === (mode === "bidirectional") ? "charge" : "discharge";
           const txt = mag >= 1000 ? `${(mag / 1000).toFixed(1)} kW` : `${Math.round(mag)} W`;
           pv.textContent = btDir ? `${txt} \u00b7 ${shcT(hass, btDir === "charge" ? "bt.charging" : "bt.discharging")}` : `${txt} \u00b7 ${shcT(hass, "bt.idle")}`;
         }
@@ -8640,7 +8640,7 @@ class ShcApplianceCloneCardEditor extends HTMLElement {
         <ha-entity-picker class="shc-ed-bt-power" include-domains='["sensor","number","input_number"]' allow-custom-entity></ha-entity-picker>
         <span class="shc-ed-label">${esc(shcT(this._hass, "bt.ed_mode"))}</span>
         <select class="shc-ed-bt-mode" style="width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid var(--divider-color,#ccc);background:var(--card-background-color,#fff);color:inherit">
-          ${["bidirectional", "charge", "discharge"].map((m) => `<option value="${m}"${(cfg.battery_power_mode || "bidirectional") === m ? " selected" : ""}>${esc(shcT(this._hass, "bt.mode_" + m))}</option>`).join("")}
+          ${["bidirectional", "bidirectional_inverted", "charge", "discharge"].map((m) => `<option value="${m}"${(cfg.battery_power_mode || "bidirectional") === m ? " selected" : ""}>${esc(shcT(this._hass, "bt.mode_" + m))}</option>`).join("")}
         </select>
         <p class="shc-ed-hint">${esc(shcT(this._hass, "bt.ed_hint"))}</p>
       </div>`
@@ -21750,6 +21750,7 @@ Object.assign(SHC_I18N.it, {
   "bt.ed_power": "Sensore potenza batteria",
   "bt.ed_mode": "Segno della potenza",
   "bt.mode_bidirectional": "Bidirezionale: positivo = carica, negativo = scarica",
+  "bt.mode_bidirectional_inverted": "Bidirezionale invertito: positivo = scarica, negativo = carica",
   "bt.mode_charge": "Il sensore dà solo la potenza di carica",
   "bt.mode_discharge": "Il sensore dà solo la potenza di scarica",
   "bt.ed_hint": "Mostrati solo se scelti. La carica muove anche il livello del disegno (se non hai impostato un'entità del livello); la potenza indica carica o scarica in W o kW."
@@ -21765,6 +21766,7 @@ Object.assign(SHC_I18N.en, {
   "bt.ed_power": "Battery power sensor",
   "bt.ed_mode": "Power sign",
   "bt.mode_bidirectional": "Bidirectional: positive = charging, negative = discharging",
+  "bt.mode_bidirectional_inverted": "Bidirectional inverted: positive = discharging, negative = charging",
   "bt.mode_charge": "The sensor gives charging power only",
   "bt.mode_discharge": "The sensor gives discharging power only",
   "bt.ed_hint": "Shown only when chosen. The charge also drives the drawing level (if no level entity is set); the power shows charging or discharging in W or kW."
@@ -21780,6 +21782,7 @@ Object.assign(SHC_I18N.nl, {
   "bt.ed_power": "Batterijvermogenssensor",
   "bt.ed_mode": "Teken van het vermogen",
   "bt.mode_bidirectional": "Bidirectioneel: positief = laden, negatief = ontladen",
+  "bt.mode_bidirectional_inverted": "Bidirectioneel omgekeerd: positief = ontladen, negatief = laden",
   "bt.mode_charge": "De sensor geeft alleen laadvermogen",
   "bt.mode_discharge": "De sensor geeft alleen ontlaadvermogen",
   "bt.ed_hint": "Alleen getoond als gekozen. De lading stuurt ook het niveau van de tekening (zonder niveau-entiteit); het vermogen toont laden of ontladen in W of kW."

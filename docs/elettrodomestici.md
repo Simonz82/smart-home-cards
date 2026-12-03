@@ -838,7 +838,7 @@ Otto nuovi valori per `artwork` nella card Elettrodomestici: `pellet`, `printer3
 | `console_model` | con `artwork: console`: `ps3`, `ps4`, `ps5` (predefinito), `xbox`, `switch` |
 | `battery_charge_entity` | con `artwork: battery` (facoltativo, dalla 1.39.0): sensore di carica in %; compare la riga **Carica** con la barra e, senza `level_entity`, muove anche il livello del disegno |
 | `battery_power_entity` | con `artwork: battery` (facoltativo): sensore di potenza della batteria (W o kW); compare la riga **Potenza batteria** con "in carica" / "in scarica" (sotto 5 W "ferma") e il disegno si anima di conseguenza |
-| `battery_power_mode` | segno del sensore di potenza: `bidirectional` (predefinito: positivo = carica, negativo = scarica), `charge` (il sensore dà solo la potenza di carica), `discharge` (il sensore dà solo la potenza di scarica) |
+| `battery_power_mode` | segno del sensore di potenza: `bidirectional` (predefinito: positivo = carica, negativo = scarica), `bidirectional_inverted` (positivo = scarica, negativo = carica), `charge` (il sensore dà solo la potenza di carica), `discharge` (il sensore dà solo la potenza di scarica) |
 
 ```yaml
 type: custom:shc-appliance-clone-card
