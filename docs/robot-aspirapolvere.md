@@ -82,6 +82,39 @@ I sensori di area, durata, spazzole e filtro li crea l'integrazione del tuo robo
 
 Testi in italiano, inglese e olandese; c'è l'editor visuale.
 
+## Base di lavaggio, serbatoi e preferenze di pulizia (robot con stazione multifunzione, es. Dreame)
+
+Tutto **facoltativo**: senza questi campi la card resta com'è. Provato sui dati reali di un Dreame X60 Pro Ultra (issue #38). Nessuna condizione fissa per una marca: conta solo se l'entità è **disponibile**.
+
+| Campo | Cosa fa |
+|---|---|
+| `dock_status_entity` | Stato della base (`sensor.…_self_wash_base_status`). Riga **Base**; quando il robot è `docked` il badge segue la base: *Lavaggio mop*, *Asciugatura mop*, *Svuotamento*, *Carico acqua*, *In carica* (stati con `wash`, `dry`, `empt`/`dust`, `add_water`, `charg`). Il robot continua a decidere quali pulsanti compaiono. |
+| `clean_water_entity`, `dirty_water_entity`, `dust_bag_entity`, `detergent_entity` | Serbatoi, sacchetto, detersivo. **Non si presume mai una percentuale**: testo (`installed`, `not_installed`, `low_water`, `full`...) = si guarda lo stato; `binary_sensor` acceso = attenzione; numero con unità `%` = soglia `tank_low` (acqua pulita, detersivo: sotto il 15 %) o `tank_full` (acqua sporca, sacchetto: sopra l'85 %). L'attributo numerico `value` dei sensori Dreame (codice, non un livello) viene ignorato. Quando serve attenzione la riga diventa rossa e compare "Controlla la base: ...". Entità non disponibile = riga nascosta. |
+| `cleaning_mode_entity`, `cleaning_route_entity`, `mop_humidity_entity`, `cleangenius_entity` | `select` (o `input_select`): menu a tendina con le opzioni vere dell'entità. |
+| `wetness_entity` | `number` (o `input_number`): cursore con **min, max e step letti dall'entità** (per Dreame 1-32, non una percentuale). Il comando parte quando lasci il cursore. |
+| `progress_entity` | Sensore di avanzamento (riga **Avanzamento**, solo mentre pulisce). |
+| `tank_low`, `tank_full` | Soglie in % per i serbatoi che davvero hanno una percentuale (default 15 e 85). |
+
+**Disponibilità**: se l'entità è `unavailable` (per esempio i selettori manuali durante la pulizia automatica CleanGenius) il comando non si può usare. Se il robot espone lo stesso valore tra gli **attributi del vacuum** (`cleaning_mode`, `cleaning_route`, `mop_pad_humidity`, `wetness_level`, `cleangenius`, `cleaning_progress`) la card lo mostra **in sola lettura** (grigio, non modificabile), altrimenti la riga sparisce. L'entità resta sempre l'unica che decide se puoi cambiare l'impostazione.
+
+```yaml
+type: custom:shc-vacuum-card
+entity: vacuum.pilipino
+dock_status_entity: sensor.pilipino_self_wash_base_status
+clean_water_entity: sensor.pilipino_clean_water_tank_status
+dirty_water_entity: sensor.pilipino_dirty_water_tank_status
+dust_bag_entity: sensor.pilipino_dust_bag_status
+detergent_entity: sensor.pilipino_detergent_status
+cleaning_mode_entity: select.pilipino_cleaning_mode
+cleaning_route_entity: select.pilipino_cleaning_route
+mop_humidity_entity: select.pilipino_mop_pad_humidity
+wetness_entity: number.pilipino_wetness_level
+cleangenius_entity: select.pilipino_cleangenius
+progress_entity: sensor.pilipino_cleaning_progress
+```
+
+Non ancora fatti (prossimi passi): righe `extra_sensors`, pulsanti/script di scorciatoia, disegni dedicati per mop e stazione con animazioni di lavaggio/asciugatura/svuotamento.
+
 ## Se qualcosa non funziona
 
 - **Non compare un pulsante**: il tuo robot non dichiara quella funzione in Home Assistant (succede per "Punto" e "Pausa" su alcune marche). Provalo da Strumenti per sviluppatori → Azioni.

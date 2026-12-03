@@ -21114,6 +21114,14 @@ const VC_STYLE = `
 .shc-ap-card.vc-cleaning .vc-btn.main{background:#f59e0b}
 .vc-fans{max-width:100%}
 .vc-batt .xp-bar i{transition:width .6s,background .6s}
+.vc-prefs{display:flex;flex-direction:column;gap:6px;width:100%;margin-top:6px}
+.vc-prefs[hidden]{display:none}
+.vc-pref{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.vc-pref>span{opacity:.75;flex:0 0 auto}
+.vc-pref select{flex:1 1 auto;min-width:0;max-width:62%;background:var(--card-background-color,transparent);color:inherit;border:1px solid rgba(148,163,184,.45);border-radius:8px;padding:4px 6px;font:inherit}
+.vc-pref input[type=range]{flex:1 1 auto;min-width:0;max-width:55%}
+.vc-pref b{min-width:30px;text-align:right}
+.vc-pref.ro{opacity:.6}
 `;
 
 function vcHeroSvg(id) {
@@ -21149,7 +21157,7 @@ function vcHeroSvg(id) {
 class ShcVacuumCard extends ShcXaBase {
   setConfig(config) {
     if (!config.entity || typeof config.entity !== "string") throw new Error(shcT(this._hass, "vc.entity_required"));
-    this._config = { name: shcT(this._hass, "vc.name"), layout: "centrato", wear_low: 10, wear_low_hours: 5, ...config };
+    this._config = { name: shcT(this._hass, "vc.name"), layout: "centrato", wear_low: 10, wear_low_hours: 5, tank_low: 15, tank_full: 85, ...config };
     const btn = (act, icon, cls = "") => `<button type="button" class="xa-chip vc-btn ${cls}" data-act="${act}"><ha-icon icon="${icon}" style="--mdc-icon-size:15px"></ha-icon><span class="vc-t-${act}"></span></button>`;
     this._build({
       cls: "shc-vc-card",
@@ -21157,14 +21165,33 @@ class ShcVacuumCard extends ShcXaBase {
       icon: "mdi:robot-vacuum",
       nameKey: "vc.name",
       hero: vcHeroSvg(this._uid || (this._uid = Math.random().toString(36).slice(2, 8))),
-      ctrl: `<div class="xa-line">${btn("go", "mdi:play", "main")}${btn("stop", "mdi:stop")}${btn("dock", "mdi:home-import-outline")}</div><div class="xa-line">${btn("locate", "mdi:map-marker-radius-outline")}${btn("spot", "mdi:target")}${btn("map", "mdi:map-outline")}</div><div class="xa-line vc-fans" hidden></div>`,
+      ctrl: `<div class="xa-line">${btn("go", "mdi:play", "main")}${btn("stop", "mdi:stop")}${btn("dock", "mdi:home-import-outline")}</div><div class="xa-line">${btn("locate", "mdi:map-marker-radius-outline")}${btn("spot", "mdi:target")}${btn("map", "mdi:map-outline")}</div><div class="xa-line vc-fans" hidden></div><div class="vc-prefs" hidden></div>`,
       below: `<div class="xp-inks vc-batt"></div>`,
-      rows: [["vc-r-state", "mdi:robot-vacuum", "vc.state"], ["vc-r-fan", "mdi:fan", "vc.fan"], ["vc-r-area", "mdi:texture-box", "vc.area"], ["vc-r-time", "mdi:timer-outline", "vc.time"], ["vc-r-main", "mdi:broom", "vc.main_brush"], ["vc-r-side", "mdi:rotate-right", "vc.side_brush"], ["vc-r-filter", "mdi:air-filter", "vc.filter"]],
+      rows: [["vc-r-state", "mdi:robot-vacuum", "vc.state"], ["vc-r-fan", "mdi:fan", "vc.fan"], ["vc-r-area", "mdi:texture-box", "vc.area"], ["vc-r-time", "mdi:timer-outline", "vc.time"], ["vc-r-main", "mdi:broom", "vc.main_brush"], ["vc-r-side", "mdi:rotate-right", "vc.side_brush"], ["vc-r-filter", "mdi:air-filter", "vc.filter"], ["vc-r-dock", "mdi:home-lightning-bolt-outline", "vc.dock_status"], ["vc-r-prog", "mdi:progress-clock", "vc.progress"], ["vc-r-cw", "mdi:water-outline", "vc.clean_water"], ["vc-r-dw", "mdi:water-off-outline", "vc.dirty_water"], ["vc-r-bag", "mdi:bag-personal-outline", "vc.dust_bag"], ["vc-r-det", "mdi:spray-bottle", "vc.detergent"]],
     });
     this._q(".xa-ctrl").addEventListener("click", (e) => {
       e.stopPropagation();
       const b = e.target.closest("button[data-act]");
       if (b && !b.hidden) this._act(b.dataset.act);
+    });
+    const pf = this._q(".vc-prefs");
+    ["click", "pointerdown"].forEach((t) => pf.addEventListener(t, (e) => e.stopPropagation()));
+    pf.addEventListener("input", (e) => {
+      const r = e.target.closest("input[type=range]");
+      if (!r) return;
+      pf._drag = true;
+      const o = r.parentElement.querySelector("b");
+      if (o) o.textContent = r.value + (r.dataset.unit ? " " + r.dataset.unit : "");
+    });
+    pf.addEventListener("change", (e) => {
+      e.stopPropagation();
+      const w = e.target.closest(".vc-pref");
+      const d = w && this._prefDefs().find((x) => x.k === w.dataset.k);
+      if (!d || !d.e) return;
+      pf._drag = false;
+      const dom = d.e.split(".")[0];
+      if (e.target.tagName === "SELECT") this._call(dom, "select_option", { entity_id: d.e, option: e.target.value });
+      else if (e.target.type === "range") this._call(dom, "set_value", { entity_id: d.e, value: Number(e.target.value) });
     });
     this._q(".vc-batt").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -21208,6 +21235,101 @@ class ShcVacuumCard extends ShcXaBase {
     if (v !== null) return v;
     const a = Number(this._st()?.attributes?.battery_level);
     return Number.isFinite(a) && this._st()?.attributes?.battery_level !== null && this._st()?.attributes?.battery_level !== undefined ? a : null;
+  }
+
+  // testo leggibile di uno stato (installed, low_water...): traduzione se la conosciamo, altrimenti maiuscola + spazi
+  _tok(v) {
+    const k = "vc.tok_" + String(v).toLowerCase().trim().replace(/[\s-]+/g, "_");
+    const t = shcT(this._hass, k);
+    return t !== k ? t : this._pretty(v);
+  }
+
+  // fase della base dal suo stato (washing, drying, emptying...): "" se a riposo o sconosciuta
+  _dockCat(v) {
+    const s = String(v ?? "").toLowerCase().replace(/[\s-]+/g, "_");
+    if (/wash/.test(s)) return "wash";
+    if (/dry/.test(s)) return "dry";
+    if (/empt|dust_coll|collect/.test(s)) return "empty";
+    if (/add_water|fill|water_in/.test(s)) return "water";
+    if (/charg/.test(s) && !/complet|full|done/.test(s)) return "charge";
+    return "";
+  }
+
+  // serbatoio / sacchetto / detersivo: mai una percentuale presunta. null = nascosto (non disponibile)
+  _tank(entity, kind) {
+    const st = entity ? this._hass.states[entity] : null;
+    if (!st || ["unavailable", "unknown", ""].includes(st.state)) return null;
+    const cfg = this._config;
+    const out = kind === "dirty" || kind === "bag";
+    if (entity.startsWith("binary_sensor.")) {
+      const bad = st.state === "on";
+      return { bad, text: shcT(this._hass, bad ? "vc.tok_attention" : "vc.tok_ok") };
+    }
+    const n = Number(st.state);
+    if (Number.isFinite(n)) {
+      const u = st.attributes?.unit_of_measurement || "";
+      const bad = u === "%" && (out ? n >= Number(cfg.tank_full) : n <= Number(cfg.tank_low));
+      return { bad, text: `${clNum(n, 0)}${u ? " " + u : ""}` };
+    }
+    const s = String(st.state).toLowerCase().replace(/[\s-]+/g, "_");
+    const words = "not_installed|uninstalled|missing|absent|low|lack|no_water|shortage|replace|need|needs|error|fault|problem|clogged|blocked|abnormal|full" + (out ? "" : "|empty");
+    const re = new RegExp("(^|_)(" + words + ")(_|$)");
+    const bad = re.test(s) && !(!out && /(^|_)full(_|$)/.test(s));
+    return { bad, text: this._tok(st.state) };
+  }
+
+  _prefDefs() {
+    const c = this._config;
+    return [
+      { k: "mode", e: c.cleaning_mode_entity, attr: ["cleaning_mode"], label: "vc.p_mode" },
+      { k: "route", e: c.cleaning_route_entity, attr: ["cleaning_route"], label: "vc.p_route" },
+      { k: "humid", e: c.mop_humidity_entity, attr: ["mop_pad_humidity", "mop_humidity"], label: "vc.p_humid" },
+      { k: "wet", e: c.wetness_entity, attr: ["wetness_level"], label: "vc.p_wet" },
+      { k: "cg", e: c.cleangenius_entity, attr: ["cleangenius"], label: "vc.p_cg" },
+    ];
+  }
+
+  // preferenze di pulizia: controllo se l'entita' e' disponibile, sola lettura (dagli attributi del robot) se non lo e', nascoste senza dato
+  _renderPrefs(unav) {
+    const box = this._q(".vc-prefs");
+    const a = this._st()?.attributes || {};
+    const items = [];
+    for (const d of this._prefDefs()) {
+      if (!d.e || unav) continue;
+      const st = this._hass.states[d.e];
+      const ok = st && !["unavailable", "unknown", ""].includes(st.state);
+      const num = /^(input_)?number\./.test(d.e);
+      const fk = d.attr.find((x) => a[x] !== undefined && a[x] !== null && a[x] !== "");
+      if (ok) {
+        const at = st.attributes || {};
+        items.push(num
+          ? { ...d, mode: "ctl", num: true, v: Number(st.state), min: Number(at.min ?? 0), max: Number(at.max ?? 100), step: Number(at.step ?? 1), unit: at.unit_of_measurement || "" }
+          : { ...d, mode: "ctl", v: st.state, opts: Array.isArray(at.options) ? at.options.map(String) : [String(st.state)] });
+      } else if (fk) items.push(num ? { ...d, mode: "ro", num: true, v: a[fk], unit: "" } : { ...d, mode: "ro", v: String(a[fk]), opts: [String(a[fk])] });
+    }
+    const T = (k) => shcT(this._hass, k);
+    const sig = items.map((i) => [i.k, i.mode, i.num ? [i.min, i.max, i.step, i.unit] : i.opts.join(","), T(i.label)].join(":")).join("|");
+    if (box._sig !== sig) {
+      box._sig = sig;
+      box.innerHTML = items.map((i) => {
+        const dis = i.mode === "ro" ? " disabled" : "";
+        const ctl = i.num
+          ? (i.mode === "ctl" ? `<input type="range" min="${i.min}" max="${i.max}" step="${i.step}" data-unit="${esc(i.unit)}"${dis}>` : "") + `<b></b>`
+          : `<select${dis}>${i.opts.map((o) => `<option value="${esc(o)}">${esc(this._tok(o))}</option>`).join("")}</select>`;
+        return `<label class="vc-pref ${i.mode}" data-k="${i.k}"><span>${esc(T(i.label))}</span>${ctl}</label>`;
+      }).join("");
+    }
+    box.hidden = !items.length;
+    items.forEach((i) => {
+      const w = box.querySelector(`.vc-pref[data-k="${i.k}"]`);
+      if (!w) return;
+      const sel = w.querySelector("select");
+      const rg = w.querySelector("input[type=range]");
+      const b = w.querySelector("b");
+      if (sel && this._root.activeElement !== sel) sel.value = i.v;
+      if (rg && !box._drag) rg.value = i.v;
+      if (b && !(rg && box._drag)) b.textContent = Number.isFinite(Number(i.v)) ? `${clNum(Number(i.v), 0)}${i.unit ? " " + i.unit : ""}` : String(i.v);
+    });
   }
 
   _act(a) {
@@ -21264,14 +21386,21 @@ class ShcVacuumCard extends ShcXaBase {
     const batt = this._battery();
     const wear = this._wear();
     const lowWear = wear.filter((w) => w.low);
+    // base di lavaggio e serbatoi (facoltativi): non disponibile = riga nascosta
+    const dkSt = cfg.dock_status_entity ? this._hass.states[cfg.dock_status_entity] : null;
+    const dkOk = !!dkSt && !["unavailable", "unknown", ""].includes(dkSt.state);
+    const dkCat = dkOk && k === "docked" ? this._dockCat(dkSt.state) : "";
+    const tanks = [["vc-r-cw", cfg.clean_water_entity, "clean", "vc.clean_water"], ["vc-r-dw", cfg.dirty_water_entity, "dirty", "vc.dirty_water"], ["vc-r-bag", cfg.dust_bag_entity, "bag", "vc.dust_bag"], ["vc-r-det", cfg.detergent_entity, "det", "vc.detergent"]].map(([cls, entity, kind, key]) => ({ cls, entity, key, r: this._tank(entity, kind) }));
+    const badTanks = tanks.filter((t) => t.r && t.r.bad);
 
     const card = q(".shc-ap-card");
-    card.classList.remove("is-run", "is-off", "is-unavailable", "xa-alert", "vc-cleaning", "vc-docked", "vc-returning", "vc-paused", "vc-idle", "vc-error");
+    card.classList.remove("is-run", "is-off", "is-unavailable", "xa-alert", "vc-cleaning", "vc-docked", "vc-returning", "vc-paused", "vc-idle", "vc-error", "vc-dock-wash", "vc-dock-dry", "vc-dock-empty", "vc-dock-water", "vc-dock-charge");
+    if (dkCat) card.classList.add("vc-dock-" + dkCat);
     card.classList.add(unav ? "is-unavailable" : k === "cleaning" || k === "returning" ? "is-run" : "is-off");
     if (!unav && k !== "other") card.classList.add("vc-" + k);
-    if (k === "error" || lowWear.length || (batt !== null && batt <= 10 && k !== "docked")) card.classList.add("xa-alert");
+    if (k === "error" || lowWear.length || badTanks.length || (batt !== null && batt <= 10 && k !== "docked")) card.classList.add("xa-alert");
     const label = unav ? "OFFLINE" : T(k === "other" ? "vc.st_unknown" : "vc.st_" + k);
-    this._setBadge(unav ? "unavailable" : k === "cleaning" || k === "returning" ? "run" : k === "error" ? "off" : "standby", k === "other" ? this._pretty(st.state) : label);
+    this._setBadge(unav ? "unavailable" : dkCat || k === "cleaning" || k === "returning" ? "run" : k === "error" ? "off" : "standby", dkCat ? T("vc.dk_" + dkCat) : k === "other" ? this._pretty(st.state) : label);
 
     // batteria
     const box = q(".vc-batt");
@@ -21316,10 +21445,22 @@ class ShcVacuumCard extends ShcXaBase {
       this._setRow(w.cls, this._numText(w.entity, 0), !!w.entity);
       this._q("." + w.cls).style.color = w.low ? "#ef4444" : "";
     });
+    this._setRow("vc-r-dock", dkOk ? this._tok(dkSt.state) : "—", dkOk && !unav);
+    tanks.forEach((t) => {
+      this._setRow(t.cls, t.r ? t.r.text : "—", !!t.r && !unav);
+      q("." + t.cls).style.color = t.r && t.r.bad ? "#ef4444" : "";
+    });
+    let prog = cfg.progress_entity ? this._val(cfg.progress_entity) : null;
+    if (prog === null && cfg.progress_entity && (k === "cleaning" || k === "paused")) {
+      const pa = Number(a.cleaning_progress);
+      prog = a.cleaning_progress !== undefined && a.cleaning_progress !== null && a.cleaning_progress !== "" && Number.isFinite(pa) ? pa : null;
+    }
+    this._setRow("vc-r-prog", prog === null ? "—" : `${clNum(prog, 0)} ${this._unit(cfg.progress_entity) || "%"}`, prog !== null && !unav);
+    this._renderPrefs(unav);
     q(".shc-ap-graph").style.display = this._graphSeries().length ? "" : "none";
     const err = a.error || a.status_error || "";
-    this._setWarn(unav ? T("xa.unreachable") : k === "error" ? (err ? T("vc.error_txt", { "1": String(err) }) : T("vc.error_warn")) : lowWear.length ? T("vc.replace_warn", { "1": lowWear.map((w) => T(w.key)).join(", ") }) : "");
-    this._liveRefresh([cfg.entity, this._battEntity(), cfg.area_entity, cfg.time_entity, cfg.main_brush_entity, cfg.side_brush_entity, cfg.filter_entity, cfg.camera_entity]);
+    this._setWarn(unav ? T("xa.unreachable") : k === "error" ? (err ? T("vc.error_txt", { "1": String(err) }) : T("vc.error_warn")) : lowWear.length ? T("vc.replace_warn", { "1": lowWear.map((w) => T(w.key)).join(", ") }) : badTanks.length ? T("vc.tank_warn", { "1": badTanks.map((t) => T(t.key)).join(", ") }) : "");
+    this._liveRefresh([cfg.entity, this._battEntity(), cfg.area_entity, cfg.time_entity, cfg.main_brush_entity, cfg.side_brush_entity, cfg.filter_entity, cfg.camera_entity, cfg.dock_status_entity, cfg.clean_water_entity, cfg.dirty_water_entity, cfg.dust_bag_entity, cfg.detergent_entity, cfg.progress_entity, ...this._prefDefs().map((d) => d.e)]);
   }
 
   _openInfo() {
@@ -21338,6 +21479,11 @@ class ShcVacuumCard extends ShcXaBase {
       more(T("vc.main_brush"), cfg.main_brush_entity, this._numText(cfg.main_brush_entity, 0)),
       more(T("vc.side_brush"), cfg.side_brush_entity, this._numText(cfg.side_brush_entity, 0)),
       more(T("vc.filter"), cfg.filter_entity, this._numText(cfg.filter_entity, 0)),
+      cfg.dock_status_entity && this._hass.states[cfg.dock_status_entity] ? more(T("vc.dock_status"), cfg.dock_status_entity, this._tok(this._hass.states[cfg.dock_status_entity].state)) : "",
+      ...[["vc.clean_water", cfg.clean_water_entity, "clean"], ["vc.dirty_water", cfg.dirty_water_entity, "dirty"], ["vc.dust_bag", cfg.dust_bag_entity, "bag"], ["vc.detergent", cfg.detergent_entity, "det"]].map(([key, entity, kind]) => {
+        const t = this._tank(entity, kind);
+        return t ? more(T(key), entity, t.text) : "";
+      }),
       a.error ? this._row(T("vc.error"), this._valHtml(String(a.error))) : "",
     ]);
   }
@@ -21369,6 +21515,23 @@ class ShcVacuumCardEditor extends ShcSimpleCardEditorBase {
         { key: "side_brush_entity", label: T("vc.ed_side_brush"), domain: ["sensor"] },
         { key: "filter_entity", label: T("vc.ed_filter"), domain: ["sensor"] },
         { key: "camera_entity", label: T("vc.ed_camera"), domain: ["camera", "image"] },
+      ]},
+      { title: T("vc.sec_dock"), fields: [
+        { key: "dock_status_entity", label: T("vc.ed_dock"), domain: ["sensor", "select"] },
+        { key: "clean_water_entity", label: T("vc.ed_cw"), domain: ["sensor", "binary_sensor"] },
+        { key: "dirty_water_entity", label: T("vc.ed_dw"), domain: ["sensor", "binary_sensor"] },
+        { key: "dust_bag_entity", label: T("vc.ed_bag"), domain: ["sensor", "binary_sensor"] },
+        { key: "detergent_entity", label: T("vc.ed_det"), domain: ["sensor", "binary_sensor"] },
+      ]},
+      { title: T("vc.sec_prefs"), fields: [
+        { key: "cleaning_mode_entity", label: T("vc.ed_mode"), domain: ["select", "input_select"] },
+        { key: "cleaning_route_entity", label: T("vc.ed_route"), domain: ["select", "input_select"] },
+        { key: "mop_humidity_entity", label: T("vc.ed_humid"), domain: ["select", "input_select"] },
+        { key: "wetness_entity", label: T("vc.ed_wet"), domain: ["number", "input_number"] },
+        { key: "cleangenius_entity", label: T("vc.ed_cg"), domain: ["select", "input_select"] },
+        { key: "progress_entity", label: T("vc.ed_prog"), domain: ["sensor"] },
+      ]},
+      { title: T("xa.sec_extra"), fields: [
         { key: "automation_entity", label: T("xa.ed_automation"), domain: ["automation"] },
         { key: "automation_entities", label: T("upscard.more_automations"), kind: "list", itemFields: [
           { key: "entity", label: T("upscard.automation"), kind: "entity", domain: ["automation"] },
@@ -21509,6 +21672,149 @@ Object.assign(SHC_I18N.nl, {
   "vc.ed_side_brush": "Slijtage zijborstel (sensor)",
   "vc.ed_filter": "Slijtage filter (sensor)",
   "vc.ed_camera": "Kaart (camera of image)"
+});
+
+// Robot: base di lavaggio, serbatoi, preferenze di pulizia (1.39.0)
+Object.assign(SHC_I18N.it, {
+  "vc.dock_status": "Base",
+  "vc.progress": "Avanzamento",
+  "vc.clean_water": "Acqua pulita",
+  "vc.dirty_water": "Acqua sporca",
+  "vc.dust_bag": "Sacchetto polvere",
+  "vc.detergent": "Detersivo",
+  "vc.dk_wash": "Lavaggio mop",
+  "vc.dk_dry": "Asciugatura mop",
+  "vc.dk_empty": "Svuotamento",
+  "vc.dk_water": "Carico acqua",
+  "vc.dk_charge": "In carica",
+  "vc.tank_warn": "Controlla la base: {1}",
+  "vc.p_mode": "Modalità",
+  "vc.p_route": "Percorso",
+  "vc.p_humid": "Umidità mop",
+  "vc.p_wet": "Livello acqua",
+  "vc.p_cg": "Pulizia automatica",
+  "vc.tok_ok": "OK",
+  "vc.tok_attention": "Attenzione",
+  "vc.tok_installed": "Installato",
+  "vc.tok_not_installed": "Non installato",
+  "vc.tok_low_water": "Acqua scarsa",
+  "vc.tok_low": "Scarso",
+  "vc.tok_empty": "Vuoto",
+  "vc.tok_full": "Pieno",
+  "vc.tok_idle": "A riposo",
+  "vc.tok_washing": "Lavaggio mop",
+  "vc.tok_drying": "Asciugatura mop",
+  "vc.tok_returning": "Rientro",
+  "vc.tok_clean_add_water": "Carico acqua pulita",
+  "vc.tok_charging": "In carica",
+  "vc.tok_off": "Spento",
+  "vc.sec_dock": "Base e serbatoi (facoltativo)",
+  "vc.ed_dock": "Stato della base (sensore)",
+  "vc.ed_cw": "Serbatoio acqua pulita",
+  "vc.ed_dw": "Serbatoio acqua sporca",
+  "vc.ed_bag": "Sacchetto polvere",
+  "vc.ed_det": "Detersivo",
+  "vc.sec_prefs": "Preferenze di pulizia (facoltativo)",
+  "vc.ed_mode": "Modalità di pulizia (select)",
+  "vc.ed_route": "Percorso di pulizia (select)",
+  "vc.ed_humid": "Umidità del mop (select)",
+  "vc.ed_wet": "Livello acqua del mop (number)",
+  "vc.ed_cg": "Pulizia automatica, es. CleanGenius (select)",
+  "vc.ed_prog": "Avanzamento pulizia (sensore)"
+});
+Object.assign(SHC_I18N.en, {
+  "vc.dock_status": "Dock",
+  "vc.progress": "Progress",
+  "vc.clean_water": "Clean water",
+  "vc.dirty_water": "Dirty water",
+  "vc.dust_bag": "Dust bag",
+  "vc.detergent": "Detergent",
+  "vc.dk_wash": "Washing mop",
+  "vc.dk_dry": "Drying mop",
+  "vc.dk_empty": "Emptying dust",
+  "vc.dk_water": "Filling water",
+  "vc.dk_charge": "Charging",
+  "vc.tank_warn": "Check the dock: {1}",
+  "vc.p_mode": "Mode",
+  "vc.p_route": "Route",
+  "vc.p_humid": "Mop humidity",
+  "vc.p_wet": "Water level",
+  "vc.p_cg": "Auto cleaning",
+  "vc.tok_ok": "OK",
+  "vc.tok_attention": "Attention",
+  "vc.tok_installed": "Installed",
+  "vc.tok_not_installed": "Not installed",
+  "vc.tok_low_water": "Low water",
+  "vc.tok_low": "Low",
+  "vc.tok_empty": "Empty",
+  "vc.tok_full": "Full",
+  "vc.tok_idle": "Idle",
+  "vc.tok_washing": "Washing mop",
+  "vc.tok_drying": "Drying mop",
+  "vc.tok_returning": "Returning",
+  "vc.tok_clean_add_water": "Adding clean water",
+  "vc.tok_charging": "Charging",
+  "vc.tok_off": "Off",
+  "vc.sec_dock": "Dock and tanks (optional)",
+  "vc.ed_dock": "Dock status (sensor)",
+  "vc.ed_cw": "Clean water tank",
+  "vc.ed_dw": "Dirty water tank",
+  "vc.ed_bag": "Dust bag",
+  "vc.ed_det": "Detergent",
+  "vc.sec_prefs": "Cleaning preferences (optional)",
+  "vc.ed_mode": "Cleaning mode (select)",
+  "vc.ed_route": "Cleaning route (select)",
+  "vc.ed_humid": "Mop humidity (select)",
+  "vc.ed_wet": "Mop water level (number)",
+  "vc.ed_cg": "Automatic cleaning, e.g. CleanGenius (select)",
+  "vc.ed_prog": "Cleaning progress (sensor)"
+});
+Object.assign(SHC_I18N.nl, {
+  "vc.dock_status": "Dock",
+  "vc.progress": "Voortgang",
+  "vc.clean_water": "Schoon water",
+  "vc.dirty_water": "Vuil water",
+  "vc.dust_bag": "Stofzak",
+  "vc.detergent": "Reinigingsmiddel",
+  "vc.dk_wash": "Mop wassen",
+  "vc.dk_dry": "Mop drogen",
+  "vc.dk_empty": "Stof legen",
+  "vc.dk_water": "Water vullen",
+  "vc.dk_charge": "Opladen",
+  "vc.tank_warn": "Controleer de dock: {1}",
+  "vc.p_mode": "Modus",
+  "vc.p_route": "Route",
+  "vc.p_humid": "Vochtigheid mop",
+  "vc.p_wet": "Waterniveau",
+  "vc.p_cg": "Automatisch reinigen",
+  "vc.tok_ok": "OK",
+  "vc.tok_attention": "Let op",
+  "vc.tok_installed": "Geplaatst",
+  "vc.tok_not_installed": "Niet geplaatst",
+  "vc.tok_low_water": "Weinig water",
+  "vc.tok_low": "Laag",
+  "vc.tok_empty": "Leeg",
+  "vc.tok_full": "Vol",
+  "vc.tok_idle": "Inactief",
+  "vc.tok_washing": "Mop wassen",
+  "vc.tok_drying": "Mop drogen",
+  "vc.tok_returning": "Terugkeren",
+  "vc.tok_clean_add_water": "Schoon water bijvullen",
+  "vc.tok_charging": "Opladen",
+  "vc.tok_off": "Uit",
+  "vc.sec_dock": "Dock en tanks (optioneel)",
+  "vc.ed_dock": "Dockstatus (sensor)",
+  "vc.ed_cw": "Schoonwatertank",
+  "vc.ed_dw": "Vuilwatertank",
+  "vc.ed_bag": "Stofzak",
+  "vc.ed_det": "Reinigingsmiddel",
+  "vc.sec_prefs": "Reinigingsvoorkeuren (optioneel)",
+  "vc.ed_mode": "Reinigingsmodus (select)",
+  "vc.ed_route": "Reinigingsroute (select)",
+  "vc.ed_humid": "Vochtigheid mop (select)",
+  "vc.ed_wet": "Waterniveau mop (number)",
+  "vc.ed_cg": "Automatisch reinigen, bv. CleanGenius (select)",
+  "vc.ed_prog": "Voortgang reiniging (sensor)"
 });
 
 // ---------------------------------------------------------------- posizione auto parcheggiata

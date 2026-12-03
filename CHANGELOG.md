@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-03 - 1.39.0 (candidate, not released): robot vacuum dock status, tanks and cleaning preferences
+
+Request from issue #38 (Dreame X60 Pro Ultra, phase 1).
+
+- **`shc-vacuum-card` - dock status**: new `dock_status_entity`. New **Dock** row; when the vacuum says `docked` the badge follows the dock (washing mop, drying mop, emptying dust, filling water, charging). The vacuum entity still decides which buttons are shown.
+- **`shc-vacuum-card` - tanks, dust bag, detergent**: new `clean_water_entity`, `dirty_water_entity`, `dust_bag_entity`, `detergent_entity`. Text states (`installed`, `not_installed`, `low_water`, `full`...), `binary_sensor` and numeric `%` sensors (`tank_low` / `tank_full`); no percentage is ever assumed, the enumeration `value` attribute is ignored. A red row and a "Check the dock" warning appear only when the value means "needs attention".
+- **`shc-vacuum-card` - cleaning preferences**: new `cleaning_mode_entity`, `cleaning_route_entity`, `mop_humidity_entity`, `cleangenius_entity` (select / input_select drop-downs with the real options), `wetness_entity` (number / input_number slider using the real **min / max / step**, not a percentage) and `progress_entity`. Availability comes from the entity: `unavailable` means the control is not usable; if the vacuum exposes the same value as an attribute it is shown **read-only**, otherwise the row is hidden. No brand-specific conditions. Visual editor, IT / EN / NL, docs updated. Tested with the real states and availability table posted in the issue (mock entities), not yet with a real robot.
+
 ## 2026-11-30 - 1.38.0: new robot vacuum card, UPS card understands NUT status codes
 
 Requests from issue #37 (robot vacuum card) and issue #35 (UPS shown "on battery" while charging).
