@@ -25,6 +25,18 @@
 #   4. Nella card non serve scrivere nulla: i nomi degli helper sono quelli predefiniti.
 #      Compare l'ingranaggio e da li' cambi tutto.
 #
+#  FACOLTATIVO - soglie diverse per l'avviso perdita (nuovo, retrocompatibile)
+#   Cinque situazioni, ognuna con i suoi minuti e litri (helper "... fuori", "... vacanza"):
+#     modalita' vacanza  >  casa vuota + lavatrice in funzione  >  casa vuota + lavastoviglie
+#     in funzione  >  casa vuota  >  standard.
+#   Un helper a 0 = "usa i valori standard": finche' non cambi niente l'avviso funziona
+#   esattamente come prima. Per adattare le situazioni cerca "CAMBIA" piu' sotto
+#   (presenza, lavatrice, lavastoviglie). Anche la card le legge da sola.
+#   Anti-allagamento, entrambi SPENTI di default: input_boolean.acqua_escalation_perdita
+#   (secondo avviso forte se il flusso continua) e input_boolean.acqua_chiusura_valvola
+#   (chiude UNA elettrovalvola se tu la indichi, solo con casa vuota o vacanza; non spegne
+#   mai elettrodomestici ne' corrente e non riapre da sola).
+#
 #  Valori iniziali (la prima volta, poi non li tocca piu'): perdita dopo 120 minuti,
 #  0 litri (conta solo la durata), sorveglianza notturna accesa dalle 01:00 alle 05:00.
 # ==============================================================================
@@ -46,6 +58,71 @@ input_number:
     unit_of_measurement: L
     mode: box
     icon: mdi:water-plus
+  # Soglie per situazione (facoltative): 0 = usa i valori standard qui sopra
+  acqua_perdita_minuti_fuori:
+    name: "Acqua: perdita dopo (min) - casa vuota (0 = standard)"
+    min: 0
+    max: 720
+    step: 5
+    unit_of_measurement: min
+    mode: box
+    icon: mdi:home-export-outline
+  acqua_perdita_litri_fuori:
+    name: "Acqua: litri perdita - casa vuota (0 = standard)"
+    min: 0
+    max: 5000
+    step: 10
+    unit_of_measurement: L
+    mode: box
+    icon: mdi:home-export-outline
+  acqua_perdita_minuti_fuori_lavatrice:
+    name: "Acqua: perdita dopo (min) - casa vuota con lavatrice (0 = standard)"
+    min: 0
+    max: 720
+    step: 5
+    unit_of_measurement: min
+    mode: box
+    icon: mdi:washing-machine
+  acqua_perdita_litri_fuori_lavatrice:
+    name: "Acqua: litri perdita - casa vuota con lavatrice (0 = standard)"
+    min: 0
+    max: 5000
+    step: 10
+    unit_of_measurement: L
+    mode: box
+    icon: mdi:washing-machine
+  acqua_perdita_minuti_fuori_lavastoviglie:
+    name: "Acqua: perdita dopo (min) - casa vuota con lavastoviglie (0 = standard)"
+    min: 0
+    max: 720
+    step: 5
+    unit_of_measurement: min
+    mode: box
+    icon: mdi:dishwasher
+  acqua_perdita_litri_fuori_lavastoviglie:
+    name: "Acqua: litri perdita - casa vuota con lavastoviglie (0 = standard)"
+    min: 0
+    max: 5000
+    step: 10
+    unit_of_measurement: L
+    mode: box
+    icon: mdi:dishwasher
+  acqua_perdita_minuti_vacanza:
+    name: "Acqua: perdita dopo (min) - modalita' vacanza (0 = standard)"
+    min: 0
+    max: 720
+    step: 5
+    unit_of_measurement: min
+    mode: box
+    icon: mdi:beach
+  acqua_perdita_litri_vacanza:
+    name: "Acqua: litri perdita - modalita' vacanza (0 = standard)"
+    min: 0
+    max: 5000
+    step: 10
+    unit_of_measurement: L
+    mode: box
+    icon: mdi:beach
   # appoggio interno: totale acqua all'inizio del flusso (serve a contare i litri della perdita)
   acqua_flusso_inizio_litri:
     name: "Acqua: totale a inizio flusso (interno)"
@@ -59,6 +136,16 @@ input_boolean:
   acqua_sorveglianza_notturna:
     name: "Acqua: sorveglianza notturna"
     icon: mdi:weather-night
+  acqua_vacanza:
+    name: "Acqua: modalita' vacanza"
+    icon: mdi:beach
+  # anti-allagamento (spenti di default)
+  acqua_escalation_perdita:
+    name: "Acqua: secondo avviso forte se la perdita continua"
+    icon: mdi:bell-alert
+  acqua_chiusura_valvola:
+    name: "Acqua: chiudi la valvola in caso di perdita (solo casa vuota o vacanza)"
+    icon: mdi:valve-closed
 
 input_datetime:
   acqua_notte_dalle:
@@ -97,6 +184,50 @@ template:
         unique_id: acqua_in_uso
         icon: mdi:water-pump
         state: "{{ states('sensor.acqua_litri_ultimi_5_minuti') | float(0) > 0 }}"
+      # --- Situazioni per le soglie (facoltativo). La card le legge con questi nomi. ---
+      - name: Acqua casa vuota
+        unique_id: acqua_casa_vuota
+        icon: mdi:home-export-outline
+        # CAMBIA se vuoi: zone.home conta le persone in casa (0 = nessuno). Alternative:
+        #   {{ is_state('group.persone', 'not_home') }}   oppure   {{ is_state('input_boolean.casa_vuota', 'on') }}
+        state: "{{ states('zone.home') | int(1) == 0 }}"
+      - name: Acqua lavatrice attiva
+        unique_id: acqua_lavatrice_attiva
+        icon: mdi:washing-machine
+        # CAMBIA con l'entita' che e' accesa mentre la lavatrice lavora (sensore ciclo, presa con potenza > soglia...)
+        state: "{{ is_state('binary_sensor.lavatrice_in_funzione', 'on') }}"
+      - name: Acqua lavastoviglie attiva
+        unique_id: acqua_lavastoviglie_attiva
+        icon: mdi:dishwasher
+        # CAMBIA come sopra per la lavastoviglie
+        state: "{{ is_state('binary_sensor.lavastoviglie_in_funzione', 'on') }}"
+  - sensor:
+      # situazione corrente: standard, fuori, fuori_lavatrice, fuori_lavastoviglie, vacanza
+      - name: Acqua perdita situazione
+        unique_id: acqua_perdita_situazione
+        icon: mdi:shield-home-outline
+        state: >-
+          {% set f = is_state('binary_sensor.acqua_casa_vuota', 'on') %}
+          {% if is_state('input_boolean.acqua_vacanza', 'on') %}vacanza
+          {% elif f and is_state('binary_sensor.acqua_lavatrice_attiva', 'on') %}fuori_lavatrice
+          {% elif f and is_state('binary_sensor.acqua_lavastoviglie_attiva', 'on') %}fuori_lavastoviglie
+          {% elif f %}fuori
+          {% else %}standard{% endif %}
+      # minuti e litri VALIDI ADESSO (soglia della situazione se > 0, altrimenti quella standard)
+      - name: Acqua perdita minuti effettivi
+        unique_id: acqua_perdita_minuti_effettivi
+        unit_of_measurement: min
+        state: >-
+          {% set k = states('sensor.acqua_perdita_situazione') %}
+          {% set c = states('input_number.acqua_perdita_minuti_' ~ k) | float(0) if k != 'standard' else 0 %}
+          {{ (c if c > 0 else states('input_number.acqua_perdita_minuti') | float(0)) | int }}
+      - name: Acqua perdita litri effettivi
+        unique_id: acqua_perdita_litri_effettivi
+        unit_of_measurement: L
+        state: >-
+          {% set k = states('sensor.acqua_perdita_situazione') %}
+          {% set c = states('input_number.acqua_perdita_litri_' ~ k) | float(0) if k != 'standard' else 0 %}
+          {{ (c if c > 0 else states('input_number.acqua_perdita_litri') | float(0)) | int }}
 
 automation:
   # Valori iniziali, una volta sola
@@ -145,7 +276,7 @@ automation:
   # Avviso perdita: l'acqua scorre senza fermarsi per N minuti (e almeno X litri, se X > 0)
   - id: acqua_perdita_avviso
     alias: "Acqua: avviso perdita"
-    description: "Scatta una volta per ogni flusso continuo piu' lungo dei minuti scelti nella card (0 minuti = spento), con i litri minimi scelti (0 = conta solo la durata)."
+    description: "Scatta una volta per ogni flusso continuo piu' lungo dei minuti validi adesso (standard o della situazione: casa vuota, lavatrice, lavastoviglie, vacanza; 0 minuti = spento), con i litri minimi validi adesso (0 = conta solo la durata). La situazione si valuta quando l'acqua inizia a scorrere."
     mode: parallel
     max: 5
     triggers:
@@ -159,7 +290,7 @@ automation:
         from: "off"
         to: "on"
         for:
-          minutes: "{{ states('input_number.acqua_perdita_minuti') | int(0) }}"
+          minutes: "{{ states('sensor.acqua_perdita_minuti_effettivi') | int(0) }}"
         id: perdita
     actions:
       - choose:
@@ -176,17 +307,17 @@ automation:
               - condition: trigger
                 id: perdita
               - condition: template
-                value_template: "{{ states('input_number.acqua_perdita_minuti') | int(0) > 0 }}"
+                value_template: "{{ states('sensor.acqua_perdita_minuti_effettivi') | int(0) > 0 }}"
               - condition: template
                 value_template: >-
                   {% set usati = states('sensor.acqua_totale_litri') | float(0) - states('input_number.acqua_flusso_inizio_litri') | float(0) %}
-                  {{ states('input_number.acqua_perdita_litri') | float(0) <= 0 or usati >= states('input_number.acqua_perdita_litri') | float(0) }}
+                  {{ states('sensor.acqua_perdita_litri_effettivi') | float(0) <= 0 or usati >= states('sensor.acqua_perdita_litri_effettivi') | float(0) }}
             sequence:
               - variables:
                   msg_title: "💧 Acqua - possibile perdita"
                   msg_body: >-
-                    L'acqua scorre da almeno {{ states('input_number.acqua_perdita_minuti') | int(0) }} minuti senza fermarsi
-                    ({{ ((states('sensor.acqua_totale_litri') | float(0) - states('input_number.acqua_flusso_inizio_litri') | float(0)) | round(0)) | int }} litri).
+                    L'acqua scorre da almeno {{ states('sensor.acqua_perdita_minuti_effettivi') | int(0) }} minuti senza fermarsi
+                    ({{ ((states('sensor.acqua_totale_litri') | float(0) - states('input_number.acqua_flusso_inizio_litri') | float(0)) | round(0)) | int }} litri){{ {'vacanza': ' - modalita vacanza', 'fuori': ' - casa vuota', 'fuori_lavatrice': ' - casa vuota, lavatrice in funzione', 'fuori_lavastoviglie': ' - casa vuota, lavastoviglie in funzione'}.get(states('sensor.acqua_perdita_situazione'), '') }}.
                     Controlla rubinetti, sciacquoni e tubi.
               - if:
                   - condition: not
@@ -214,6 +345,119 @@ automation:
                       chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
                       title: "<b>{{ msg_title }}</b>"
                       message: "{{ msg_body }}"
+
+  # ANTI-ALLAGAMENTO 1 (facoltativo, spento di default): secondo avviso forte se il flusso continua
+  # per il doppio dei minuti validi adesso. Si accende con input_boolean.acqua_escalation_perdita.
+  - id: acqua_perdita_escalation
+    alias: "Acqua: perdita ancora in corso (avviso forte)"
+    description: "Solo se acqua_escalation_perdita e' acceso: dopo il doppio dei minuti della situazione, un secondo avviso ad alta priorita' (canale allarme del telefono)."
+    mode: parallel
+    max: 5
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.acqua_in_uso
+        from: "off"
+        to: "on"
+        for:
+          minutes: "{{ (states('sensor.acqua_perdita_minuti_effettivi') | int(0)) * 2 }}"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.acqua_escalation_perdita
+        state: "on"
+      - condition: template
+        value_template: "{{ states('sensor.acqua_perdita_minuti_effettivi') | int(0) > 0 }}"
+    actions:
+      - variables:
+          msg_title: "🚨 Acqua - la perdita CONTINUA"
+          msg_body: >-
+            L'acqua scorre ancora senza fermarsi da {{ (states('sensor.acqua_perdita_minuti_effettivi') | int(0)) * 2 }} minuti.
+            Chiudi il rubinetto generale o la valvola.
+      - if:
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono   # <-- CAMBIA con il tuo servizio notify
+            data:
+              title: "{{ msg_title }}"
+              message: "{{ msg_body }}"
+              data:
+                ttl: 0
+                priority: high
+                channel: alarm_stream
+                color: "#ff0000"
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_telegram
+            state: "on"
+        then:
+          - action: telegram_bot.send_message
+            continue_on_error: true
+            data:
+              parse_mode: html
+              chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+              title: "<b>{{ msg_title }}</b>"
+              message: "{{ msg_body }}"
+
+  # ANTI-ALLAGAMENTO 2 (facoltativo, spento di default): chiude UNA elettrovalvola dell'acqua, ma solo se
+  # la perdita dura il doppio dei minuti validi adesso E la casa e' vuota o c'e' la modalita' vacanza.
+  # Non spegne elettrodomestici ne' corrente; la valvola NON si riapre da sola: la riapri tu.
+  - id: acqua_perdita_chiudi_valvola
+    alias: "Acqua: chiudi la valvola (casa vuota o vacanza)"
+    description: "Solo se acqua_chiusura_valvola e' acceso. Cambia valve.acqua_principale con la tua valvola (o usa switch.turn_off sul suo interruttore)."
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.acqua_in_uso
+        from: "off"
+        to: "on"
+        for:
+          minutes: "{{ (states('sensor.acqua_perdita_minuti_effettivi') | int(0)) * 2 }}"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.acqua_chiusura_valvola
+        state: "on"
+      - condition: template
+        value_template: "{{ states('sensor.acqua_perdita_minuti_effettivi') | int(0) > 0 }}"
+      - condition: template
+        value_template: "{{ states('sensor.acqua_perdita_situazione') != 'standard' }}"
+    actions:
+      - action: valve.close_valve
+        target:
+          entity_id: valve.acqua_principale   # <-- CAMBIA con la tua elettrovalvola
+        continue_on_error: true
+      - variables:
+          msg_title: "🚰 Acqua - valvola chiusa"
+          msg_body: "Perdita in corso a casa vuota: ho chiuso la valvola dell'acqua. Riaprila a mano dopo il controllo."
+      - if:
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono   # <-- CAMBIA con il tuo servizio notify
+            data:
+              title: "{{ msg_title }}"
+              message: "{{ msg_body }}"
+              data:
+                ttl: 0
+                priority: high
+                channel: alarm_stream
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_telegram
+            state: "on"
+        then:
+          - action: telegram_bot.send_message
+            continue_on_error: true
+            data:
+              parse_mode: html
+              chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+              title: "<b>{{ msg_title }}</b>"
+              message: "{{ msg_body }}"
 
   # Consumo di notte: se la sorveglianza e' accesa e l'acqua sale tra "dalle" e "alle", al massimo un avviso all'ora
   - id: acqua_consumo_notturno

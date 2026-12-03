@@ -5849,6 +5849,21 @@ class ShcApplianceCloneCard extends HTMLElement {
               <div class="shc-ap-bar"><i style="width:0%"></i></div>
             </div>
             ${
+              this._config.artwork === "battery" && this._config.battery_charge_entity
+                ? `<div class="shc-ap-meter shc-bt-charge-meter">
+              <div class="shc-ap-meter-row"><span data-i18n="bt.charge">${esc(shcT(this._hass, "bt.charge"))}</span><strong class="shc-bt-charge-val">\u2014</strong></div>
+              <div class="shc-ap-bar"><i class="shc-bt-charge-bar" style="width:0%"></i></div>
+            </div>`
+                : ""
+            }
+            ${
+              this._config.artwork === "battery" && this._config.battery_power_entity
+                ? `<div class="shc-ap-meter shc-bt-power-meter">
+              <div class="shc-ap-meter-row"><span class="shc-bt-power-lbl" data-i18n="bt.power">${esc(shcT(this._hass, "bt.power"))}</span><strong class="shc-bt-power-val">\u2014</strong></div>
+            </div>`
+                : ""
+            }
+            ${
               this._config.live?.progress_entity
                 ? `<div class="shc-ap-meter">
               <div class="shc-ap-meter-row"><span data-i18n="progress.program">${esc(shcT(this._hass, "progress.program"))}</span><strong class="shc-ap-progress-val">\u2014</strong></div>
@@ -7155,7 +7170,7 @@ class ShcApplianceCloneCard extends HTMLElement {
     // inesistente) oppure con hide_power: true. Senza banda e senza avanzamento sparisce il pannello.
     const showPower = !!powerState && !cfg.hide_power;
     this._root.querySelector(".shc-ap-power-meter").hidden = !showPower;
-    this._root.querySelector(".shc-ap-power-open").hidden = !showPower && !cfg.live?.progress_entity;
+    this._root.querySelector(".shc-ap-power-open").hidden = !showPower && !cfg.live?.progress_entity && !(cfg.artwork === "battery" && (cfg.battery_charge_entity || cfg.battery_power_entity));
 
     let mode = "off";
     let label = shcT(hass, "state.off");
@@ -7206,9 +7221,38 @@ class ShcApplianceCloneCard extends HTMLElement {
     }
     this._root.querySelector(".shc-ap-bar i").style.width =
       `${Math.min(100, Math.round((powerVal / cfg.max_power) * 100))}%`;
+    // Batteria (facoltativo): carica % e potenza con segno secondo battery_power_mode (charge / discharge / bidirectional)
+    let btDir = "";
+    let btCharge = null;
+    if (cfg.artwork === "battery") {
+      const cs = cfg.battery_charge_entity ? hass.states[cfg.battery_charge_entity] : null;
+      const cn = cs && !["unavailable", "unknown", ""].includes(cs.state) ? Number(cs.state) : NaN;
+      btCharge = Number.isFinite(cn) ? Math.max(0, Math.min(100, cn)) : null;
+      const cv = this._root.querySelector(".shc-bt-charge-val");
+      if (cv) {
+        cv.textContent = btCharge === null ? "\u2014" : `${Math.round(btCharge)} %`;
+        this._root.querySelector(".shc-bt-charge-bar").style.width = `${btCharge === null ? 0 : btCharge}%`;
+      }
+      const ps = cfg.battery_power_entity ? hass.states[cfg.battery_power_entity] : null;
+      const pv = this._root.querySelector(".shc-bt-power-val");
+      if (pv) {
+        const raw = ps && !["unavailable", "unknown", ""].includes(ps.state) ? Number(ps.state) : NaN;
+        if (!Number.isFinite(raw)) {
+          pv.textContent = "\u2014";
+        } else {
+          const w = (ps.attributes?.unit_of_measurement || "W").toLowerCase() === "kw" ? raw * 1000 : raw;
+          const mode = ["charge", "discharge"].includes(cfg.battery_power_mode) ? cfg.battery_power_mode : "bidirectional";
+          const mag = Math.abs(w);
+          if (mag >= 5) btDir = mode === "charge" ? "charge" : mode === "discharge" ? "discharge" : w > 0 ? "charge" : "discharge";
+          const txt = mag >= 1000 ? `${(mag / 1000).toFixed(1)} kW` : `${Math.round(mag)} W`;
+          pv.textContent = btDir ? `${txt} \u00b7 ${shcT(hass, btDir === "charge" ? "bt.charging" : "bt.discharging")}` : `${txt} \u00b7 ${shcT(hass, "bt.idle")}`;
+        }
+      }
+    }
     // Artwork animate: livello 0..1 (batteria, tapparella, stampante 3D, contatore) e direzione carica/scarica.
     {
       let lvl = powerVal / (cfg.max_power || 100);
+      if (btCharge !== null && !cfg.level_entity) lvl = btCharge / 100;
       if (cfg.level_entity) {
         const ls = hass.states[cfg.level_entity];
         const lv = ls ? Number(cfg.level_attribute ? ls.attributes?.[cfg.level_attribute] : ls.state) : NaN;
@@ -7219,8 +7263,8 @@ class ShcApplianceCloneCard extends HTMLElement {
       card.style.setProperty("--shch-level", lvl.toFixed(3));
       card.classList.toggle("lv-low", lvl < 0.2);
       card.classList.toggle("lv-mid", lvl >= 0.2 && lvl < 0.5);
-      card.classList.toggle("art-charge", rawState === "charging");
-      card.classList.toggle("art-discharge", rawState === "discharging");
+      card.classList.toggle("art-charge", rawState === "charging" || (!rawState && btDir === "charge"));
+      card.classList.toggle("art-discharge", rawState === "discharging" || (!rawState && btDir === "discharge"));
     }
     // bar_color: colore fisso della barra principale (es. batteria: verde invece del gradiente carico)
     if (cfg.bar_color) this._root.querySelector(".shc-ap-bar i").style.background = cfg.bar_color;
@@ -8587,6 +8631,22 @@ class ShcApplianceCloneCardEditor extends HTMLElement {
           : ""
       }
       ${
+        cfg.artwork === "battery"
+          ? `<div class="shc-ed-sec">${esc(shcT(this._hass, "bt.section"))}</div>
+      <div class="shc-ed-row">
+        <span class="shc-ed-label">${esc(shcT(this._hass, "bt.ed_charge"))}</span>
+        <ha-entity-picker class="shc-ed-bt-charge" include-domains='["sensor","number","input_number"]' allow-custom-entity></ha-entity-picker>
+        <span class="shc-ed-label">${esc(shcT(this._hass, "bt.ed_power"))}</span>
+        <ha-entity-picker class="shc-ed-bt-power" include-domains='["sensor","number","input_number"]' allow-custom-entity></ha-entity-picker>
+        <span class="shc-ed-label">${esc(shcT(this._hass, "bt.ed_mode"))}</span>
+        <select class="shc-ed-bt-mode" style="width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid var(--divider-color,#ccc);background:var(--card-background-color,#fff);color:inherit">
+          ${["bidirectional", "charge", "discharge"].map((m) => `<option value="${m}"${(cfg.battery_power_mode || "bidirectional") === m ? " selected" : ""}>${esc(shcT(this._hass, "bt.mode_" + m))}</option>`).join("")}
+        </select>
+        <p class="shc-ed-hint">${esc(shcT(this._hass, "bt.ed_hint"))}</p>
+      </div>`
+          : ""
+      }
+      ${
         cfg.artwork === "console"
           ? `<div class="shc-ed-sec">${esc(shcT(this._hass, "art.console_model"))}</div>
       <div class="shc-ed-row"><div class="shc-ed-choice" style="flex-wrap:wrap">${["ps3", "ps4", "ps5", "xbox", "switch"].map((m) => `<button type="button" class="shc-ed-cmodel-btn${(cfg.console_model || "ps5") === m ? " on" : ""}" data-cmodel="${m}">${esc(shcT(this._hass, "art.model_" + m))}</button>`).join("")}</div></div>`
@@ -8743,6 +8803,10 @@ class ShcApplianceCloneCardEditor extends HTMLElement {
     wirePicker(".shc-ed-pscript-off", typeof cfg.power_script_off === "string" ? cfg.power_script_off : "", null, "power_script_off");
     wirePicker(".shc-ed-zones", cfg.zones_entity, null, "zones_entity");
     wirePicker(".shc-ed-level-ent", cfg.level_entity, null, "level_entity");
+    wirePicker(".shc-ed-bt-charge", cfg.battery_charge_entity, null, "battery_charge_entity");
+    wirePicker(".shc-ed-bt-power", cfg.battery_power_entity, null, "battery_power_entity");
+    const btM = body.querySelector(".shc-ed-bt-mode");
+    if (btM) btM.addEventListener("change", () => this._set("battery_power_mode", btM.value === "bidirectional" ? undefined : btM.value));
     const lvA = body.querySelector(".shc-ed-level-attr");
     if (lvA) lvA.addEventListener("change", () => this._set("level_attribute", lvA.value.trim() || undefined));
     const lvI = body.querySelector(".shc-ed-level-inv");
@@ -21674,6 +21738,53 @@ Object.assign(SHC_I18N.nl, {
   "vc.ed_camera": "Kaart (camera of image)"
 });
 
+// Batteria dell'artwork elettrodomestico: carica e potenza facoltative (1.39.0)
+Object.assign(SHC_I18N.it, {
+  "bt.charge": "Carica",
+  "bt.power": "Potenza batteria",
+  "bt.charging": "in carica",
+  "bt.discharging": "in scarica",
+  "bt.idle": "ferma",
+  "bt.section": "Batteria: carica e potenza (facoltativo)",
+  "bt.ed_charge": "Sensore carica (%)",
+  "bt.ed_power": "Sensore potenza batteria",
+  "bt.ed_mode": "Segno della potenza",
+  "bt.mode_bidirectional": "Bidirezionale: positivo = carica, negativo = scarica",
+  "bt.mode_charge": "Il sensore dà solo la potenza di carica",
+  "bt.mode_discharge": "Il sensore dà solo la potenza di scarica",
+  "bt.ed_hint": "Mostrati solo se scelti. La carica muove anche il livello del disegno (se non hai impostato un'entità del livello); la potenza indica carica o scarica in W o kW."
+});
+Object.assign(SHC_I18N.en, {
+  "bt.charge": "Charge",
+  "bt.power": "Battery power",
+  "bt.charging": "charging",
+  "bt.discharging": "discharging",
+  "bt.idle": "idle",
+  "bt.section": "Battery: charge and power (optional)",
+  "bt.ed_charge": "Charge sensor (%)",
+  "bt.ed_power": "Battery power sensor",
+  "bt.ed_mode": "Power sign",
+  "bt.mode_bidirectional": "Bidirectional: positive = charging, negative = discharging",
+  "bt.mode_charge": "The sensor gives charging power only",
+  "bt.mode_discharge": "The sensor gives discharging power only",
+  "bt.ed_hint": "Shown only when chosen. The charge also drives the drawing level (if no level entity is set); the power shows charging or discharging in W or kW."
+});
+Object.assign(SHC_I18N.nl, {
+  "bt.charge": "Lading",
+  "bt.power": "Batterijvermogen",
+  "bt.charging": "laden",
+  "bt.discharging": "ontladen",
+  "bt.idle": "rust",
+  "bt.section": "Batterij: lading en vermogen (optioneel)",
+  "bt.ed_charge": "Ladingssensor (%)",
+  "bt.ed_power": "Batterijvermogenssensor",
+  "bt.ed_mode": "Teken van het vermogen",
+  "bt.mode_bidirectional": "Bidirectioneel: positief = laden, negatief = ontladen",
+  "bt.mode_charge": "De sensor geeft alleen laadvermogen",
+  "bt.mode_discharge": "De sensor geeft alleen ontlaadvermogen",
+  "bt.ed_hint": "Alleen getoond als gekozen. De lading stuurt ook het niveau van de tekening (zonder niveau-entiteit); het vermogen toont laden of ontladen in W of kW."
+});
+
 // Robot: base di lavaggio, serbatoi, preferenze di pulizia (1.39.0)
 Object.assign(SHC_I18N.it, {
   "vc.dock_status": "Base",
@@ -23672,6 +23783,7 @@ const SHC_WT_I18N = {
     warn_leak_l: "L'acqua scorre da almeno {n} minuti senza fermarsi ({v} usati). Controlla rubinetti, sciacquoni e tubi.",
     set_title: "Impostazioni avvisi acqua", set_leak: "Perdita", set_leak_min: "Flusso continuo per", set_leak_l: "Litri in quel tempo (0 = solo durata)",
     set_leak_note: "L'avviso scatta se l'acqua scorre senza fermarsi per questi minuti e, se metti dei litri, ne passano almeno quelli. 0 minuti = avviso spento.",
+    ctx_vacation: "Modalità vacanza", ctx_away: "Casa vuota", ctx_away_washer: "Casa vuota con lavatrice in funzione", ctx_away_dishwasher: "Casa vuota con lavastoviglie in funzione", set_ctx: "Soglie per situazione", set_ctx_min: "minuti", set_ctx_l: "litri", set_ctx_note: "Facoltativo. 0 = vale la soglia standard qui sopra. La card sceglie la soglia in base alla situazione di adesso (vacanza, casa vuota, lavatrice o lavastoviglie in funzione).", ed_ctx: "Soglie per situazione (facoltativo)", ed_ctx_hint: "Facoltativo: se non scegli niente la card funziona come prima. Con il package aggiornato le situazioni sono già collegate. Soglia 0 o vuota = vale quella standard.", ed_ctx_away: "Casa vuota (on / not_home / 0 persone)", ed_ctx_washer: "Lavatrice in funzione", ed_ctx_dish: "Lavastoviglie in funzione", ed_ctx_vac: "Modalità vacanza (on)",
     set_night: "Sorveglianza notturna", set_night_on: "Sorveglianza notturna attiva", set_night_from: "Dalle ore", set_night_to: "Alle ore",
     set_night_note: "Di notte la card mostra il consumo e ti avvisa. Le notifiche usano gli stessi valori.", set_na: "non disponibile",
     set_missing: "Alcune impostazioni non sono disponibili: manca l'helper. Copia packages/consumi_acqua.yaml (vedi la guida) e riavvia Home Assistant.",
@@ -23707,6 +23819,7 @@ const SHC_WT_I18N = {
     warn_leak_l: "Water has been running for at least {n} minutes without a break ({v} used). Check taps, toilets and pipes.",
     set_title: "Water alert settings", set_leak: "Leak", set_leak_min: "Continuous flow for", set_leak_l: "Litres in that time (0 = duration only)",
     set_leak_note: "The alert fires if water runs without stopping for these minutes and, if you set litres, at least that many pass. 0 minutes = alert off.",
+    ctx_vacation: "Vacation mode", ctx_away: "Nobody home", ctx_away_washer: "Nobody home, washing machine running", ctx_away_dishwasher: "Nobody home, dishwasher running", set_ctx: "Thresholds by situation", set_ctx_min: "minutes", set_ctx_l: "litres", set_ctx_note: "Optional. 0 = the standard threshold above applies. The card picks the threshold for the situation right now (vacation, nobody home, washing machine or dishwasher running).", ed_ctx: "Thresholds by situation (optional)", ed_ctx_hint: "Optional: if you choose nothing the card works as before. With the updated package the situations are already linked. A threshold of 0 or empty = the standard one applies.", ed_ctx_away: "Nobody home (on / not_home / 0 people)", ed_ctx_washer: "Washing machine running", ed_ctx_dish: "Dishwasher running", ed_ctx_vac: "Vacation mode (on)",
     set_night: "Night watch", set_night_on: "Night watch on", set_night_from: "From", set_night_to: "Until",
     set_night_note: "At night the card shows the usage and warns you. Notifications use the same values.", set_na: "not available",
     set_missing: "Some settings are not available: the helper is missing. Copy packages/consumi_acqua.yaml (see the guide) and restart Home Assistant.",
@@ -23742,6 +23855,7 @@ const SHC_WT_I18N = {
     warn_leak_l: "Het water stroomt al minstens {n} minuten zonder te stoppen ({v} gebruikt). Controleer kranen, toiletten en leidingen.",
     set_title: "Water-meldingen instellen", set_leak: "Lek", set_leak_min: "Ononderbroken debiet gedurende", set_leak_l: "Liters in die tijd (0 = alleen duur)",
     set_leak_note: "De melding komt als het water zo lang zonder stoppen stroomt en, als je liters invult, er minstens zoveel doorheen gaat. 0 minuten = melding uit.",
+    ctx_vacation: "Vakantiemodus", ctx_away: "Niemand thuis", ctx_away_washer: "Niemand thuis, wasmachine bezig", ctx_away_dishwasher: "Niemand thuis, vaatwasser bezig", set_ctx: "Drempels per situatie", set_ctx_min: "minuten", set_ctx_l: "liters", set_ctx_note: "Optioneel. 0 = de standaarddrempel hierboven geldt. De kaart kiest de drempel voor de situatie van nu (vakantie, niemand thuis, wasmachine of vaatwasser bezig).", ed_ctx: "Drempels per situatie (optioneel)", ed_ctx_hint: "Optioneel: kies je niets, dan werkt de kaart zoals voorheen. Met het bijgewerkte package zijn de situaties al gekoppeld. Drempel 0 of leeg = de standaarddrempel geldt.", ed_ctx_away: "Niemand thuis (on / not_home / 0 personen)", ed_ctx_washer: "Wasmachine bezig", ed_ctx_dish: "Vaatwasser bezig", ed_ctx_vac: "Vakantiemodus (on)",
     set_night: "Nachtbewaking", set_night_on: "Nachtbewaking aan", set_night_from: "Van", set_night_to: "Tot",
     set_night_note: "'s Nachts toont de kaart het verbruik en waarschuwt je. De meldingen gebruiken dezelfde waarden.", set_na: "niet beschikbaar",
     set_missing: "Sommige instellingen zijn niet beschikbaar: de helper ontbreekt. Kopieer packages/consumi_acqua.yaml (zie de gids) en herstart Home Assistant.",
@@ -23784,6 +23898,20 @@ const SHC_WT_HELPERS = {
   night_from_entity: "input_datetime.acqua_notte_dalle",
   night_to_entity: "input_datetime.acqua_notte_alle",
 };
+// soglie perdita per situazione (facoltative): vacanza > casa vuota + lavatrice > casa vuota + lavastoviglie > casa vuota > standard.
+// Un valore 0 o assente = usa quello standard; senza entita' delle situazioni la card si comporta come prima.
+const SHC_WT_CTX_ENT = {
+  away_entity: "binary_sensor.acqua_casa_vuota",
+  washer_entity: "binary_sensor.acqua_lavatrice_attiva",
+  dishwasher_entity: "binary_sensor.acqua_lavastoviglie_attiva",
+  vacation_entity: "input_boolean.acqua_vacanza",
+};
+const SHC_WT_CTX = [
+  { k: "vacation", p: "leak_vacation", suf: "vacanza" },
+  { k: "away_washer", p: "leak_away_washer", suf: "fuori_lavatrice" },
+  { k: "away_dishwasher", p: "leak_away_dishwasher", suf: "fuori_lavastoviglie" },
+  { k: "away", p: "leak_away", suf: "fuori" },
+];
 // "HH:MM" / "HH:MM:SS" / ore (numero) -> minuti dalla mezzanotte, null se non valido
 function shcWtMinutes(v) {
   if (v === undefined || v === null || v === "") return null;
@@ -23884,6 +24012,7 @@ class ShcWaterCard extends HTMLElement {
       chart_days: Number(config.chart_days) === 30 ? 30 : 7,
       leak_minutes: Math.min(720, Math.max(0, num(config.leak_minutes, 120))),
       leak_liters: Math.max(0, num(config.leak_liters, 0)),
+      appliance_watts: Math.max(0, num(config.appliance_watts, 10)),
       night_enabled: !(config.night_enabled === false || ["false", "off", "no", "0"].includes(String(config.night_enabled).toLowerCase())),
       night_from: Math.min(23.99, Math.max(0, shcWtMinutes(config.night_from) === null ? 1 : shcWtMinutes(config.night_from) / 60)),
       night_to: shcWtMinutes(config.night_to) === null ? 5 : shcWtMinutes(config.night_to) === 0 ? 24 : Math.min(24, shcWtMinutes(config.night_to) / 60),
@@ -23899,6 +24028,19 @@ class ShcWaterCard extends HTMLElement {
     for (const k of Object.keys(SHC_WT_HELPERS)) {
       const v = config[k];
       this._h[k] = v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : SHC_WT_HELPERS[k];
+    }
+    // situazioni (facoltative) e helper delle soglie per situazione: nome scelto, predefinito, o false/"none"
+    this._cx = {};
+    for (const k of Object.keys(SHC_WT_CTX_ENT)) {
+      const v = config[k];
+      this._cx[k] = v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : SHC_WT_CTX_ENT[k];
+    }
+    for (const c of SHC_WT_CTX) {
+      for (const [f, unit] of [["minutes", "minuti"], ["liters", "litri"]]) {
+        const hk = `${c.p}_${f}_entity`;
+        const v = config[hk];
+        this._h[hk] = v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : `input_number.acqua_perdita_${unit}_${c.suf}`;
+      }
     }
     this._root = this._root || this.attachShadow({ mode: "open" });
     this._resolved = null;
@@ -23924,6 +24066,27 @@ class ShcWaterCard extends HTMLElement {
     return st && !["unavailable", "unknown"].includes(st.state) ? st : null;
   }
 
+  // la situazione e' attiva? casa vuota: on / not_home / 0 persone; lavatrice, lavastoviglie: on, in funzione o potenza > soglia; vacanza: on
+  _ctxOn(role) {
+    const id = this._cx?.[role + "_entity"];
+    const st = id ? this._hass?.states[id] : null;
+    if (!st) return false;
+    const v = String(st.state).toLowerCase();
+    if (["unavailable", "unknown", "none", ""].includes(v)) return false;
+    const num = Number(v);
+    if (role === "away") return v === "on" || v === "not_home" || v === "away" || (Number.isFinite(num) && num === 0);
+    if (role === "vacation") return v === "on";
+    if (["on", "running", "run", "washing", "rinsing", "spinning", "drying", "active", "in_progress"].includes(v)) return true;
+    return Number.isFinite(num) && id.startsWith("sensor.") && num > this._config.appliance_watts;
+  }
+
+  _ctxActive() {
+    const away = this._ctxOn("away");
+    const wash = this._ctxOn("washer");
+    const dish = this._ctxOn("dishwasher");
+    return { vacation: this._ctxOn("vacation"), away_washer: away && wash, away_dishwasher: away && dish, away };
+  }
+
   // impostazioni valide adesso: helper se esiste, altrimenti i valori YAML (minuti dalla mezzanotte per la notte)
   _eff() {
     const c = this._config;
@@ -23934,9 +24097,35 @@ class ShcWaterCard extends HTMLElement {
     const on = this._hs("night_enabled_entity");
     const f = shcWtMinutes(this._hs("night_from_entity")?.state);
     const t = shcWtMinutes(this._hs("night_to_entity")?.state);
+    let leakMin = n("leak_minutes_entity", c.leak_minutes, 720);
+    let leakL = n("leak_liters_entity", c.leak_liters, 1e6);
+    // soglie della situazione (se configurate, > 0) al posto di quelle standard
+    let leakMax = leakMin;
+    const cv = (p, fld, hi) => {
+      const h = Number(this._hs(`${p}_${fld}_entity`)?.state);
+      const v = Number.isFinite(h) && h > 0 ? h : Number(c[`${p}_${fld}`]);
+      return Number.isFinite(v) && v > 0 ? Math.min(hi, v) : null;
+    };
+    const act = this._ctxActive();
+    let ctx = "";
+    for (const x of SHC_WT_CTX) {
+      const m = cv(x.p, "minutes", 720);
+      if (m !== null) leakMax = Math.max(leakMax, m);
+      if (!ctx && act[x.k]) ctx = x.k;
+    }
+    if (ctx) {
+      const x = SHC_WT_CTX.find((y) => y.k === ctx);
+      const m = cv(x.p, "minutes", 720);
+      const l = cv(x.p, "liters", 1e6);
+      if (m !== null) leakMin = m;
+      if (l !== null) leakL = l;
+      if (m === null && l === null) ctx = "";
+    }
     return {
-      leak_minutes: n("leak_minutes_entity", c.leak_minutes, 720),
-      leak_liters: n("leak_liters_entity", c.leak_liters, 1e6),
+      ctx,
+      leak_max: leakMax,
+      leak_minutes: leakMin,
+      leak_liters: leakL,
       night_enabled: on ? on.state === "on" : c.night_enabled,
       night_from: f === null ? Math.round(c.night_from * 60) : f,
       night_to: t === null ? Math.round(c.night_to * 60) : t,
@@ -24055,8 +24244,13 @@ class ShcWaterCard extends HTMLElement {
     this._setOpen = false;
   }
 
+  // helper delle soglie per situazione che esistono davvero (se nessuno esiste la sezione non compare)
+  _ctxHelpers() {
+    return SHC_WT_CTX.flatMap((c) => [`${c.p}_minutes_entity`, `${c.p}_liters_entity`]).filter((k) => this._hs(k));
+  }
+
   _setSig() {
-    return Object.keys(SHC_WT_HELPERS).map((k) => `${this._hs(k)?.state}`).join("|");
+    return [...Object.keys(SHC_WT_HELPERS), ...this._ctxHelpers()].map((k) => `${this._hs(k)?.state}`).join("|");
   }
 
   // il pop-up si ridisegna da solo quando un helper cambia (anche da un altro dispositivo), mai mentre si scrive
@@ -24096,6 +24290,13 @@ class ShcWaterCard extends HTMLElement {
           timeRow(T("set_night_to"), "night_to_entity"),
         T("set_night_note"),
       ) +
+      (this._ctxHelpers().length
+        ? sec(
+            T("set_ctx"),
+            SHC_WT_CTX.filter((c) => this._hs(`${c.p}_minutes_entity`) || this._hs(`${c.p}_liters_entity`)).map((c) => this._row(`${T("ctx_" + c.k)}: ${T("set_ctx_min")}`, this._numHtml(`${c.p}_minutes_entity`, "min")) + this._row(`${T("ctx_" + c.k)}: ${T("set_ctx_l")}`, this._numHtml(`${c.p}_liters_entity`, "L"))).join(""),
+            T("set_ctx_note"),
+          )
+        : "") +
       (Object.keys(SHC_WT_HELPERS).some((k) => !this._hs(k)) ? `<p class="shc-zb-note wt-miss">${esc(T("set_missing"))}</p>` : "");
     const overlay = this._openDialog(T("set_title"), html);
     this._setOpen = true;
@@ -24178,8 +24379,8 @@ class ShcWaterCard extends HTMLElement {
       this._lastStats = 0;
     }
     this._nightKey = nk;
-    if (this._leakKey !== null && e.leak_minutes > Number(this._leakKey)) this._lastHist = 0;
-    this._leakKey = String(e.leak_minutes);
+    if (this._leakKey !== null && e.leak_max > Number(this._leakKey)) this._lastHist = 0;
+    this._leakKey = String(e.leak_max);
     if (this._resolved && this._hass?.callWS) {
       if (now - this._lastStats > 300000) this._loadStats();
       if (now - this._lastHist > 300000) this._loadHist();
@@ -24193,7 +24394,7 @@ class ShcWaterCard extends HTMLElement {
     this._histBusy = true;
     this._lastHist = Date.now();
     try {
-      const mins = Math.min(720, Math.max(this._eff().leak_minutes, this._config.flow_minutes, 10)) + 10;
+      const mins = Math.min(720, Math.max(this._eff().leak_max, this._config.flow_minutes, 10)) + 10;
       const res = await this._hass.callWS({
         type: "history/history_during_period",
         start_time: new Date(Date.now() - mins * 60000).toISOString(),
@@ -24412,12 +24613,12 @@ class ShcWaterCard extends HTMLElement {
     const warn = this._q(".shc-ap-warn");
     if (leakMin) {
       warn.hidden = false;
-      this._q(".wt-warn-t").textContent = eff.leak_liters > 0 ? this._T("warn_leak_l", { n: leakMin, v: this._fmtVol(this._leakVol) }) : this._T("warn_leak", { n: leakMin });
+      this._q(".wt-warn-t").textContent = (eff.leak_liters > 0 ? this._T("warn_leak_l", { n: leakMin, v: this._fmtVol(this._leakVol) }) : this._T("warn_leak", { n: leakMin })) + (eff.ctx ? ` (${this._T("ctx_" + eff.ctx)})` : "");
     } else if (nightOver) {
       warn.hidden = false;
       this._q(".wt-warn-t").textContent = this._T("warn_night", { v: this._fmtVol(this._nightL()), l: this._fmtVol(cfg.night_limit) });
     } else warn.hidden = true;
-    this._q(".wt-gear").hidden = !Object.keys(SHC_WT_HELPERS).some((k) => this._hs(k));
+    this._q(".wt-gear").hidden = !Object.keys(SHC_WT_HELPERS).some((k) => this._hs(k)) && !this._ctxHelpers().length;
     // pulsante unita'
     this._q(".wt-unit b").textContent = { auto: "auto", L: "L", m3: "m³" }[this._unitPref];
     // tessere
@@ -24588,6 +24789,21 @@ class ShcWaterCardEditor extends ShcSimpleCardEditorBase {
         { key: "night_enabled_entity", label: T("ed_h_night_on"), domain: ["input_boolean"] },
         { key: "night_from_entity", label: T("ed_h_night_from"), domain: ["input_datetime"] },
         { key: "night_to_entity", label: T("ed_h_night_to"), domain: ["input_datetime"] },
+      ]},
+      { title: T("ed_ctx"), fields: [
+        { key: "_hint", kind: "hint", label: T("ed_ctx_hint") },
+        { key: "away_entity", label: T("ed_ctx_away"), domain: ["binary_sensor", "input_boolean", "zone", "group", "person"] },
+        { key: "washer_entity", label: T("ed_ctx_washer"), domain: ["binary_sensor", "input_boolean", "switch", "sensor"] },
+        { key: "dishwasher_entity", label: T("ed_ctx_dish"), domain: ["binary_sensor", "input_boolean", "switch", "sensor"] },
+        { key: "vacation_entity", label: T("ed_ctx_vac"), domain: ["input_boolean", "binary_sensor"] },
+        { key: "leak_away_minutes", label: T("ctx_away") + ": " + T("set_ctx_min"), kind: "number", placeholder: "0" },
+        { key: "leak_away_liters", label: T("ctx_away") + ": " + T("set_ctx_l"), kind: "number", placeholder: "0" },
+        { key: "leak_away_washer_minutes", label: T("ctx_away_washer") + ": " + T("set_ctx_min"), kind: "number", placeholder: "0" },
+        { key: "leak_away_washer_liters", label: T("ctx_away_washer") + ": " + T("set_ctx_l"), kind: "number", placeholder: "0" },
+        { key: "leak_away_dishwasher_minutes", label: T("ctx_away_dishwasher") + ": " + T("set_ctx_min"), kind: "number", placeholder: "0" },
+        { key: "leak_away_dishwasher_liters", label: T("ctx_away_dishwasher") + ": " + T("set_ctx_l"), kind: "number", placeholder: "0" },
+        { key: "leak_vacation_minutes", label: T("ctx_vacation") + ": " + T("set_ctx_min"), kind: "number", placeholder: "0" },
+        { key: "leak_vacation_liters", label: T("ctx_vacation") + ": " + T("set_ctx_l"), kind: "number", placeholder: "0" },
       ]},
       { title: T("ed_cost"), fields: [
         { key: "price_per_m3", label: T("ed_price"), kind: "number", placeholder: "2.10", hint: T("ed_price_hint") },

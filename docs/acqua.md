@@ -134,6 +134,56 @@ night_to: "05:00"
 
 > Dettaglio sull'avviso di perdita nel package: parte una volta per ogni "flusso continuo" (l'acqua è "in uso" se negli ultimi 5 minuti è passato almeno 1 litro); l'avviso scatta quando resta "in uso" per tutti i minuti scelti. Per cambiare i minuti mentre un flusso è già in corso vale il nuovo valore dal flusso successivo.
 
+## Soglie diverse per situazione e anti-allagamento (dalla 1.39.0, facoltativo)
+
+Tutto **facoltativo e retrocompatibile**: se non configuri niente, la card e gli avvisi funzionano esattamente come prima. Pensato per la richiesta di rbattistella1974 (discussione #32).
+
+L'avviso perdita può avere minuti e litri diversi in queste situazioni. Vale la **prima** che è vera adesso:
+
+1. **Modalità vacanza**
+2. **Casa vuota con la lavatrice in funzione**
+3. **Casa vuota con la lavastoviglie in funzione**
+4. **Casa vuota**
+5. altrimenti la soglia **standard** (l'ingranaggio di prima)
+
+Per ogni situazione una soglia a `0` (o non scritta) vuol dire "usa quella standard". Esempio: con la lavatrice in funzione è normale che l'acqua scorra per un po', quindi metti più minuti; con la casa vuota senza elettrodomestici puoi stringere molto (per esempio 30 minuti).
+
+### Con il package (consigliato)
+
+Il package `packages/consumi_acqua.yaml` ora crea:
+
+- gli helper `input_number.acqua_perdita_minuti_fuori`, `..._litri_fuori`, `..._fuori_lavatrice`, `..._fuori_lavastoviglie`, `..._vacanza` (tutti a 0 = standard) e `input_boolean.acqua_vacanza`;
+- i sensori `binary_sensor.acqua_casa_vuota` (di base `zone.home` = 0 persone), `binary_sensor.acqua_lavatrice_attiva`, `binary_sensor.acqua_lavastoviglie_attiva` (**cerca "CAMBIA" nel file** e metti le tue entità: sensore del ciclo o presa con potenza), `sensor.acqua_perdita_situazione`, `sensor.acqua_perdita_minuti_effettivi`, `sensor.acqua_perdita_litri_effettivi`;
+- l'avviso perdita già collegato a questi valori (nel messaggio compare la situazione). La situazione si valuta quando l'acqua inizia a scorrere; la card la ricalcola di continuo.
+
+La card trova da sola questi nomi: compare in **ingranaggio → Soglie per situazione** (solo se gli helper esistono). Cambia le soglie da lì, senza YAML.
+
+### Senza package: solo la card
+
+```yaml
+type: custom:shc-water-card
+entity: sensor.acqua_totale_litri
+away_entity: zone.home            # casa vuota se 0 persone (anche person / gruppo "not_home", binary_sensor "on")
+washer_entity: sensor.presa_lavatrice_potenza        # in funzione se "on" oppure potenza > appliance_watts (10 W)
+dishwasher_entity: binary_sensor.lavastoviglie_in_funzione
+vacation_entity: input_boolean.vacanza
+leak_away_minutes: 30
+leak_away_liters: 20
+leak_away_washer_minutes: 180      # con la lavatrice in funzione più tolleranza
+leak_away_dishwasher_minutes: 150
+leak_vacation_minutes: 15
+leak_vacation_liters: 10
+```
+
+Opzioni: `away_entity`, `washer_entity`, `dishwasher_entity`, `vacation_entity`, `appliance_watts`, e per ogni situazione `leak_away_`, `leak_away_washer_`, `leak_away_dishwasher_`, `leak_vacation_` + `minutes` / `liters` (valore fisso) oppure `minutes_entity` / `liters_entity` (helper `input_number`). Con `false` un'entità non viene usata.
+
+### Anti-allagamento (package, spenti di default)
+
+Due interruttori che trovi in Home Assistant, entrambi **spenti** finché non li accendi tu. Nessuno dei due spegne elettrodomestici o la corrente.
+
+- **`input_boolean.acqua_escalation_perdita`**: se l'acqua continua a scorrere per il **doppio** dei minuti della situazione, arriva un secondo avviso ad alta priorità sul canale "allarme" del telefono (più difficile da perdere), anche su Telegram.
+- **`input_boolean.acqua_chiusura_valvola`**: sempre dopo il doppio dei minuti e **solo con casa vuota o modalità vacanza**, chiude **una elettrovalvola** dell'acqua che indichi tu (`valve.acqua_principale` nel package: cambia il nome, oppure usa `switch.turn_off` sul suo interruttore) e ti avvisa. **Non la riapre mai da sola**: la riapri tu dopo il controllo.
+
 ## Se qualcosa non va
 
 - **"Scegli il sensore del contatore acqua"**: nessun sensore acqua trovato. Scrivi tu `entity:`; il sensore deve avere `device_class: water` e `state_class: total_increasing` (o `total`).
