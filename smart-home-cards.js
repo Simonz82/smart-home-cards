@@ -2043,6 +2043,7 @@ const SHC_I18N = {
       "nascard.energy_cost_kwh": "Costo energia (€/kWh)",
       "proxmoxcard.cpu_temperature": "Temperatura CPU",
       "proxmoxcard.show_gpu": "Mostra la barra GPU",
+      "proxmoxcard.show_energy_rows": "Mostra le righe Energia oggi / mese nei Consumi",
       "proxmoxcard.show_cpu_temp": "Mostra la barra della temperatura CPU",
       "proxmoxcard.node_name": "Nodo Proxmox (facoltativo)",
       "proxmoxcard.auto_hint": "Se i sensori sotto restano vuoti, la card li cerca da sola (integrazione Proxmox VE aggiunta dall'interfaccia, oppure proxmoxve_custom). I campi riempiti hanno la precedenza. Con più nodi scrivi qui il nome del nodo.",
@@ -3258,6 +3259,7 @@ const SHC_I18N = {
       "nascard.energy_cost_kwh": "Energy cost (€/kWh)",
       "proxmoxcard.cpu_temperature": "CPU temperature",
       "proxmoxcard.show_gpu": "Show the GPU bar",
+      "proxmoxcard.show_energy_rows": "Show the Energy today / month rows in Consumption",
       "proxmoxcard.show_cpu_temp": "Show the CPU temperature bar",
       "proxmoxcard.node_name": "Proxmox node (optional)",
       "proxmoxcard.auto_hint": "If the sensors below are left empty, the card looks for them by itself (the Proxmox VE integration added from the interface, or proxmoxve_custom). Filled fields win. With several nodes write the node name here.",
@@ -4418,6 +4420,7 @@ const SHC_I18N = {
       "nascard.energy_cost_kwh": "Energiekosten (€/kWh)",
       "proxmoxcard.cpu_temperature": "CPU-temperatuur",
       "proxmoxcard.show_gpu": "GPU-balk tonen",
+      "proxmoxcard.show_energy_rows": "Rijen Energie vandaag / maand tonen in Verbruik",
       "proxmoxcard.show_cpu_temp": "CPU-temperatuurbalk tonen",
       "proxmoxcard.node_name": "Proxmox-node (optioneel)",
       "proxmoxcard.auto_hint": "Laat je de sensoren hieronder leeg, dan zoekt de kaart ze zelf (de Proxmox VE-integratie via de interface, of proxmoxve_custom). Ingevulde velden gaan voor. Bij meerdere nodes schrijf je hier de naam van de node.",
@@ -8132,6 +8135,7 @@ class ShcProxmoxCardEditor extends ShcSimpleCardEditorBase {
         { key: "node", label: shcT(this._hass, "proxmoxcard.node_name"), kind: "text", placeholder: "pve" },
         { key: "show_gpu", label: shcT(this._hass, "proxmoxcard.show_gpu"), kind: "bool", def: true },
         { key: "show_cpu_temp", label: shcT(this._hass, "proxmoxcard.show_cpu_temp"), kind: "bool", def: true },
+        { key: "show_energy_rows", label: shcT(this._hass, "proxmoxcard.show_energy_rows"), kind: "bool", def: true },
         { key: "sensors.cpu", label: "CPU (%)", domain: ["sensor"] },
         { key: "sensors.ram_pct", label: "RAM (%)", domain: ["sensor"] },
         { key: "sensors.disk_pct", label: shcT(this._hass, "servercard.disk"), domain: ["sensor"] },
@@ -12858,12 +12862,14 @@ class ShcProxmoxCard extends HTMLElement {
     const p = cfg.power || {};
     const val = (id, digits) => this._val(hass, id, digits);
 
+    // righe "Energia oggi / mese": nascoste con show_energy_rows: false o se l'entita' non e' configurata / non esiste
+    const showEn = (id) => cfg.show_energy_rows !== false && !!id && !!hass.states[id];
     const consumoHtml = [
       this._statRow(shcT(this._hass, "proxmox.current_power"), val(p.power, 1)),
       this._statRow(shcT(this._hass, "proxmoxcard.voltage"), val(p.voltage, 0)),
       this._statRow(shcT(this._hass, "proxmoxcard.current"), val(p.current, 2)),
-      this._statRow(shcT(this._hass, "proxmox.energy_today"), val(p.energy_day, 2)),
-      this._statRow(shcT(this._hass, "proxmox.energy_month"), val(p.energy_month, 1)),
+      showEn(p.energy_day) ? this._statRow(shcT(this._hass, "proxmox.energy_today"), val(p.energy_day, 2)) : "",
+      showEn(p.energy_month) ? this._statRow(shcT(this._hass, "proxmox.energy_month"), val(p.energy_month, 1)) : "",
     ].join("");
 
     const useAutoStats = !!cfg.energy_stat_entity;

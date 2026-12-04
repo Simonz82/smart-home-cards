@@ -53,7 +53,10 @@ type: custom:shc-proxmox-card
 name: Proxmox
 node: pve            # facoltativo, solo con più nodi
 show_gpu: false      # facoltativo, nasconde la barra GPU
+show_energy_rows: false   # facoltativo (dalla 1.40.0), nasconde le righe Energia oggi / mese nel popup Consumi
 ```
+
+Nel popup **Consumi** le righe *Energia oggi* e *Energia mese* compaiono solo se `power.energy_day` / `power.energy_month` sono impostati e l'entità esiste; con `show_energy_rows: false` le togli comunque (i totali per periodo restano sotto, con `energy_stat_entity`).
 
 ## Campo per campo
 

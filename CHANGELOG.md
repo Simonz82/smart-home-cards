@@ -1,6 +1,10 @@
 # Changelog
 
-## 2026-12-03 - 1.39.0 (candidate, not released): robot vacuum dock / tanks / preferences, water leak thresholds by situation, battery artwork charge / power
+## 2026-12-04 - 1.40.0: Proxmox card, optional "Energy today / month" rows (discussion #34)
+
+- **`shc-proxmox-card` - Consumption pop-up**: the **Energy today** and **Energy month** rows (real-time section) are now hidden when `power.energy_day` / `power.energy_month` are not set or the entity does not exist, so they no longer show a dash. New option `show_energy_rows: false` hides both rows even when the entities are set (also in the visual editor). Default `true`: cards with the entities configured look exactly as before.
+
+## 2026-12-03 - 1.39.0: robot vacuum dock / tanks / preferences, water leak thresholds by situation, battery artwork charge / power
 
 Requests from issue #38 (Dreame X60 Pro Ultra, phase 1), discussion #32 (water card) and discussion #36 (battery).
 
