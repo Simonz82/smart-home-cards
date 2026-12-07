@@ -703,7 +703,7 @@ template:
 
       - name: "Update Core Card"
         state: >
-          {% if (state_attr('sensor.updater_core','update_available'))  ==false %}
+          {% if is_state('update.home_assistant_core_update','off') %}
           Aggiornato
           {% else %}
           Non Aggiornato
@@ -717,7 +717,7 @@ template:
 
       - name: "Update Supervisor Card"
         state: >
-          {% if (state_attr('sensor.supervisor_updates','update_available')) ==false %}
+          {% if is_state('update.home_assistant_supervisor_update','off') %}
           Aggiornato
           {% else %}
           Non Aggiornato
@@ -729,10 +729,16 @@ template:
 #                                                  #
 ####################################################
 
+      - name: "Addon da aggiornare"
+        unique_id: addon_da_aggiornare_conteggio
+        unit_of_measurement: pending update(s)
+        icon: mdi:puzzle
+        state: "{{ (integration_entities('hassio') | select('match','update[.]') | reject('in',['update.home_assistant_core_update','update.home_assistant_supervisor_update','update.home_assistant_operating_system_update']) | select('is_state','on') | list) | count }}"
+
       - name: "Supervisor Update Addon Card"
         state: >
-          {% if (states('sensor.supervisor_updates') | int (default=0) ) > 0 %}
-          Aggiornare {{ states('sensor.supervisor_updates') }} addon(s)
+          {% if ((integration_entities('hassio') | select('match','update[.]') | reject('in',['update.home_assistant_core_update','update.home_assistant_supervisor_update','update.home_assistant_operating_system_update']) | select('is_state','on') | list) | count) > 0 %}
+          Aggiornare {{ (integration_entities('hassio') | select('match','update[.]') | reject('in',['update.home_assistant_core_update','update.home_assistant_supervisor_update','update.home_assistant_operating_system_update']) | select('is_state','on') | list) | count }} addon(s)
           {% else %}
           Aggiornati
           {% endif %}
@@ -795,32 +801,6 @@ command_line:
       command: grep -m1 'Home Assistant initialized' home-assistant.log | awk '{ print $6, $7, $8, $9, $10 }'
       name: HomeAssistant Start
       scan_interval: 3600
-
-####################################################
-
-  - sensor:
-      command: 'curl http://supervisor/core/info -H "Authorization: Bearer $(printenv SUPERVISOR_TOKEN)" | jq ''{"newest_version":.data.version_latest,"current_version":.data.version, "update_available":.data.update_available}'''
-      name: Updater Core
-      value_template: "{% if value_json.update_available %}on{% else %}off{% endif %}"
-      json_attributes:
-      - update_available
-      - newest_version
-      - current_version
-      scan_interval: 14400
-
-####################################################
-
-  - sensor:
-      command: 'curl http://supervisor/supervisor/info -H "Authorization: Bearer $(printenv SUPERVISOR_TOKEN)" | jq ''{"newest_version":.data.version_latest,"current_version":.data.version,"update_available":.data.update_available,"addons":[.data.addons[] | select(.update_available)]}'''
-      name: Supervisor updates
-      value_template: "{{ value_json.addons | length }}"
-      unit_of_measurement: pending update(s)
-      json_attributes:
-      - update_available
-      - newest_version
-      - current_version
-      - addons
-      scan_interval: 14400
 
 ####################################################
 #                                                  #
@@ -984,10 +964,8 @@ automation:
           {% else %} false
           {% endif %}
       sequence:
-      - service: notify.persistent_notification
-        data:
-          title: "📥 Report Home Assistant 📥"
-          message: >
+      - variables:
+          report_testo: >
             DATA E ORA:
               {{ states('sensor.data_italiana') }} ore {{ states('sensor.time') }}
 
@@ -1005,32 +983,31 @@ automation:
 
 
             CORE:
-            {% if (state_attr('sensor.updater_core','update_available'))  ==false %}
-              Versione Core {{state_attr('sensor.updater_core','current_version')}} Aggiornata
+            {% if is_state('update.home_assistant_core_update','off') %}
+              Versione Core {{state_attr('update.home_assistant_core_update','installed_version')}} Aggiornata
             {% else %}
               Versione Core non Aggiornata!
-              Nuova versione {{state_attr('sensor.updater_core','newest_version')}}
-              Installata {{state_attr('sensor.updater_core','current_version')}}
+              Nuova versione {{state_attr('update.home_assistant_core_update','latest_version')}}
+              Installata {{state_attr('update.home_assistant_core_update','installed_version')}}
             {% endif %}
 
 
             SUPERVISOR:
-            {% if (state_attr('sensor.supervisor_updates','update_available'))  ==false %}
-              Versione Supervisor {{ state_attr('sensor.supervisor_updates', 'newest_version') }} Aggiornata
+            {% if is_state('update.home_assistant_supervisor_update','off') %}
+              Versione Supervisor {{ state_attr('update.home_assistant_supervisor_update','latest_version') }} Aggiornata
             {% else %}
               Versione Supervisor non Aggiornata!
-              Nuova versione {{ state_attr('sensor.supervisor_updates', 'newest_version') }}.
-              Installata {{ state_attr('sensor.supervisor_updates', 'current_version') }}
+              Nuova versione {{ state_attr('update.home_assistant_supervisor_update','latest_version') }}.
+              Installata {{ state_attr('update.home_assistant_supervisor_update','installed_version') }}
             {% endif %}
 
 
             ADD-ON:
-            {% if (states('sensor.supervisor_updates')
-            | int(0)) > 0 %}
-              **Ci sono {{ states('sensor.supervisor_updates') }} add-on da aggiornare:**
+            {% if ((integration_entities('hassio') | select('match','update[.]') | reject('in',['update.home_assistant_core_update','update.home_assistant_supervisor_update','update.home_assistant_operating_system_update']) | select('is_state','on') | list) | count) > 0 %}
+              **Ci sono {{ (integration_entities('hassio') | select('match','update[.]') | reject('in',['update.home_assistant_core_update','update.home_assistant_supervisor_update','update.home_assistant_operating_system_update']) | select('is_state','on') | list) | count }} add-on da aggiornare:**
 
-              {% for addon in state_attr('sensor.supervisor_updates', 'addons') %}
-              > 📌 {{ addon.name }} ({{ addon.version }} → {{ addon.version_latest }})
+              {% for addon in (integration_entities('hassio') | select('match','update[.]') | reject('in',['update.home_assistant_core_update','update.home_assistant_supervisor_update','update.home_assistant_operating_system_update']) | select('is_state','on') | list) %}
+              > 📌 {{ state_attr(addon,'friendly_name') | replace(' Update','') }} ({{ state_attr(addon,'installed_version') }} → {{ state_attr(addon,'latest_version') }})
               {% endfor %}
             {% else %}
               ✅ Tutti gli add-on sono aggiornati!
@@ -1057,6 +1034,35 @@ automation:
 
             ENTITA':
             Utilizzate: {{ states('sensor.conteggio_entita') }}
+      - service: notify.persistent_notification
+        data:
+          title: "📥 Report Home Assistant 📥"
+          message: "{{ report_testo }}"
+
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_telegram
+            state: "on"
+        then:
+          - action: telegram_bot.send_message
+            continue_on_error: true
+            data:
+              chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+              parse_mode: html
+              title: "📥 <b>Report Home Assistant</b> 📥"
+              message: >-
+                {{ report_testo[:3300] | e | regex_replace('\\*\\*(.+?)\\*\\*', '<b>\\1</b>') }}
+      - if:
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
+        then:
+          - data_template:
+              message: "{{ report_testo }}"
+              title: "📥 Report Home Assistant 📥"
+            service: notify.gruppo_centro_server
 
 ####################################################
 # Alert Soglia RAM
@@ -1270,7 +1276,7 @@ automation:
         entity_id: input_boolean.on_off_aggiornamenti_ha
         state: 'on'
       - condition: template
-        value_template: "{{ (state_attr('sensor.updater_core', 'update_available')) ==true }}"
+        value_template: "{{ is_state('update.home_assistant_core_update','on') }}"
       - condition: template
         value_template: >-
           {% set today = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][now().weekday()] %}
@@ -1294,9 +1300,9 @@ automation:
         then:
           - data_template:
               message: >
-                Nuova versione {{state_attr('sensor.updater_core','newest_version')}}
+                Nuova versione {{state_attr('update.home_assistant_core_update','latest_version')}}
 
-                Installata {{state_attr('sensor.updater_core','current_version')}}
+                Installata {{state_attr('update.home_assistant_core_update','installed_version')}}
               title: "📥 Aggiornamento Core 📥"
             service: notify.gruppo_centro_server
 
@@ -1314,7 +1320,7 @@ automation:
         entity_id: input_boolean.on_off_aggiornamenti_ha
         state: 'on'
       - condition: template
-        value_template: "{{ (state_attr('sensor.supervisor_updates', 'update_available')) ==true }}"
+        value_template: "{{ is_state('update.home_assistant_supervisor_update','on') }}"
       - condition: template
         value_template: >-
           {% set today = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][now().weekday()] %}
@@ -1338,9 +1344,9 @@ automation:
         then:
           - data_template:
               message: >
-                Nuova versione {{ state_attr('sensor.supervisor_updates', 'newest_version') }}
+                Nuova versione {{ state_attr('update.home_assistant_supervisor_update','latest_version') }}
 
-                Installata {{ state_attr('sensor.supervisor_updates', 'current_version') }}
+                Installata {{ state_attr('update.home_assistant_supervisor_update','installed_version') }}
               title: "📥 Aggiornamento Supervisor 📥"
             service: notify.gruppo_centro_server
 
@@ -1358,7 +1364,7 @@ automation:
         entity_id: input_boolean.on_off_aggiornamenti_ha
         state: 'on'
       - condition: template
-        value_template:  "{{ states('sensor.supervisor_updates') |int > 0 }}"
+        value_template:  "{{ (integration_entities('hassio') | select('match','update[.]') | reject('in',['update.home_assistant_core_update','update.home_assistant_supervisor_update','update.home_assistant_operating_system_update']) | select('is_state','on') | list) | count > 0 }}"
       - condition: template
         value_template: >-
           {% set today = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][now().weekday()] %}
@@ -1382,12 +1388,11 @@ automation:
         then:
           - data_template:
               message: >
-                {% if (states('sensor.supervisor_updates')
-                | int(0)) > 0 %}
-                  **Ci sono {{ states('sensor.supervisor_updates') }} add-on da aggiornare:**
+                {% if ((integration_entities('hassio') | select('match','update[.]') | reject('in',['update.home_assistant_core_update','update.home_assistant_supervisor_update','update.home_assistant_operating_system_update']) | select('is_state','on') | list) | count) > 0 %}
+                  **Ci sono {{ (integration_entities('hassio') | select('match','update[.]') | reject('in',['update.home_assistant_core_update','update.home_assistant_supervisor_update','update.home_assistant_operating_system_update']) | select('is_state','on') | list) | count }} add-on da aggiornare:**
 
-                  {% for addon in state_attr('sensor.supervisor_updates', 'addons') %}
-                  > 📌 {{ addon.name }} ({{ addon.version }} → {{ addon.version_latest }})
+                  {% for addon in (integration_entities('hassio') | select('match','update[.]') | reject('in',['update.home_assistant_core_update','update.home_assistant_supervisor_update','update.home_assistant_operating_system_update']) | select('is_state','on') | list) %}
+                  > 📌 {{ state_attr(addon,'friendly_name') | replace(' Update','') }} ({{ state_attr(addon,'installed_version') }} → {{ state_attr(addon,'latest_version') }})
                   {% endfor %}
                 {% else %}
                   ✅ Tutti gli add-on sono aggiornati!

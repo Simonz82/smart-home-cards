@@ -96,7 +96,7 @@ Le righe compaiono dopo quelle fisse, nell'ordine in cui le scrivi (la posizione
 updates:
   core: update.home_assistant_core_update
   supervisor: update.home_assistant_supervisor_update   # solo se hai Supervisor (HA OS/Supervised)
-  addon_count: sensor.supervisor_updates                # quanti addon hanno un aggiornamento in sospeso
+  addon_count: sensor.addon_da_aggiornare                # quanti addon hanno un aggiornamento in sospeso
   hacs_count: sensor.hacs                                # se usi HACS, conta i repository con update disponibile
 ```
 

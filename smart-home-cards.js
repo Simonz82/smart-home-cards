@@ -23,6 +23,29 @@ function shcFmtDateTime(d, mode) {
   return d.toLocaleString(shcLoc(), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
+// Accende / spegne un climate rispettando supported_features (1.40.1, issue #39):
+// TURN_OFF = 128, TURN_ON = 256. Senza il flag si usa set_hvac_mode ("off" oppure un modo acceso).
+// Modo di accensione: prima lastMode (se valido), poi heat_cool, auto, cool, heat, altrimenti il primo diverso da "off".
+function shcClimatePower(hass, entityId, lastMode, preferredOn) {
+  const st = hass?.states?.[entityId];
+  if (!st || st.state === "unavailable") return;
+  const a = st.attributes || {};
+  const f = Number(a.supported_features) || 0;
+  const modes = Array.isArray(a.hvac_modes) ? a.hvac_modes : [];
+  const setMode = (m) => hass.callService("climate", "set_hvac_mode", { entity_id: entityId, hvac_mode: m });
+  if (st.state === "off") {
+    if (!modes.length && preferredOn) return setMode(preferredOn);
+    const want = [lastMode, preferredOn].find((m) => m && m !== "off" && modes.includes(m));
+    if (want) return setMode(want);
+    if (f & 256) return hass.callService("climate", "turn_on", { entity_id: entityId });
+    const alt = ["heat_cool", "auto", "cool", "heat"].find((m) => modes.includes(m)) || modes.find((m) => m !== "off");
+    if (alt) return setMode(alt);
+    return hass.callService("climate", "turn_on", { entity_id: entityId });
+  }
+  if (!(f & 128) && modes.includes("off")) return setMode("off");
+  return hass.callService("climate", "turn_off", { entity_id: entityId });
+}
+
 // Esegue uno script / scena / pulsante o un'azione completa {action, target, data}.
 function shcCallScriptTarget(hass, t) {
   if (!hass || !t) return;
@@ -15417,11 +15440,7 @@ class ShcClimateCard extends HTMLElement {
     bind(".shc-cl-btn.power", () => {
       const st = this._st();
       if (!st || st.state === "unavailable") return;
-      if (st.state === "off") {
-        const last = this._lastMode && this._lastMode !== "off" ? this._lastMode : null;
-        if (last && (st.attributes.hvac_modes || []).includes(last)) this._call("climate", "set_hvac_mode", { entity_id: this._config.entity, hvac_mode: last });
-        else this._call("climate", "turn_on", { entity_id: this._config.entity });
-      } else this._call("climate", "turn_off", { entity_id: this._config.entity });
+      shcClimatePower(this._hass, this._config.entity, this._lastMode);
     });
     this._root.querySelectorAll(".shc-cl-ctrl [data-step]").forEach((b) =>
       b.addEventListener("click", (e) => {
@@ -16613,8 +16632,7 @@ class ShcHeaterCard extends ShcDeviceCardBase {
     bind(".shc-cl-btn.power", () => {
       const st = this._st();
       if (!st || st.state === "unavailable") return;
-      if (st.state === "off") this._call("climate", "set_hvac_mode", { entity_id: this._config.entity, hvac_mode: "heat" });
-      else this._call("climate", "turn_off", { entity_id: this._config.entity });
+      shcClimatePower(this._hass, this._config.entity, "heat");
     });
     bind(".shc-cl-ctrl [data-step]", (e, b) => this._stepSet(Number(b.dataset.step)));
   }
