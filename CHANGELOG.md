@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 - 1.41.0: water card settings pop-up - vacation mode switch and clearer layout (discussion #32)
+
+- **`shc-water-card` - Vacation mode switch**: the settings pop-up (gear) now has a **Vacation mode** section with an on/off switch for `vacation_entity` (default `input_boolean.acqua_vacanza`; `input_boolean` or `switch` can be toggled, any other entity is shown read-only) and the vacation minutes / litres thresholds under it. The pop-up refreshes by itself when the switch changes. Section text in it / en / nl.
+- **`shc-water-card` - Pop-up layout**: sections (Leak, Night watch, Vacation mode, Thresholds by situation) with their own soft background and tinted title, all rows on the same label / control grid (right-aligned controls of equal width), stacked rows on narrow screens. Only this pop-up changes; no new option, no new helper (the package already had `input_boolean.acqua_vacanza`).
+
 ## 2026-12-07 - 1.40.1: climate power button without TURN_OFF support (#39), HA report on Telegram / push (#40), Supervisor API token repair
 
 - **Climate / heater cards - power button (issue #39)**: on climate entities that do not support the `climate.turn_off` / `climate.turn_on` actions (for example some Fujitsu integrations, error "does not support the action climate.turn_off") the button now checks `supported_features` first. Turning off: `climate.turn_off` only if the entity has the TURN_OFF feature (128), otherwise `climate.set_hvac_mode` with `off` (when `off` is in `hvac_modes`). Turning on: the last used mode as before; otherwise `climate.turn_on` only if the entity has the TURN_ON feature (256), otherwise `set_hvac_mode` with the first available among `heat_cool`, `auto`, `cool`, `heat` (or any mode other than `off`). Same logic in `shc-climate-card` and `shc-heater-card` through one shared helper; entities that support the actions behave exactly as before.

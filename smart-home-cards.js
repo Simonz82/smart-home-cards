@@ -23811,6 +23811,7 @@ const SHC_WT_I18N = {
     set_title: "Impostazioni avvisi acqua", set_leak: "Perdita", set_leak_min: "Flusso continuo per", set_leak_l: "Litri in quel tempo (0 = solo durata)",
     set_leak_note: "L'avviso scatta se l'acqua scorre senza fermarsi per questi minuti e, se metti dei litri, ne passano almeno quelli. 0 minuti = avviso spento.",
     ctx_vacation: "Modalità vacanza", ctx_away: "Casa vuota", ctx_away_washer: "Casa vuota con lavatrice in funzione", ctx_away_dishwasher: "Casa vuota con lavastoviglie in funzione", set_ctx: "Soglie per situazione", set_ctx_min: "minuti", set_ctx_l: "litri", set_ctx_note: "Facoltativo. 0 = vale la soglia standard qui sopra. La card sceglie la soglia in base alla situazione di adesso (vacanza, casa vuota, lavatrice o lavastoviglie in funzione).", ed_ctx: "Soglie per situazione (facoltativo)", ed_ctx_hint: "Facoltativo: se non scegli niente la card funziona come prima. Con il package aggiornato le situazioni sono già collegate. Soglia 0 o vuota = vale quella standard.", ed_ctx_away: "Casa vuota (on / not_home / 0 persone)", ed_ctx_washer: "Lavatrice in funzione", ed_ctx_dish: "Lavastoviglie in funzione", ed_ctx_vac: "Modalità vacanza (on)",
+    set_vac: "Modalità vacanza", set_vac_on: "Modalità vacanza attiva", set_vac_auto: "Automatica (sensore)", set_vac_note: "Con la vacanza accesa, card e avvisi usano queste soglie al posto di quelle standard (0 = vale la standard). Spegni l'interruttore al rientro.",
     set_night: "Sorveglianza notturna", set_night_on: "Sorveglianza notturna attiva", set_night_from: "Dalle ore", set_night_to: "Alle ore",
     set_night_note: "Di notte la card mostra il consumo e ti avvisa. Le notifiche usano gli stessi valori.", set_na: "non disponibile",
     set_missing: "Alcune impostazioni non sono disponibili: manca l'helper. Copia packages/consumi_acqua.yaml (vedi la guida) e riavvia Home Assistant.",
@@ -23847,6 +23848,7 @@ const SHC_WT_I18N = {
     set_title: "Water alert settings", set_leak: "Leak", set_leak_min: "Continuous flow for", set_leak_l: "Litres in that time (0 = duration only)",
     set_leak_note: "The alert fires if water runs without stopping for these minutes and, if you set litres, at least that many pass. 0 minutes = alert off.",
     ctx_vacation: "Vacation mode", ctx_away: "Nobody home", ctx_away_washer: "Nobody home, washing machine running", ctx_away_dishwasher: "Nobody home, dishwasher running", set_ctx: "Thresholds by situation", set_ctx_min: "minutes", set_ctx_l: "litres", set_ctx_note: "Optional. 0 = the standard threshold above applies. The card picks the threshold for the situation right now (vacation, nobody home, washing machine or dishwasher running).", ed_ctx: "Thresholds by situation (optional)", ed_ctx_hint: "Optional: if you choose nothing the card works as before. With the updated package the situations are already linked. A threshold of 0 or empty = the standard one applies.", ed_ctx_away: "Nobody home (on / not_home / 0 people)", ed_ctx_washer: "Washing machine running", ed_ctx_dish: "Dishwasher running", ed_ctx_vac: "Vacation mode (on)",
+    set_vac: "Vacation mode", set_vac_on: "Vacation mode on", set_vac_auto: "Automatic (sensor)", set_vac_note: "While vacation mode is on, the card and the alerts use these thresholds instead of the standard ones (0 = standard applies). Turn the switch off when you are back.",
     set_night: "Night watch", set_night_on: "Night watch on", set_night_from: "From", set_night_to: "Until",
     set_night_note: "At night the card shows the usage and warns you. Notifications use the same values.", set_na: "not available",
     set_missing: "Some settings are not available: the helper is missing. Copy packages/consumi_acqua.yaml (see the guide) and restart Home Assistant.",
@@ -23883,6 +23885,7 @@ const SHC_WT_I18N = {
     set_title: "Water-meldingen instellen", set_leak: "Lek", set_leak_min: "Ononderbroken debiet gedurende", set_leak_l: "Liters in die tijd (0 = alleen duur)",
     set_leak_note: "De melding komt als het water zo lang zonder stoppen stroomt en, als je liters invult, er minstens zoveel doorheen gaat. 0 minuten = melding uit.",
     ctx_vacation: "Vakantiemodus", ctx_away: "Niemand thuis", ctx_away_washer: "Niemand thuis, wasmachine bezig", ctx_away_dishwasher: "Niemand thuis, vaatwasser bezig", set_ctx: "Drempels per situatie", set_ctx_min: "minuten", set_ctx_l: "liters", set_ctx_note: "Optioneel. 0 = de standaarddrempel hierboven geldt. De kaart kiest de drempel voor de situatie van nu (vakantie, niemand thuis, wasmachine of vaatwasser bezig).", ed_ctx: "Drempels per situatie (optioneel)", ed_ctx_hint: "Optioneel: kies je niets, dan werkt de kaart zoals voorheen. Met het bijgewerkte package zijn de situaties al gekoppeld. Drempel 0 of leeg = de standaarddrempel geldt.", ed_ctx_away: "Niemand thuis (on / not_home / 0 personen)", ed_ctx_washer: "Wasmachine bezig", ed_ctx_dish: "Vaatwasser bezig", ed_ctx_vac: "Vakantiemodus (on)",
+    set_vac: "Vakantiemodus", set_vac_on: "Vakantiemodus aan", set_vac_auto: "Automatisch (sensor)", set_vac_note: "Met vakantiemodus aan gebruiken kaart en meldingen deze drempels in plaats van de standaardwaarden (0 = standaard). Zet de schakelaar uit als je terug bent.",
     set_night: "Nachtbewaking", set_night_on: "Nachtbewaking aan", set_night_from: "Van", set_night_to: "Tot",
     set_night_note: "'s Nachts toont de kaart het verbruik en waarschuwt je. De meldingen gebruiken dezelfde waarden.", set_na: "niet beschikbaar",
     set_missing: "Sommige instellingen zijn niet beschikbaar: de helper ontbreekt. Kopieer packages/consumi_acqua.yaml (zie de gids) en herstart Home Assistant.",
@@ -24028,6 +24031,22 @@ const SHC_WT_STYLE = `
 .shc-zb-note{font-size:12px;line-height:1.45;color:var(--shc-dim);margin:6px 0 0}
 .wt-numbox{min-width:118px;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
 .wt-num{width:64px;border:1px solid var(--shc-border);border-radius:8px;background:transparent;color:var(--shc-text);font:inherit;font-size:14px;font-weight:850;text-align:center;padding:5px 2px;-moz-appearance:textfield}
+.wt-sec{--wt-t:#0ea5e9;padding:11px 12px 12px;border-radius:16px;border:1px solid var(--shc-border);border:1px solid color-mix(in srgb,var(--wt-t) 24%,var(--shc-border));background:rgba(148,163,184,.08);background:color-mix(in srgb,var(--wt-t) 9%,var(--shc-card));gap:7px}
+.wt-sec.t-leak{--wt-t:#0ea5e9}
+.wt-sec.t-night{--wt-t:#6366f1}
+.wt-sec.t-vac{--wt-t:#14b8a6}
+.wt-sec.t-ctx{--wt-t:#d97706}
+.wt-sec .shc-ap-sec-cap{color:var(--shc-text);color:color-mix(in srgb,var(--wt-t) 62%,var(--shc-text));border-bottom-color:color-mix(in srgb,var(--wt-t) 32%,transparent);margin-bottom:4px}
+.wt-sec .shc-ap-row{display:grid;grid-template-columns:minmax(0,1fr) 176px;align-items:center;gap:10px;min-height:48px;padding:7px 10px;box-sizing:border-box;background:color-mix(in srgb,var(--shc-card) 72%,transparent)}
+.wt-sec .shc-ap-row>:last-child{justify-self:end}
+.wt-sec .shc-ap-row-label{line-height:1.3}
+.wt-sec .shc-zb-stepper{width:176px;justify-content:space-between;gap:0}
+.wt-sec .wt-numbox{min-width:0;width:96px;flex:0 0 96px;display:grid;grid-template-columns:58px 30px;gap:4px;justify-content:center;align-items:center}
+.wt-sec .wt-num{width:58px;box-sizing:border-box}
+.wt-sec .shc-notif-time{box-sizing:border-box;width:176px;border:1px solid var(--shc-border);border-radius:8px;padding:7px 10px;text-align:center;color:var(--shc-text);background:transparent}
+.wt-sec .shc-zb-note{margin:2px 2px 0}
+.wt-sec .shc-ap-switch.on{background:#22c55e}
+@media(max-width:380px){.wt-sec .shc-ap-row{grid-template-columns:1fr;gap:6px}.wt-sec .shc-ap-row>:last-child{justify-self:stretch}.wt-sec .shc-zb-stepper,.wt-sec .shc-notif-time{width:100%}.wt-sec .shc-ap-row>.shc-ap-switch{justify-self:end}.wt-sec .shc-ap-row>.shc-ap-row-val{justify-self:start}}
 .wt-num::-webkit-outer-spin-button,.wt-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 `;
 
@@ -24277,7 +24296,8 @@ class ShcWaterCard extends HTMLElement {
   }
 
   _setSig() {
-    return [...Object.keys(SHC_WT_HELPERS), ...this._ctxHelpers()].map((k) => `${this._hs(k)?.state}`).join("|");
+    const vac = this._cx?.vacation_entity;
+    return [...Object.keys(SHC_WT_HELPERS), ...this._ctxHelpers()].map((k) => `${this._hs(k)?.state}`).join("|") + `|${vac ? this._hass?.states[vac]?.state : ""}`;
   }
 
   // il pop-up si ridisegna da solo quando un helper cambia (anche da un altro dispositivo), mai mentre si scrive
@@ -24303,25 +24323,52 @@ class ShcWaterCard extends HTMLElement {
   _openSettings() {
     const T = (k) => this._T(k);
     const sw = this._hs("night_enabled_entity");
-    const sec = (cap, rows, note) => `<div class="shc-ap-sec"><div class="shc-ap-sec-cap">${esc(cap)}</div>${rows}${note ? `<p class="shc-zb-note">${esc(note)}</p>` : ""}</div>`;
+    const sec = (cap, rows, note, tone) => `<div class="shc-ap-sec wt-sec t-${tone}"><div class="shc-ap-sec-cap">${esc(cap)}</div>${rows}${note ? `<p class="shc-zb-note">${esc(note)}</p>` : ""}</div>`;
     const timeRow = (label, k) => {
       const st = this._hs(k);
       return this._row(label, st ? `<input type="time" class="shc-notif-time" data-time="${esc(this._h[k])}" value="${esc(String(st.state).slice(0, 5))}">` : `<span class="shc-ap-row-val">${esc(T("set_na"))}</span>`);
     };
+    // sezione Vacanza: interruttore (input_boolean / switch) o stato in sola lettura (sensore) + soglie della vacanza
+    const vid = this._cx?.vacation_entity;
+    const vst = vid ? this._hass?.states[vid] : null;
+    const vok = vst && !["unavailable", "unknown"].includes(vst.state);
+    const vacRows = SHC_WT_CTX.filter((c) => c.k === "vacation" && (this._hs(`${c.p}_minutes_entity`) || this._hs(`${c.p}_liters_entity`)));
+    const vacOn = vok && vst.state === "on";
+    const vacHtml =
+      vok || vacRows.length
+        ? sec(
+            T("set_vac"),
+            this._row(
+              T("set_vac_on"),
+              !vok
+                ? `<span class="shc-ap-row-val">${esc(T("set_na"))}</span>`
+                : ["input_boolean", "switch"].includes(vid.split(".")[0])
+                  ? `<button type="button" class="shc-ap-switch${vacOn ? " on" : ""}" data-toggle="${esc(vid)}" data-dom="${esc(vid.split(".")[0])}" aria-pressed="${vacOn}"></button>`
+                  : `<span class="shc-ap-row-val">${esc(T("set_vac_auto"))}: ${esc(vst.state)}</span>`,
+            ) +
+              vacRows.map((c) => this._row(T("set_leak_min"), this._numHtml(`${c.p}_minutes_entity`, "min")) + this._row(T("set_leak_l"), this._numHtml(`${c.p}_liters_entity`, "L"))).join(""),
+            T("set_vac_note"),
+            "vac",
+          )
+        : "";
+    const ctxRows = SHC_WT_CTX.filter((c) => c.k !== "vacation" && (this._hs(`${c.p}_minutes_entity`) || this._hs(`${c.p}_liters_entity`)));
     const html =
-      sec(T("set_leak"), this._row(T("set_leak_min"), this._numHtml("leak_minutes_entity", "min")) + this._row(T("set_leak_l"), this._numHtml("leak_liters_entity", "L")), T("set_leak_note")) +
+      sec(T("set_leak"), this._row(T("set_leak_min"), this._numHtml("leak_minutes_entity", "min")) + this._row(T("set_leak_l"), this._numHtml("leak_liters_entity", "L")), T("set_leak_note"), "leak") +
       sec(
         T("set_night"),
         this._row(T("set_night_on"), sw ? `<button type="button" class="shc-ap-switch${sw.state === "on" ? " on" : ""}" data-toggle="${esc(this._h.night_enabled_entity)}" aria-pressed="${sw.state === "on"}"></button>` : `<span class="shc-ap-row-val">${esc(T("set_na"))}</span>`) +
           timeRow(T("set_night_from"), "night_from_entity") +
           timeRow(T("set_night_to"), "night_to_entity"),
         T("set_night_note"),
+        "night",
       ) +
-      (this._ctxHelpers().length
+      vacHtml +
+      (ctxRows.length
         ? sec(
             T("set_ctx"),
-            SHC_WT_CTX.filter((c) => this._hs(`${c.p}_minutes_entity`) || this._hs(`${c.p}_liters_entity`)).map((c) => this._row(`${T("ctx_" + c.k)}: ${T("set_ctx_min")}`, this._numHtml(`${c.p}_minutes_entity`, "min")) + this._row(`${T("ctx_" + c.k)}: ${T("set_ctx_l")}`, this._numHtml(`${c.p}_liters_entity`, "L"))).join(""),
+            ctxRows.map((c) => this._row(`${T("ctx_" + c.k)}: ${T("set_ctx_min")}`, this._numHtml(`${c.p}_minutes_entity`, "min")) + this._row(`${T("ctx_" + c.k)}: ${T("set_ctx_l")}`, this._numHtml(`${c.p}_liters_entity`, "L"))).join(""),
             T("set_ctx_note"),
+            "ctx",
           )
         : "") +
       (Object.keys(SHC_WT_HELPERS).some((k) => !this._hs(k)) ? `<p class="shc-zb-note wt-miss">${esc(T("set_missing"))}</p>` : "");
@@ -24332,7 +24379,7 @@ class ShcWaterCard extends HTMLElement {
     overlay.querySelectorAll("[data-toggle]").forEach((b) =>
       b.addEventListener("click", (e) => {
         e.stopPropagation();
-        call("input_boolean", "toggle", { entity_id: b.dataset.toggle });
+        call(b.dataset.dom || "input_boolean", "toggle", { entity_id: b.dataset.toggle });
       }),
     );
     const setNum = (id, v) => {

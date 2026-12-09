@@ -146,6 +146,12 @@ L'avviso perdita può avere minuti e litri diversi in queste situazioni. Vale la
 4. **Casa vuota**
 5. altrimenti la soglia **standard** (l'ingranaggio di prima)
 
+### Interruttore Modalità vacanza nel pop-up (dalla 1.41.0)
+
+Nel pop-up dell'ingranaggio c'è la sezione **Modalità vacanza**: un **interruttore** (comanda `input_boolean.acqua_vacanza` del package, o l'`input_boolean` / `switch` scelto in `vacation_entity`) con sotto i minuti e i litri di soglia della vacanza. Accendilo quando parti, spegnilo al rientro: finché è acceso valgono le soglie della vacanza (se a 0 vale la standard) e il testo dell'avviso dice che sei in vacanza. Se `vacation_entity` è un sensore (per esempio un `binary_sensor`) lo stato è solo mostrato, non comandabile. Le altre tre situazioni sono nella sezione **Soglie per situazione**. Il pop-up ha ora sezioni distinte (Perdita, Sorveglianza notturna, Modalità vacanza, Soglie per situazione) con sfondo tenue diverso e righe allineate.
+
+![Pop-up impostazioni acqua](screenshot/acqua-impostazioni.png)
+
 Per ogni situazione una soglia a `0` (o non scritta) vuol dire "usa quella standard". Esempio: con la lavatrice in funzione è normale che l'acqua scorra per un po', quindi metti più minuti; con la casa vuota senza elettrodomestici puoi stringere molto (per esempio 30 minuti).
 
 ### Con il package (consigliato)
