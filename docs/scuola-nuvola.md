@@ -46,7 +46,7 @@ Con più figli usa una card per figlio e scegli l'alunno (`device_id`) nell'edit
 Tocca l'ingranaggio sulla card. Tutto si salva da solo appena cambi un valore e resta nell'integrazione (regge riavvii).
 
 1. **Foto**: **Scegli foto**, selezioni l'immagine dal telefono o dal computer. **Togli foto** per tornare alla lettera iniziale.
-2. **Notifiche**: accendi i telefoni che devono ricevere (l'elenco viene dai tuoi servizi `notify`) e premi **Invia notifica di prova**. Poi scegli cosa avvisare:
+2. **Notifiche**: scegli **a chi** mandare come nelle altre card della casa: le **persone** di Home Assistant (la notifica arriva sul loro telefono, riconosciuto dal servizio `notify.mobile_app_...` con il loro nome) e, se vuoi, le **stanze Alexa** (`notify.alexa_media_alexa_<stanza>`, annuncio vocale). Non compare l'elenco di tutti i servizi notify. Premi **Invia notifica di prova**. Poi scegli cosa avvisare:
    - **Novità dal registro** (voti, compiti, note, eventi, assenze, pagamenti: ognuno si può spegnere);
    - **Compiti per domani** a un orario;
    - **Verifica o evento domani** a un orario;

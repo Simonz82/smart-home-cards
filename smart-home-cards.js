@@ -24896,6 +24896,9 @@ customElements.define("shc-water-card-editor", ShcWaterCardEditor);
 // -----------------------------------------------------------------------
 const SHC_SC_I18N = {
   it: {
+    k_homework: "Compiti", k_vote: "Ultimo voto", k_avg: "Media", k_event: "Prossimo evento", k_unread: "Da leggere", k_abs: "Assenze", cap_today: "Scuola",
+    b_school: "A scuola", b_absent: "Assente", b_weekend: "Weekend", b_holiday: "Vacanza", row_today: "Oggi", row_updated: "Aggiornato",
+    s_push: "Push sul telefono", s_alexa: "Annuncio Alexa", s_people_hint: "Scegli le persone della casa: la notifica arriva sui loro telefoni.", s_rooms_hint: "Scegli dove far parlare Alexa.", s_none_dev: "Nessun telefono trovato per le persone di casa.",
     name: "Scuola", card_desc: "Registro elettronico Nuvola: voti, compiti, lezioni, eventi, assenze, note, comunicazioni e pagamenti, con foto, notifiche, frequenza di aggiornamento e calendario scolastico",
     missing: "Integrazione Nuvola non trovata. Aggiungila da Impostazioni > Dispositivi e servizi > Aggiungi integrazione > Nuvola, poi scegli qui l'alunno.",
     waiting: "in attesa dei dati…", today: "oggi", tomorrow: "domani", school_of: "Scuola {n}", class_: "Classe", at_school: "{n} ore di lezione oggi", no_lessons: "Nessuna lezione segnata oggi",
@@ -24923,6 +24926,9 @@ const SHC_SC_I18N = {
     ed_image_hint: "Lascia vuoto: la foto si sceglie dalla card, con l'ingranaggio. Se la scrivi qui ha la precedenza.", ed_hint: "Le entità si trovano da sole dal dispositivo dell'alunno. Notifiche, frequenza e calendario si impostano dalla card (ingranaggio).",
   },
   en: {
+    k_homework: "Homework", k_vote: "Last grade", k_avg: "Average", k_event: "Next event", k_unread: "To read", k_abs: "Absences", cap_today: "School",
+    b_school: "At school", b_absent: "Absent", b_weekend: "Weekend", b_holiday: "Holiday", row_today: "Today", row_updated: "Updated",
+    s_push: "Phone push", s_alexa: "Alexa announcement", s_people_hint: "Pick the people of the house: the notification reaches their phones.", s_rooms_hint: "Pick where Alexa should speak.", s_none_dev: "No phone found for the people of the house.",
     name: "School", card_desc: "Nuvola (Madisoft) school register: grades, homework, lessons, events, absences, notes, messages and payments, with photo, notifications, refresh frequency and school calendar",
     missing: "Nuvola integration not found. Add it from Settings > Devices & services > Add integration > Nuvola, then pick the student here.",
     waiting: "waiting for data…", today: "today", tomorrow: "tomorrow", school_of: "{n} at school", class_: "Class", at_school: "{n} lesson hours today", no_lessons: "No lessons recorded today",
@@ -24988,99 +24994,73 @@ function shcScDevices(hass) {
   });
 }
 
+// Veste: stessa famiglia delle altre card (STYLE condiviso: .shc-ap-card, .shc-ap-top, .shc-ap-badge, .shc-ap-cycle-*, .shc-ap-overlay/.shc-ap-dialog,
+// .shc-ap-sec, .shc-ap-row, .shc-ap-switch ...). Qui solo i pochi pezzi specifici della scuola, con gli stessi colori e variabili tema.
 const SHC_SC_STYLE = `
-:host{display:block}
-*{box-sizing:border-box}
-ha-card{display:block;overflow:hidden;background:linear-gradient(160deg,#142036,#0b1220);color:#fff;border-radius:22px;box-shadow:inset 0 0 0 1px #40c4ff44,0 6px 20px #0005;position:relative;cursor:pointer}
-ha-icon{--mdc-icon-size:20px;flex:none}
-button{font:inherit;color:inherit;cursor:pointer}
-.sc-miss{padding:18px;font-size:13px;color:#b6c8dc;line-height:1.4;cursor:default}
-.sc-tile{padding:14px}
-.sc-top{display:flex;gap:14px;align-items:center}
-.sc-av{position:relative;width:68px;height:68px;flex:none;border-radius:50%;display:grid;place-items:center;font:900 30px system-ui;background:linear-gradient(135deg,#40c4ff,#7c4dff);box-shadow:0 0 0 3px #0b1220,0 0 0 5px #40c4ff88,0 0 22px #40c4ff55;overflow:hidden}
-.sc-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.sc-who{min-width:0;flex:1}
-.sc-name{font-size:21px;font-weight:900;background:linear-gradient(90deg,#8be9ff,#b9f6ca);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sc-sub{font-size:12.5px;color:#b6c8dc;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc-sub b{color:#fff}
-.sc-pill{display:inline-flex;gap:6px;align-items:center;margin-top:7px;padding:4px 11px;border-radius:999px;font-size:12.5px;max-width:100%;color:var(--g);background:color-mix(in srgb,var(--g) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--g) 55%,transparent)}
-.sc-pill ha-icon{--mdc-icon-size:15px}.sc-pill b{white-space:normal;line-height:1.2}
-.sc-tools{display:flex;flex-direction:column;gap:6px;align-self:flex-start}
-.sc-ib{width:34px;height:34px;border-radius:12px;border:0;display:grid;place-items:center;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff1f}
-.sc-ib:active{background:#ffffff26}.sc-ib.spin ha-icon{animation:sc_spin 1s linear infinite}
-.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:12px}
-.k{padding:10px 6px;border-radius:16px;text-align:center;border:0;background:linear-gradient(160deg,color-mix(in srgb,var(--k) 16%,#101826),#0b1220);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 45%,transparent);animation:sc_in .5s both;min-width:0}
-.k ha-icon{color:var(--k);--mdc-icon-size:20px;filter:drop-shadow(0 0 6px var(--k))}
-.k b{display:block;font-size:16px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.k span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:10px;line-height:1.2;color:#9fb3c8;text-transform:uppercase;letter-spacing:.4px;margin-top:3px;overflow:hidden;word-break:break-word}
-.sc-ft{margin-top:10px;text-align:center;font-size:11px;color:#8aa0b8}
-/* pop-up a tutto schermo */
-.sc-ov{position:fixed;inset:0;z-index:9999;background:#090c14;color:#fff;overflow:auto;-webkit-overflow-scrolling:touch;cursor:auto}
-.sc-ov[hidden]{display:none}
-.sc-oh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:12px 14px;background:#090c14ee;backdrop-filter:blur(8px)}
-.sc-oh h3{margin:0;font-size:18px;flex:1}
-.sc-ob{padding:4px 12px 28px;max-width:1100px;margin:0 auto}
-.hero{display:flex;gap:16px;align-items:center;padding:16px;border-radius:22px;margin-bottom:12px;background:radial-gradient(120% 140% at 0% 0%,#1e3a8a99,transparent 60%),linear-gradient(160deg,#142036,#0b1220);box-shadow:inset 0 0 0 1px #40c4ff55,0 10px 30px #0006}
-.hn{font-size:22px;font-weight:900;background:linear-gradient(90deg,#8be9ff,#b9f6ca);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hs{font-size:13px;color:#b6c8dc;margin-top:2px}.hs b{color:#fff}
-.gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start;margin-top:12px}
-.bx{border-radius:20px;padding:12px 14px;background:linear-gradient(170deg,#131c2e,#0b1220);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--b) 40%,transparent);animation:sc_in .5s both;scroll-margin-top:70px}
-.bh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.bh ha-icon{color:var(--b)}
-.bh b{font-size:15px}.bh span{margin-left:auto;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;color:var(--b);background:color-mix(in srgb,var(--b) 15%,transparent)}
-.ri,.vo,.ev{display:flex;gap:10px;padding:8px 0;border-top:1px solid #ffffff10}.ri>div,.vo>div,.ev>div{flex:1;min-width:0;overflow-wrap:anywhere}
-.bx .ri:first-of-type,.bx .vo:first-of-type,.bx .ev:first-of-type{border-top:0}
-.ri b,.vo b,.ev b{font-size:14px}small{color:#8aa0b8;font-size:11.5px}p{margin:3px 0 2px;font-size:13px;color:#d6e2f0;white-space:pre-line;line-height:1.35}
-.or{min-width:44px;font-weight:900;color:#B388FF;font-size:14px}.or small{display:block;font-weight:400}
-.gi{margin:8px 0 4px;font-size:12px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:#80D8FF}.gi.cald{color:#FFD740}
-.cp{padding:8px 10px;margin-bottom:6px;border-radius:12px;background:#ffffff08}
-.pi{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#40c4ff22;color:#80D8FF}
-.pi.gz,.gz{color:#FFD740!important;background:#ffd74022}
-.bo{min-width:42px;height:42px;padding:0 5px;flex:none;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:16px;color:var(--v);background:color-mix(in srgb,var(--v) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--v) 55%,transparent)}
-.me{margin-bottom:8px}.mr{display:grid;grid-template-columns:minmax(0,1fr) 90px 38px;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}
-.mr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mr i{height:7px;border-radius:9px;background:#ffffff12;overflow:hidden}
-.mr u{display:block;height:100%;border-radius:9px;background:var(--v);box-shadow:0 0 8px var(--v)}.mr b{text-align:right}
-.da{min-width:46px;height:50px;border-radius:12px;display:grid;place-content:center;text-align:center;font-size:11px;text-transform:uppercase;color:#FF80AB;background:#ff80ab18}
-.da b{font-size:19px;line-height:1;color:#fff}
-.ac{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-bottom:6px}
-.ac span{text-align:center;padding:8px 4px;border-radius:12px;background:#ffffff08;font-size:11px;color:#9fb3c8}.ac b{display:block;font-size:20px;color:#fff}
-.vu{padding:10px 0;color:#8aa0b8;font-size:13px}
-.ft{margin-top:14px;text-align:center;font-size:12px;color:#8aa0b8}.ft a{color:#80D8FF;text-decoration:none;font-weight:800}
-.sc-act{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
-.sc-btn{display:inline-flex;gap:8px;align-items:center;padding:11px 16px;border-radius:14px;border:0;font-weight:800;font-size:13px;color:#fff;background:linear-gradient(135deg,#40c4ff33,#7c4dff22);box-shadow:inset 0 0 0 1px #40c4ff77}
-.sc-btn.alt{background:#ffffff10;box-shadow:inset 0 0 0 1px #ffffff2a}
-.sc-btn.sm{padding:7px 12px;font-size:12px;border-radius:11px}
-/* impostazioni */
-details.st{margin:10px 0;border-radius:18px;background:linear-gradient(170deg,#131c2e,#0b1220);box-shadow:inset 0 0 0 1px #40c4ff33}
-details.st>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px;font-weight:800;font-size:15px;cursor:pointer}
-details.st>summary::-webkit-details-marker{display:none}
-details.st>summary ha-icon{color:#80D8FF}details.st>summary::after{content:"▾";margin-left:auto;color:#8aa0b8}details.st[open]>summary::after{content:"▴"}
-.st-b{padding:0 14px 14px}
-.st-h{font-size:12px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;color:#80D8FF;margin:14px 0 6px}
-.st-n{font-size:12px;color:#8aa0b8;margin:4px 0 8px;line-height:1.35}
-.st-r{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #ffffff10;flex-wrap:wrap}.st-h+.st-r,.st-b>.st-r:first-child{border-top:0}
-.st-r>label{flex:1;min-width:150px;font-size:14px}.st-r>label small{display:block;margin-top:2px}
-.st-r input[type=time],.st-r input[type=number],.st-r input[type=text],.st-r input[type=date],.st-r textarea{background:#0b1220;color:#fff;border:1px solid #ffffff2a;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color-scheme:dark}
-.st-r input[type=number]{width:84px}.st-r input[type=text]{width:140px}.st-r textarea{width:100%;min-height:70px}
-.st-sub{padding:2px 0 8px 14px;display:flex;gap:6px;flex-wrap:wrap}
-.chip{padding:6px 12px;border-radius:999px;border:0;font-size:12.5px;font-weight:700;background:#ffffff0f;color:#c8d6e5;box-shadow:inset 0 0 0 1px #ffffff22}
-.chip.on{background:#40c4ff2b;color:#fff;box-shadow:inset 0 0 0 1px #40c4ffaa}
-.sw{position:relative;width:46px;height:26px;flex:none}.sw input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
-.sw i{position:absolute;inset:0;border-radius:99px;background:#ffffff22;transition:.2s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
-.sw input:checked+i{background:#00c853}.sw input:checked+i::after{transform:translateX(20px)}
-.ph{display:flex;gap:14px;align-items:center}.ph .sc-av{width:72px;height:72px}
-.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#00c853;color:#04210f;padding:9px 16px;border-radius:12px;font-weight:800;font-size:13px;z-index:10000}
-.toast.err{background:#ff5252;color:#fff}
-@keyframes sc_in{from{opacity:0;transform:translateY(8px)}}
+.shc-sc-card{cursor:pointer}
+.shc-sc-miss{padding:18px;font-size:13px;line-height:1.4;color:var(--shc-dim);cursor:default}
+.shc-sc-card .shc-ap-hero{height:auto;min-height:150px;align-self:stretch}
+.shc-sc-av{position:relative;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:40px;font-weight:900;color:#fff;background:linear-gradient(135deg,#38bdf8,#0369a1);box-shadow:0 0 0 4px var(--shc-card),0 0 0 5px rgba(14,165,233,.35);overflow:hidden}
+.shc-sc-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shc-sc-card .shc-ap-hero.has-photo .shc-sc-av{width:100%;height:100%;min-height:150px;border-radius:18px;box-shadow:none}
+button.shc-ap-cycle-row{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+button.shc-ap-cycle-row b{font-weight:800}
+.shc-sc-foot{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:750;color:var(--shc-dim)}
+.shc-sc-card .shc-ap-badge.hol{background:#fef3c7;color:#b45309}
+.shc-sc-ov .shc-ap-dialog{width:min(720px,100%);max-height:min(88vh,860px)}
+.shc-sc-it{display:flex;gap:10px;padding:9px 11px;border-radius:13px;background:var(--shc-soft)}
+.shc-sc-it+.shc-sc-it{margin-top:6px}
+.shc-sc-it>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.shc-sc-it b{font-size:14px;font-weight:800;color:var(--shc-text)}
+.shc-sc-it small,.shc-sc-sub small{font-size:11.5px;font-weight:700;color:var(--shc-dim)}
+.shc-sc-it p{margin:3px 0 0;font-size:13px;line-height:1.35;color:var(--shc-text);white-space:pre-line}
+.shc-sc-tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;background:#dbeafe;color:#2563eb}
+.shc-sc-tag.warn{background:#fef3c7;color:#b45309}
+.shc-sc-tag.bad{background:#fee2e2;color:#b91c1c}
+.shc-sc-hr{margin:10px 2px 4px;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--shc-dim)}
+.shc-sc-hr.hot{color:#b45309}
+.shc-sc-n{flex:0 0 auto;min-width:40px;text-align:center;font-size:12.5px;font-weight:900;color:var(--shc-blue-deep)}
+.shc-sc-bo{min-width:40px;height:40px;padding:0 5px;flex:0 0 auto;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:15px;color:var(--v);background:color-mix(in srgb,var(--v) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--v) 40%,transparent)}
+.shc-sc-me{display:grid;grid-template-columns:minmax(0,1fr) 90px 36px;gap:8px;align-items:center;font-size:12.5px;font-weight:750;padding:3px 2px;color:var(--shc-text)}
+.shc-sc-me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shc-sc-me i{height:7px;border-radius:9px;background:var(--shc-soft);overflow:hidden}
+.shc-sc-me u{display:block;height:100%;border-radius:9px;background:var(--v)}.shc-sc-me b{text-align:right}
+.shc-sc-da{min-width:44px;height:48px;flex:0 0 auto;border-radius:12px;display:grid;place-content:center;text-align:center;font-size:10.5px;font-weight:900;text-transform:uppercase;color:var(--shc-blue-deep);background:rgba(14,165,233,.12)}
+.shc-sc-da b{font-size:18px;line-height:1;color:var(--shc-text)}
+.shc-sc-vu{padding:6px 2px;font-size:13px;color:var(--shc-dim)}
+.shc-sc-link{font-size:12.5px;font-weight:800;color:var(--shc-blue-deep);text-decoration:none}
+.shc-sc-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.shc-sc-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;border:1px solid var(--shc-border);background:var(--shc-card);color:var(--shc-text);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.shc-sc-btn.pri{background:var(--shc-blue);border-color:var(--shc-blue);color:#fff}
+.shc-sc-btn.sm{padding:6px 11px;font-size:12px;border-radius:10px}
+details.shc-sc-st{border-radius:16px;background:var(--shc-soft);padding:0 12px}
+details.shc-sc-st>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:12px 0;font-size:14.5px;font-weight:900;color:var(--shc-text);cursor:pointer}
+details.shc-sc-st>summary::-webkit-details-marker{display:none}
+details.shc-sc-st>summary::after{content:"▾";margin-left:auto;color:var(--shc-dim)}details.shc-sc-st[open]>summary::after{content:"▴"}
+details.shc-sc-st>summary ha-icon{color:var(--shc-blue)}
+details.shc-sc-st[open]{padding-bottom:12px}
+.shc-sc-st .shc-ap-row{background:var(--shc-card);margin-top:6px}
+.shc-sc-st .shc-ap-sec-cap{margin-top:10px}
+.shc-sc-st .shc-ap-row-label small{display:block;font-size:11.5px;font-weight:600;color:var(--shc-dim)}
+.shc-sc-pic{width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;background:var(--shc-soft)}
+.shc-sc-note{margin:6px 2px 0;font-size:12px;line-height:1.35;color:var(--shc-dim)}
+.shc-sc-in{width:84px;padding:7px 9px;border-radius:10px;border:1px solid var(--shc-border);background:var(--shc-card);color:var(--shc-text);font:inherit;font-size:14px;font-weight:600}
+.shc-sc-in.w{width:150px}.shc-sc-ta{width:100%;min-height:64px;padding:8px 10px;border-radius:10px;border:1px solid var(--shc-border);background:var(--shc-card);color:var(--shc-text);font:inherit;font-size:13px}
+.shc-sc-st .shc-notif-time{width:90px}
+.shc-sc-ph{display:flex;gap:14px;align-items:center;padding:6px 0}.shc-sc-ph .shc-sc-av{width:72px;height:72px;font-size:30px;flex:0 0 auto}
+.shc-sc-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#22c55e;color:#fff;padding:9px 16px;border-radius:12px;font-weight:800;font-size:13px;z-index:2147483001}
+.shc-sc-toast.err{background:#ef4444}
 @keyframes sc_spin{to{transform:rotate(360deg)}}
+.shc-ap-tool.spin svg{animation:sc_spin 1s linear infinite}
 `;
 
 class ShcSchoolCard extends HTMLElement {
   setConfig(config) {
     this._config = { ...config };
     this._root = this._root || this.attachShadow({ mode: "open" });
-    this._root.innerHTML = `<style>${SHC_SC_STYLE}</style><ha-card><div class="sc-body"></div></ha-card>`;
+    this._root.innerHTML = `<style>${STYLE}${SHC_SC_STYLE}</style><div class="sc-body"></div>`;
     this._body = this._root.querySelector(".sc-body");
     this._sig = null;
-    this._root.querySelector("ha-card").addEventListener("click", (e) => this._tileClick(e));
+    this._body.addEventListener("click", (e) => this._tileClick(e));
     if (this._hass) this.hass = this._hass;
   }
 
@@ -25117,7 +25097,7 @@ class ShcSchoolCard extends HTMLElement {
       const dev = this._hass.entities?.[c.entity]?.device_id;
       d = devs.find((x) => x.id === dev || Object.values(x.ents).includes(c.entity));
     }
-    this._dev = d || (c.device_id || c.entity ? devs[0] : devs[0]) || null;
+    this._dev = d || devs[0] || null;
     this._ents = this._dev?.ents || {};
   }
 
@@ -25173,8 +25153,9 @@ class ShcSchoolCard extends HTMLElement {
     return this._loc().startsWith("en") ? t : t.replace(".", ",");
   }
 
+  // stessi colori delle altre card: verde #22c55e, ambra #f59e0b, rosso #ef4444, azzurro #0ea5e9
   _col(n) {
-    return n === null ? "#80D8FF" : n >= 8 ? "#00E676" : n >= 6 ? "#FFD740" : "#FF5252";
+    return n === null ? "#0ea5e9" : n >= 8 ? "#22c55e" : n >= 6 ? "#f59e0b" : "#ef4444";
   }
 
   _name() {
@@ -25188,7 +25169,7 @@ class ShcSchoolCard extends HTMLElement {
   _avatar() {
     const f = this._photo();
     const ini = esc((this._name() || "?").charAt(0).toUpperCase());
-    return `<div class="sc-av">${ini}${f ? `<img src="${esc(f)}" alt="" onerror="this.remove()">` : ""}</div>`;
+    return `<div class="shc-sc-av">${ini}${f ? `<img src="${esc(f)}" alt="" onerror="this.remove()">` : ""}</div>`;
   }
 
   _hidden(sez) {
@@ -25199,16 +25180,17 @@ class ShcSchoolCard extends HTMLElement {
     const info = this._A("aggiornato");
     const gs = this._A("giorno_scuola");
     const lez = this._A("lezioni_oggi").lezioni || [];
-    if (info.oggi_assente) return { ic: "mdi:home-heart", col: "#FF8A80", txt: this._T("absent_today") };
+    if (info.oggi_assente) return { cls: "unavailable", badge: this._T("b_absent"), txt: this._T("absent_today") };
     if (this._S("giorno_scuola")?.state === "off") {
       const back = gs.prossimo_giorno_scuola ? this._T("back_to_school", { d: this._rel(gs.prossimo_giorno_scuola) }) : "";
-      if (gs.tipo === "weekend") return { ic: "mdi:calendar-weekend", col: "#80D8FF", txt: `${this._T("weekend")}${back ? " · " + back : ""}` };
-      return { ic: "mdi:beach", col: "#FFD740", txt: `${gs.motivo || this._T("c_why_vac")}${back ? " · " + back : ""}` };
+      if (gs.tipo === "weekend") return { cls: "standby", badge: this._T("b_weekend"), txt: `${this._T("weekend")}${back ? " · " + back : ""}` };
+      return { cls: "hol", badge: this._T("b_holiday"), txt: `${gs.motivo || this._T("c_why_vac")}${back ? " · " + back : ""}` };
     }
-    return { ic: "mdi:school", col: "#69F0AE", txt: lez.length ? this._T("at_school", { n: lez.length }) : this._T("no_lessons") };
+    return { cls: "run", badge: this._T("b_school"), txt: lez.length ? this._T("at_school", { n: lez.length }) : this._T("no_lessons") };
   }
 
-  _kpis() {
+  // righe della tessera: [sezione, etichetta, valore]
+  _rows() {
     const voti = this._A("ultimo_voto").voti || [];
     const cd = this._A("compiti_domani");
     const comp = cd.compiti || [];
@@ -25216,48 +25198,54 @@ class ShcSchoolCard extends HTMLElement {
     const com = this._A("comunicazioni");
     const ncom = (this._num(com.eventi) || 0) + (this._num(com.bacheca) || 0);
     const ass = this._A("assenze");
-    const k = [];
-    if (!this._hidden("compiti")) k.push(["compiti", "mdi:book-open-variant", comp.length, this._T("homework_for", { d: this._rel(cd.giorno) }), "#40C4FF"]);
+    const r = [];
+    if (!this._hidden("compiti")) r.push(["compiti", this._T("k_homework"), `${comp.length}${cd.giorno ? " · " + this._rel(cd.giorno) : ""}`]);
     if (!this._hidden("voti")) {
-      k.push(["voti", "mdi:star-circle", voti[0] ? voti[0].voto : "—", voti[0] ? this._T("last_vote") + " · " + voti[0].materia : this._T("last_vote"), this._col(this._num(voti[0] && voti[0].numero))]);
-      k.push(["voti", "mdi:chart-line", this._virg(this._S("media")?.state), this._T("average"), "#69F0AE"]);
+      r.push(["voti", this._T("k_vote"), voti[0] ? `${voti[0].voto}${voti[0].materia ? " · " + voti[0].materia : ""}` : "—"]);
+      r.push(["voti", this._T("k_avg"), this._virg(this._S("media")?.state)]);
     }
-    if (!(this._hidden("eventi_classe") && this._hidden("eventi_alunno"))) k.push(["eventi", "mdi:calendar-star", ev[0] ? this._rel(ev[0].data) : "—", ev[0] ? ev[0].titolo || ev[0].tipo : this._T("no_event"), "#FF80AB"]);
-    if (!this._hidden("notifiche")) k.push(["comunicazioni", "mdi:email-alert", ncom, this._T("to_read"), "#FFD740"]);
-    if (!this._hidden("assenze")) k.push(["assenze", "mdi:account-off", this._num(ass.assenze) || 0, this._T("absences") + (this._num(ass.ritardi) ? " · " + ass.ritardi + " " + this._T("delays") : ""), "#FF8A80"]);
-    return k;
+    if (!(this._hidden("eventi_classe") && this._hidden("eventi_alunno"))) r.push(["eventi", this._T("k_event"), ev[0] ? `${this._rel(ev[0].data)} · ${ev[0].titolo || ev[0].tipo || ""}` : "—"]);
+    if (!this._hidden("notifiche")) r.push(["comunicazioni", this._T("k_unread"), String(ncom)]);
+    if (!this._hidden("assenze")) r.push(["assenze", this._T("k_abs"), `${this._num(ass.assenze) || 0}${this._num(ass.ritardi) ? " · " + ass.ritardi + " " + this._T("delays") : ""}`]);
+    return r;
   }
 
   // ------------------------------------------------------------ tessera
   _renderTile() {
     if (!this._dev) {
-      this._body.innerHTML = `<div class="sc-miss">${esc(this._T("missing"))}</div>`;
+      this._body.innerHTML = `<article class="shc-ap-card"><div class="shc-sc-miss">${esc(this._T("missing"))}</div></article>`;
       return;
     }
     const info = this._A("aggiornato");
     if (!info.nome && !this._S("aggiornato")) {
-      this._body.innerHTML = `<div class="sc-miss">${esc(this._T("waiting"))}</div>`;
+      this._body.innerHTML = `<article class="shc-ap-card"><div class="shc-sc-miss">${esc(this._T("waiting"))}</div></article>`;
       return;
     }
     const st = this._status();
     const agg = this._S("aggiornato")?.state ? new Date(this._S("aggiornato").state) : null;
     const aggT = agg && !isNaN(agg) ? agg.toLocaleTimeString(this._loc(), { hour: "2-digit", minute: "2-digit" }) : "—";
-    this._body.innerHTML = `<div class="sc-tile">
-      <div class="sc-top" data-open="">
-        ${this._avatar()}
-        <div class="sc-who">
-          <div class="sc-name">${esc(this._name())}</div>
-          <div class="sc-sub">${info.classe ? `${esc(this._T("class_"))} <b>${esc(info.classe)}</b> · ` : ""}${esc(info.scuola || "")}</div>
-          <div class="sc-pill" style="--g:${st.col}"><ha-icon icon="${st.ic}"></ha-icon><b>${esc(st.txt)}</b></div>
-        </div>
-        <div class="sc-tools">
-          <button type="button" class="sc-ib" data-act="refresh" title="${esc(this._T("refresh"))}"><ha-icon icon="mdi:cloud-refresh"></ha-icon></button>
-          <button type="button" class="sc-ib" data-act="settings" title="${esc(this._T("settings"))}"><ha-icon icon="mdi:cog"></ha-icon></button>
+    const nj = this._num(this._A("assenze").da_giustificare) || 0;
+    const room = [info.classe ? `${this._T("class_")} ${info.classe}` : "", info.scuola || ""].filter(Boolean).join(" · ");
+    this._body.innerHTML = `<article class="shc-ap-card shc-sc-card is-${st.cls === "run" ? "run" : "off"}${st.cls === "unavailable" ? " has-alarm" : ""}" data-open="">
+      <div class="shc-ap-top">
+        <span class="shc-ap-chip"><ha-icon icon="mdi:school" style="--mdc-icon-size:22px;color:#0ea5e9"></ha-icon></span>
+        <span class="shc-ap-headings"><span class="shc-ap-name">${esc(this._name())}</span><span class="shc-ap-room">${esc(room)}</span></span>
+        <span class="shc-ap-badge ${st.cls === "hol" ? "pending hol" : st.cls}"><i class="shc-ap-dot"></i>${esc(st.badge)}</span>
+        <span class="shc-ap-tools"><button type="button" class="shc-ap-tool" data-act="refresh" title="${esc(this._T("refresh"))}">${ICON_RESTART}</button><button type="button" class="shc-ap-tool" data-act="settings" title="${esc(this._T("settings"))}">${ICON_GEAR}</button></span>
+      </div>
+      <div class="shc-ap-top-row">
+        <div class="shc-ap-hero${this._photo() ? " has-photo" : ""}">${this._avatar()}</div>
+        <div class="shc-ap-cycle-side">
+          <div class="shc-ap-cycle-cap"><ha-icon icon="mdi:book-education-outline" style="--mdc-icon-size:14px"></ha-icon>${esc(this._T("cap_today"))}</div>
+          <div class="shc-ap-cycle-list">${this._rows().map((x) => `<button type="button" class="shc-ap-cycle-row shc-ap-cycle-row-b" data-open="${x[0]}"><small>${esc(x[1])}</small><b>${esc(x[2])}</b></button>`).join("")}</div>
         </div>
       </div>
-      <div class="kp">${this._kpis().map((x, i) => `<button type="button" class="k" data-open="${x[0]}" style="--k:${x[4]};animation-delay:${i * 0.05}s"><ha-icon icon="${x[1]}"></ha-icon><b>${esc(x[2])}</b><span>${esc(x[3])}</span></button>`).join("")}</div>
-      <div class="sc-ft">${esc(this._T("updated_at", { t: aggT }))}</div>
-    </div>`;
+      <div class="shc-ap-panel"><div class="shc-ap-meters">
+        <div class="shc-ap-meter-row"><span>${esc(this._T("row_today"))}</span><strong style="font-size:13.5px;font-weight:800;text-align:right">${esc(st.txt)}</strong></div>
+        <div class="shc-ap-meter-row"><span>${esc(this._T("row_updated"))}</span><strong style="font-size:13.5px;font-weight:800">${esc(aggT)}</strong></div>
+      </div></div>
+      ${nj ? `<div class="shc-ap-warn"><ha-icon icon="mdi:alert-circle-outline" style="--mdc-icon-size:18px"></ha-icon>${esc(this._T("to_justify").replace(/^./, (c) => c.toUpperCase()))}: ${nj}</div>` : ""}
+    </article>`;
   }
 
   _tileClick(e) {
@@ -25281,38 +25269,37 @@ class ShcSchoolCard extends HTMLElement {
     setTimeout(() => btn && btn.classList.remove("spin"), 4000);
   }
 
-  // ------------------------------------------------------------ pop-up
+  // ------------------------------------------------------------ pop-up (stesso overlay/dialog delle altre card)
   _overlay(kind) {
-    let o = this._root.querySelector(`.sc-ov[data-kind="${kind}"]`);
+    let o = this._root.querySelector(`.shc-ap-overlay[data-kind="${kind}"]`);
     if (!o) {
       o = document.createElement("div");
-      o.className = "sc-ov";
+      o.className = "shc-ap-overlay shc-sc-ov";
       o.dataset.kind = kind;
       o.hidden = true;
       this._root.appendChild(o);
       o.addEventListener("click", (e) => {
-        if (e.target.closest("[data-close]")) this._close(kind);
+        if (e.target === o || e.target.closest("[data-close]")) this._close(kind);
         else this._overlayClick(kind, e);
       });
       o.addEventListener("change", (e) => kind === "set" && this._settingChange(e));
-      o.addEventListener("keydown", (e) => e.key === "Escape" && this._close(kind));
     }
     return o;
   }
 
   _close(kind) {
-    const o = this._root.querySelector(`.sc-ov[data-kind="${kind}"]`);
+    const o = this._root.querySelector(`.shc-ap-overlay[data-kind="${kind}"]`);
     if (o) o.hidden = true;
   }
 
-  _head(title) {
-    return `<div class="sc-oh"><h3>${esc(title)}</h3><button type="button" class="sc-ib" data-close title="${esc(this._T("close"))}"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
+  _dlg(title, body) {
+    return `<div class="shc-ap-dialog"><div class="shc-ap-dialog-head"><h3>${esc(title)}</h3><button type="button" class="shc-ap-dialog-close" data-close title="${esc(this._T("close"))}">${ICON_CLOSE}</button></div><div class="shc-ap-dialog-body">${body}</div></div>`;
   }
 
   _refreshOverlays() {
-    const d = this._root.querySelector('.sc-ov[data-kind="day"]');
+    const d = this._root.querySelector('.shc-ap-overlay[data-kind="day"]');
     if (d && !d.hidden) this._fillDay(d);
-    const s = this._root.querySelector('.sc-ov[data-kind="set"]');
+    const s = this._root.querySelector('.shc-ap-overlay[data-kind="set"]');
     if (s && !s.hidden) {
       const sig = JSON.stringify(this._A("impostazioni")) + shcLang(this._hass);
       const foc = this._root.activeElement;
@@ -25324,20 +25311,22 @@ class ShcSchoolCard extends HTMLElement {
     const o = this._overlay("day");
     this._fillDay(o);
     o.hidden = false;
+    const dlg = o.querySelector(".shc-ap-dialog");
     if (sezione) {
       const t = o.querySelector(`[data-sec="${sezione}"]`);
       if (t) setTimeout(() => t.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
-    } else o.scrollTop = 0;
+    } else dlg.scrollTop = 0;
   }
 
-  _box(sec, ic, col, tit, bad, html) {
-    return `<div class="bx" data-sec="${sec}" style="--b:${col}"><div class="bh"><ha-icon icon="${ic}"></ha-icon><b>${esc(tit)}</b>${bad ? `<span>${esc(bad)}</span>` : ""}</div>${html}</div>`;
+  _sec(sec, tit, bad, html) {
+    return `<div class="shc-ap-sec" data-sec="${sec}"><div class="shc-ap-sec-cap" style="display:flex;justify-content:space-between;gap:8px"><span>${esc(tit)}</span>${bad ? `<span class="shc-sc-n">${esc(bad)}</span>` : ""}</div>${html}</div>`;
   }
 
   _fillDay(o) {
-    const keep = o.scrollTop;
+    const dlg = o.querySelector(".shc-ap-dialog");
+    const keep = dlg ? dlg.scrollTop : 0;
     const T = (k, v) => this._T(k, v);
-    const vuoto = (t) => `<div class="vu">${esc(t)}</div>`;
+    const vuoto = (t) => `<div class="shc-sc-vu">${esc(t)}</div>`;
     const info = this._A("aggiornato");
     const voti = this._A("ultimo_voto").voti || [];
     const cd = this._A("compiti_domani");
@@ -25356,46 +25345,44 @@ class ShcSchoolCard extends HTMLElement {
     const dayN = (d) => new Date(d + "T12:00:00").getDate();
 
     const lezHtml = lez.length
-      ? lez.map((l) => `<div class="ri"><span class="or">${l.ora ? l.ora + "ª" : ""}<small>${esc(l.inizio || "")}</small></span><div><b>${esc(l.materia || "—")}</b>${l.argomento ? `<p>${esc(l.argomento)}</p>` : ""}${l.docente ? `<small>${esc(l.docente)}</small>` : ""}</div></div>`).join("")
+      ? lez.map((l) => `<div class="shc-sc-it"><span class="shc-sc-n" style="min-width:44px">${l.ora ? l.ora + "ª" : ""}<br><small>${esc(l.inizio || "")}</small></span><div><b>${esc(l.materia || "—")}</b>${l.argomento ? `<p>${esc(l.argomento)}</p>` : ""}${l.docente ? `<div><small>${esc(l.docente)}</small></div>` : ""}</div></div>`).join("")
       : vuoto(T("empty_lessons"));
     const giorni = {};
     comp.forEach((c) => (giorni[c.data] = giorni[c.data] || []).push(c));
     const compHtml = Object.keys(giorni).length
-      ? Object.keys(giorni).sort().map((d) => `<div class="gi ${d === cd.giorno ? "cald" : ""}">${esc(this._rel(d))}</div>` + giorni[d].map((c) => `<div class="cp"><span class="pi">${esc(c.materia || "—")}</span><p>${esc(c.testo)}</p>${c.allegati ? `<small>📎 ${esc(T("attach", { n: c.allegati }))}</small>` : ""}</div>`).join("")).join("")
+      ? Object.keys(giorni).sort().map((d) => `<div class="shc-sc-hr${d === cd.giorno ? " hot" : ""}">${esc(this._rel(d))}</div>` + giorni[d].map((c) => `<div class="shc-sc-it"><div><span class="shc-sc-tag">${esc(c.materia || "—")}</span><p>${esc(c.testo)}</p>${c.allegati ? `<small>📎 ${esc(T("attach", { n: c.allegati }))}</small>` : ""}</div></div>`).join("")).join("")
       : vuoto(T("empty_homework"));
     const votiHtml = voti.length
-      ? voti.slice(0, 12).map((v) => `<div class="vo"><span class="bo" style="--v:${this._col(this._num(v.numero))};${String(v.voto).length > 3 ? "font-size:11px" : ""}">${esc(v.voto)}</span><div><b>${esc(v.materia)}</b> <small>${esc(this._gd(v.data))}${v.tipo ? " · " + esc(v.tipo) : ""}${v.fa_media === false ? " · " + esc(T("no_avg")) : ""}</small>${v.descrizione ? `<p>${esc(v.descrizione)}</p>` : ""}</div></div>`).join("")
+      ? voti.slice(0, 12).map((v) => `<div class="shc-sc-it"><span class="shc-sc-bo" style="--v:${this._col(this._num(v.numero))};${String(v.voto).length > 3 ? "font-size:11px" : ""}">${esc(v.voto)}</span><div><b>${esc(v.materia)}</b> <small>${esc(this._gd(v.data))}${v.tipo ? " · " + esc(v.tipo) : ""}${v.fa_media === false ? " · " + esc(T("no_avg")) : ""}</small>${v.descrizione ? `<p>${esc(v.descrizione)}</p>` : ""}</div></div>`).join("")
       : vuoto(T("empty_votes"));
-    const medHtml = Object.keys(medie).length ? `<div class="me">${Object.entries(medie).map(([m, n]) => `<div class="mr"><span>${esc(m)}</span><i><u style="width:${Math.max(4, Math.min(100, n * 10))}%;--v:${this._col(n)}"></u></i><b>${this._virg(n)}</b></div>`).join("")}</div>` : "";
+    const medHtml = Object.keys(medie).length ? `<div style="margin-bottom:8px">${Object.entries(medie).map(([m, n]) => `<div class="shc-sc-me"><span>${esc(m)}</span><i><u style="width:${Math.max(4, Math.min(100, n * 10))}%;--v:${this._col(n)}"></u></i><b>${this._virg(n)}</b></div>`).join("")}</div>` : "";
     const evHtml = ev.length
-      ? ev.slice(0, 10).map((e) => `<div class="ev"><span class="da"><b>${dayN(e.data)}</b>${esc(mon(e.data))}</span><div><b>${esc(e.titolo || e.tipo)}</b> <small>${esc(this._rel(e.data))}${e.ora ? " · " + esc(e.ora) : ""}${e.tipo && e.titolo ? " · " + esc(e.tipo) : ""}</small>${e.descrizione ? `<p>${esc(e.descrizione)}</p>` : ""}</div></div>`).join("")
+      ? ev.slice(0, 10).map((e) => `<div class="shc-sc-it"><span class="shc-sc-da"><b>${dayN(e.data)}</b>${esc(mon(e.data))}</span><div><b>${esc(e.titolo || e.tipo)}</b> <small>${esc(this._rel(e.data))}${e.ora ? " · " + esc(e.ora) : ""}${e.tipo && e.titolo ? " · " + esc(e.tipo) : ""}</small>${e.descrizione ? `<p>${esc(e.descrizione)}</p>` : ""}</div></div>`).join("")
       : vuoto(T("empty_events"));
-    const assHtml = `<div class="ac"><span><b>${this._num(ass.assenze) || 0}</b>${esc(T("absences_l"))}</span><span><b>${this._num(ass.ritardi) || 0}</b>${esc(T("delays_l"))}</span><span><b>${this._num(ass.uscite) || 0}</b>${esc(T("exits_l"))}</span>${this._num(ass.da_giustificare) ? `<span class="gz"><b>${ass.da_giustificare}</b>${esc(T("to_justify"))}</span>` : ""}</div>` +
-      ela.slice(0, 8).map((a) => `<div class="ri"><span class="or" style="min-width:74px">${esc(this._gd(a.data))}</span><div><b>${esc(String(a.tipo || "").replace("_", " ").toLowerCase())}</b>${a.ora ? ` <small>${esc(T("at"))} ${esc(a.ora)}</small>` : ""}${a.da_giustificare ? ` <span class="pi gz">${esc(T("to_justify"))}</span>` : a.giustificata ? ` <small>✓ ${esc(T("justified"))}</small>` : ""}</div></div>`).join("");
-    const noteHtml = note.length ? note.slice(0, 8).map((n) => `<div class="cp"><span class="pi">${esc(this._gd(n.data))}${n.materia ? " · " + esc(n.materia) : ""}</span><p>${esc(n.testo)}</p>${n.docente ? `<small>${esc(n.docente)}</small>` : ""}</div>`).join("") : vuoto(T("empty_notes"));
-    const pagHtml = dap.length ? dap.map((p) => `<div class="ri"><span class="or" style="min-width:74px">${esc(p.importo || "")}</span><div><b>${esc(p.causale)}</b><small> ${esc(T("due", { d: this._gd(p.scadenza) }))}</small></div></div>`).join("") : vuoto(T("empty_pay"));
+    const assHtml = `<div class="shc-ap-stat-grid${this._num(ass.da_giustificare) ? " cols4" : ""}" style="margin-bottom:6px"><div class="shc-ap-stat"><small>${esc(T("absences_l"))}</small><b>${this._num(ass.assenze) || 0}</b></div><div class="shc-ap-stat"><small>${esc(T("delays_l"))}</small><b>${this._num(ass.ritardi) || 0}</b></div><div class="shc-ap-stat"><small>${esc(T("exits_l"))}</small><b>${this._num(ass.uscite) || 0}</b></div>${this._num(ass.da_giustificare) ? `<div class="shc-ap-stat"><small>${esc(T("to_justify"))}</small><b style="color:#b45309">${ass.da_giustificare}</b></div>` : ""}</div>` +
+      ela.slice(0, 8).map((a) => `<div class="shc-sc-it"><span class="shc-sc-n" style="min-width:74px">${esc(this._gd(a.data))}</span><div><b>${esc(String(a.tipo || "").replace("_", " ").toLowerCase())}</b>${a.ora ? ` <small>${esc(T("at"))} ${esc(a.ora)}</small>` : ""} ${a.da_giustificare ? `<span class="shc-sc-tag warn">${esc(T("to_justify"))}</span>` : a.giustificata ? `<small>✓ ${esc(T("justified"))}</small>` : ""}</div></div>`).join("");
+    const noteHtml = note.length ? note.slice(0, 8).map((n) => `<div class="shc-sc-it"><div><span class="shc-sc-tag warn">${esc(this._gd(n.data))}${n.materia ? " · " + esc(n.materia) : ""}</span><p>${esc(n.testo)}</p>${n.docente ? `<small>${esc(n.docente)}</small>` : ""}</div></div>`).join("") : vuoto(T("empty_notes"));
+    const pagHtml = dap.length ? dap.map((p) => `<div class="shc-sc-it"><span class="shc-sc-n" style="min-width:74px">${esc(p.importo || "")}</span><div><b>${esc(p.causale)}</b> <small>${esc(T("due", { d: this._gd(p.scadenza) }))}</small></div></div>`).join("") : vuoto(T("empty_pay"));
     const agg = this._S("aggiornato")?.state ? new Date(this._S("aggiornato").state) : null;
     const aggT = agg && !isNaN(agg) ? agg.toLocaleTimeString(this._loc(), { hour: "2-digit", minute: "2-digit" }) : "—";
     const media = this._S("media")?.state;
+    const kp = this._rows();
 
-    o.innerHTML = `${this._head(T("school_of", { n: this._name() }))}<div class="sc-ob">
-      <div class="hero">${this._avatar()}<div><div class="hn">${esc(this._name())}</div>
-        <div class="hs">${info.classe ? `${esc(T("class_"))} <b>${esc(info.classe)}</b> · ` : ""}${esc(info.scuola || "")}</div>
-        <div class="sc-pill" style="--g:${st.col}"><ha-icon icon="${st.ic}"></ha-icon><b>${esc(st.txt)}</b></div></div></div>
-      <div class="kp">${this._kpis().map((x, i) => `<div class="k" style="--k:${x[4]};animation-delay:${i * 0.05}s"><ha-icon icon="${x[1]}"></ha-icon><b>${esc(x[2])}</b><span>${esc(x[3])}</span></div>`).join("")}</div>
-      <div class="gr">
-        ${!this._hidden("compiti") ? this._box("compiti", "mdi:book-open-variant", "#40C4FF", T("box_homework"), comp.length ? T("box_homework_n", { n: comp.length }) : "", compHtml) : ""}
-        ${!this._hidden("argomenti") ? this._box("lezioni", "mdi:human-male-board", "#B388FF", T("box_lessons"), lez.length ? T("box_hours", { n: lez.length }) : "", lezHtml) : ""}
-        ${!this._hidden("voti") ? this._box("voti", "mdi:star-circle", "#69F0AE", T("box_votes"), media ? T("box_avg", { v: this._virg(media) }) : "", medHtml + votiHtml) : ""}
-        ${!(this._hidden("eventi_classe") && this._hidden("eventi_alunno")) ? this._box("eventi", "mdi:calendar-star", "#FF80AB", T("box_events"), ev.length ? String(ev.length) : "", evHtml) : ""}
-        ${!this._hidden("assenze") ? this._box("assenze", "mdi:account-off", "#FF8A80", T("box_abs"), "", assHtml) : ""}
-        ${!this._hidden("note") ? this._box("note", "mdi:alert-circle-outline", "#FFAB40", T("box_notes"), note.length ? String(note.length) : "", noteHtml) : ""}
-        ${!this._hidden("pagamenti") ? this._box("pagamenti", "mdi:cash-clock", "#FFD740", T("box_pay"), dap.length ? T("box_pay_n", { n: dap.length }) : "", pagHtml) : ""}
-      </div>
-      <div class="ft" data-sec="comunicazioni">${esc(T("updated_at", { t: aggT }))}${ncom ? ` · <b>${esc(T("comms", { n: ncom }))}</b>` : ""} · <a href="https://nuvola.madisoft.it" target="_blank" rel="noopener">${esc(T("open_nuvola"))} ↗</a></div>
-      <div class="sc-act"><button type="button" class="sc-btn" data-act2="refresh"><ha-icon icon="mdi:cloud-refresh"></ha-icon>${esc(T("refresh"))}</button><button type="button" class="sc-btn alt" data-act2="settings"><ha-icon icon="mdi:cog"></ha-icon>${esc(T("settings"))}</button></div>
-    </div>`;
-    o.scrollTop = keep;
+    const body = `
+      <div class="shc-ap-stat-grid${kp.length > 5 ? " cols4" : ""}">${kp.map((x) => `<div class="shc-ap-stat"><small>${esc(x[1])}</small><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x[2])}</b></div>`).join("")}</div>
+      <div class="shc-sc-note" style="margin:-4px 2px 0">${esc(st.txt)}${info.classe ? " · " + esc(T("class_")) + " " + esc(info.classe) : ""}</div>
+      ${!this._hidden("compiti") ? this._sec("compiti", T("box_homework"), comp.length ? T("box_homework_n", { n: comp.length }) : "", compHtml) : ""}
+      ${!this._hidden("argomenti") ? this._sec("lezioni", T("box_lessons"), lez.length ? T("box_hours", { n: lez.length }) : "", lezHtml) : ""}
+      ${!this._hidden("voti") ? this._sec("voti", T("box_votes"), media ? T("box_avg", { v: this._virg(media) }) : "", medHtml + votiHtml) : ""}
+      ${!(this._hidden("eventi_classe") && this._hidden("eventi_alunno")) ? this._sec("eventi", T("box_events"), ev.length ? String(ev.length) : "", evHtml) : ""}
+      ${!this._hidden("assenze") ? this._sec("assenze", T("box_abs"), "", assHtml) : ""}
+      ${!this._hidden("note") ? this._sec("note", T("box_notes"), note.length ? String(note.length) : "", noteHtml) : ""}
+      ${!this._hidden("pagamenti") ? this._sec("pagamenti", T("box_pay"), dap.length ? T("box_pay_n", { n: dap.length }) : "", pagHtml) : ""}
+      <div class="shc-sc-foot" data-sec="comunicazioni"><span>${esc(T("updated_at", { t: aggT }))}${ncom ? ` · <b>${esc(T("comms", { n: ncom }))}</b>` : ""}</span><a class="shc-sc-link" href="https://nuvola.madisoft.it" target="_blank" rel="noopener">${esc(T("open_nuvola"))} ↗</a></div>
+      <div class="shc-sc-acts"><button type="button" class="shc-sc-btn pri" data-act2="refresh">${esc(T("refresh"))}</button><button type="button" class="shc-sc-btn" data-act2="settings">${esc(T("settings"))}</button></div>`;
+    o.innerHTML = this._dlg(T("school_of", { n: this._name() }), body);
+    const nd = o.querySelector(".shc-ap-dialog");
+    if (nd) nd.scrollTop = keep;
   }
 
   _overlayClick(kind, e) {
@@ -25411,37 +25398,63 @@ class ShcSchoolCard extends HTMLElement {
   // ------------------------------------------------------------ impostazioni
   _openSettings() {
     const o = this._overlay("set");
-    this._openSecs = this._openSecs || new Set(["foto"]);
+    this._openSecs = this._openSecs || new Set(["foto", "notif"]);
     this._fillSettings(o);
     o.hidden = false;
-    o.scrollTop = 0;
   }
 
-  _notifyServices() {
-    const all = Object.keys(this._hass.services?.notify || {}).filter((n) => !["notify", "send_message", "persistent_notification"].includes(n));
-    return all.sort((a, b) => Number(b.startsWith("mobile_app_")) - Number(a.startsWith("mobile_app_")) || a.localeCompare(b));
+  // Destinatari come nelle altre card della casa: PERSONE (push sul loro telefono) e STANZE (annuncio Alexa),
+  // mai l'elenco grezzo di tutti i servizi notify.
+  _targets() {
+    const slug = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    const svc = Object.keys(this._hass.services?.notify || {});
+    const mob = svc.filter((s) => s.startsWith("mobile_app_"));
+    const people = [];
+    for (const st of Object.values(this._hass.states)) {
+      if (!st.entity_id.startsWith("person.")) continue;
+      const slugs = new Set([slug(st.entity_id.slice(7)), slug(st.attributes.friendly_name)]);
+      for (const t of st.attributes.device_trackers || []) {
+        const x = slug(String(t).split(".")[1]);
+        slugs.add(x);
+        slugs.add(x.replace(/_(posizione|location|position)$/, ""));
+      }
+      slugs.delete("");
+      const m = mob.filter((s) => {
+        const x = s.slice(11);
+        return [...slugs].some((sl) => x === sl || x.endsWith("_" + sl) || x.startsWith(sl + "_"));
+      });
+      if (m.length) people.push({ id: st.entity_id, name: st.attributes.friendly_name || st.entity_id.slice(7), pic: st.attributes.entity_picture || "", services: m.map((s) => "notify." + s) });
+    }
+    people.sort((a, b) => a.name.localeCompare(b.name));
+    const rooms = svc
+      .map((s) => /^alexa_media_alexa_(.+)$/.exec(s))
+      .filter(Boolean)
+      .map((m) => ({ svc: "notify." + m[0], name: m[1].replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return { people, rooms };
   }
 
   _sw(path, on, label, hint) {
-    return `<div class="st-r"><label>${esc(label)}${hint ? `<small>${esc(hint)}</small>` : ""}</label><span class="sw"><input type="checkbox" data-p="${path}" data-t="bool"${on ? " checked" : ""}><i></i></span></div>`;
+    return `<div class="shc-ap-row"><span class="shc-ap-row-label">${esc(label)}${hint ? `<small>${esc(hint)}</small>` : ""}</span><button type="button" class="shc-ap-switch${on ? " on" : ""}" data-p="${path}" aria-pressed="${!!on}"></button></div>`;
   }
 
-  _timeRow(path, v, label, extra) {
-    return `<div class="st-r"><label>${esc(label)}</label><input type="time" data-p="${path}" data-t="time" value="${esc(v)}">${extra || ""}</div>`;
+  _timeRow(path, v, label) {
+    return `<div class="shc-ap-row"><span class="shc-ap-row-label">${esc(label)}</span><input type="time" class="shc-notif-time" data-p="${path}" data-t="time" value="${esc(v)}"></div>`;
   }
 
   _numRow(path, v, label, min, max, step, unit) {
-    return `<div class="st-r"><label>${esc(label)}</label><input type="number" data-p="${path}" data-t="num" min="${min}" max="${max}" step="${step || 1}" value="${esc(v)}">${unit ? `<small>${esc(unit)}</small>` : ""}</div>`;
+    return `<div class="shc-ap-row"><span class="shc-ap-row-label">${esc(label)}</span><span><input type="number" class="shc-sc-in" data-p="${path}" data-t="num" min="${min}" max="${max}" step="${step || 1}" value="${esc(v)}">${unit ? ` <small>${esc(unit)}</small>` : ""}</span></div>`;
   }
 
   _fillSettings(o) {
-    const keep = o.scrollTop;
-    if (!o.hidden) this._openSecs = new Set([...o.querySelectorAll("details.st[open]")].map((d) => d.dataset.s));
+    const dlg = o.querySelector(".shc-ap-dialog");
+    const keep = dlg ? dlg.scrollTop : 0;
+    if (!o.hidden) this._openSecs = new Set([...o.querySelectorAll("details.shc-sc-st[open]")].map((d) => d.dataset.s));
     const T = (k, v) => this._T(k, v);
     const S = this._A("impostazioni");
     this._setSig = JSON.stringify(S) + shcLang(this._hass);
     if (!this._ents.impostazioni || !S.notifiche) {
-      o.innerHTML = `${this._head(T("s_title"))}<div class="sc-ob"><p class="vu">${esc(T("no_settings"))}</p></div>`;
+      o.innerHTML = this._dlg(T("s_title"), `<p class="shc-sc-vu">${esc(T("no_settings"))}</p>`);
       return;
     }
     const n = S.notifiche;
@@ -25449,69 +25462,81 @@ class ShcSchoolCard extends HTMLElement {
     const c = S.calendario;
     const gs = this._A("giorno_scuola");
     const op = (k) => (this._openSecs.has(k) ? " open" : "");
-    const svcs = this._notifyServices();
-    const lbl = (s) => (s.startsWith("mobile_app_") ? "📱 " + s.slice(11).replace(/_/g, " ") : s.replace(/_/g, " "));
-    const dest = svcs.length
-      ? svcs.map((s) => `<div class="st-r"><label>${esc(lbl(s))}<small>notify.${esc(s)}</small></label><span class="sw"><input type="checkbox" data-dest="notify.${esc(s)}"${n.destinatari.includes("notify." + s) ? " checked" : ""}><i></i></span></div>`).join("")
-      : "";
+    const tg = this._targets();
+    const dst = new Set(n.destinatari);
+    const person = (p) => {
+      const on = p.services.every((s) => dst.has(s));
+      return `<div class="shc-ap-row"><span class="shc-ap-row-label">${p.pic ? `<img class="shc-sc-pic" src="${esc(p.pic)}" alt="">` : ""}${esc(p.name)}</span><button type="button" class="shc-ap-switch${on ? " on" : ""}" data-svcs="${esc(p.services.join(","))}" aria-pressed="${on}"></button></div>`;
+    };
+    const room = (r) => `<div class="shc-ap-row"><span class="shc-ap-row-label">↳ ${esc(r.name)}</span><button type="button" class="shc-ap-switch${dst.has(r.svc) ? " on" : ""}" data-svcs="${esc(r.svc)}" aria-pressed="${dst.has(r.svc)}"></button></div>`;
     const tipi = ["voto", "compito", "nota", "evento", "assenza", "pagamento"];
-    const rem = (key, lab, extra) =>
-      `${this._sw(`notifiche.${key}.attiva`, n[key].attiva, lab)}` + (n[key].attiva ? this._timeRow(`notifiche.${key}.ora`, n[key].ora, T("n_at")) + (extra || "") : "");
-    const nome = esc(this._name());
-    const stato = gs.motivo ? `${esc(gs.motivo)}` : this._S("giorno_scuola")?.state === "on" ? esc(T("c_school")) : esc(T("weekend"));
-    const prox = (gs.prossime_vacanze || []).map((v) => `<div class="st-r"><label>${esc(v.nome)}<small>${esc(this._gd(v.da))}${v.a !== v.da ? " → " + esc(this._gd(v.a)) : ""}</small></label></div>`).join("");
+    const rem = (key, lab, extra) => this._sw(`notifiche.${key}.attiva`, n[key].attiva, lab) + (n[key].attiva ? this._timeRow(`notifiche.${key}.ora`, n[key].ora, "↳ " + T("n_at")) + (extra || "") : "");
+    const stato = gs.motivo ? esc(gs.motivo) : this._S("giorno_scuola")?.state === "on" ? esc(T("c_school")) : esc(T("weekend"));
+    const prox = (gs.prossime_vacanze || []).map((v) => `<div class="shc-ap-row"><span class="shc-ap-row-label">${esc(v.nome)}<small>${esc(this._gd(v.da))}${v.a !== v.da ? " → " + esc(this._gd(v.a)) : ""}</small></span></div>`).join("");
     const photoFixed = !!this._config.image;
     const foto = S.foto || "";
+    const det = (k, ic, tit, inner) => `<details class="shc-sc-st" data-s="${k}"${op(k)}><summary><ha-icon icon="${ic}" style="--mdc-icon-size:18px"></ha-icon>${esc(tit)}</summary>${inner}</details>`;
 
-    o.innerHTML = `${this._head(T("s_title") + " · " + this._name())}<div class="sc-ob">
-      <details class="st" data-s="foto"${op("foto")}><summary><ha-icon icon="mdi:camera-account"></ha-icon>${esc(T("s_photo"))}</summary><div class="st-b">
-        <div class="ph">${this._avatar()}<div>
-          ${photoFixed ? `<div class="st-n">${esc(T("s_photo_cfg"))}</div>` : `<button type="button" class="sc-btn sm" data-act3="photo"><ha-icon icon="mdi:image-plus"></ha-icon>${esc(T("s_photo_pick"))}</button>${foto ? ` <button type="button" class="sc-btn alt sm" data-act3="photo_rm">${esc(T("s_photo_remove"))}</button>` : ""}<div class="st-n">${esc(T("s_photo_hint"))}</div>`}
-          <input type="file" accept="image/*" class="sc-file" hidden></div></div></div></details>
-
-      <details class="st" data-s="notif"${op("notif")}><summary><ha-icon icon="mdi:bell-ring"></ha-icon>${esc(T("s_notif"))}</summary><div class="st-b">
-        <div class="st-h">${esc(T("s_to"))}</div>${dest}
-        ${n.destinatari.length ? `<div class="st-r"><button type="button" class="sc-btn sm" data-act3="test"><ha-icon icon="mdi:bell-check"></ha-icon>${esc(T("s_test"))}</button></div>` : `<p class="st-n">${esc(T("s_to_none"))}</p>`}
-        <div class="st-h">${esc(T("n_news"))}</div>${this._sw("notifiche.novita.attiva", n.novita.attiva, T("n_news"), T("n_news_hint"))}
-        ${n.novita.attiva ? `<div class="st-sub">${tipi.map((t) => `<button type="button" class="chip${n.novita.tipi[t] ? " on" : ""}" data-chip="notifiche.novita.tipi.${t}">${esc(T("t_" + t))}</button>`).join("")}</div>` : ""}
-        ${rem("compiti_domani", T("n_hw"))}${rem("evento_domani", T("n_ev"))}${rem("comunicazioni", T("n_com"))}${rem("da_giustificare", T("n_just"))}
-        ${rem("pagamento_scadenza", T("n_pay"), this._numRow("notifiche.pagamento_scadenza.giorni", n.pagamento_scadenza.giorni, T("n_pay_days"), 0, 30))}
-        <div class="st-h">${esc(T("n_low"))}</div>${this._sw("notifiche.voto_soglia.attiva", n.voto_soglia.attiva, T("n_low"))}
-        ${n.voto_soglia.attiva ? this._numRow("notifiche.voto_soglia.soglia", n.voto_soglia.soglia, T("n_low_v"), 1, 10, 0.5) : ""}
-        <div class="st-h">${esc(T("n_quiet"))}</div>${this._sw("notifiche.silenzio.attiva", n.silenzio.attiva, T("n_quiet"), T("n_quiet_hint"))}
-        ${n.silenzio.attiva ? this._timeRow("notifiche.silenzio.da", n.silenzio.da, T("n_from")) + this._timeRow("notifiche.silenzio.a", n.silenzio.a, T("n_until")) : ""}
-        <p class="st-n">${esc(T("n_vac"))}</p>
-      </div></details>
-
-      <details class="st" data-s="freq"${op("freq")}><summary><ha-icon icon="mdi:cloud-sync"></ha-icon>${esc(T("s_freq"))}</summary><div class="st-b">
-        <div class="st-h">${esc(T("f_days"))}</div>
-        <div class="st-sub" style="padding-left:0">${[0, 1, 2, 3, 4, 5, 6].map((d) => `<button type="button" class="chip${f.giorni.includes(d) ? " on" : ""}" data-day="${d}">${esc(T("d" + d))}</button>`).join("")}</div>
+    const body = `
+      ${det("foto", "mdi:camera-account", T("s_photo"), `<div class="shc-sc-ph">${this._avatar()}<div>
+          ${photoFixed ? `<div class="shc-sc-note">${esc(T("s_photo_cfg"))}</div>` : `<button type="button" class="shc-sc-btn pri sm" data-act3="photo">${esc(T("s_photo_pick"))}</button>${foto ? ` <button type="button" class="shc-sc-btn sm" data-act3="photo_rm">${esc(T("s_photo_remove"))}</button>` : ""}<div class="shc-sc-note">${esc(T("s_photo_hint"))}</div>`}
+          <input type="file" accept="image/*" class="sc-file" hidden></div></div>`)}
+      ${det("notif", "mdi:bell-ring", T("s_notif"), `
+        <div class="shc-ap-sec-cap">${esc(T("s_push"))}</div>
+        ${tg.people.length ? tg.people.map(person).join("") + `<p class="shc-sc-note">${esc(T("s_people_hint"))}</p>` : `<p class="shc-sc-note">${esc(T("s_none_dev"))}</p>`}
+        ${tg.rooms.length ? `<div class="shc-ap-sec-cap">${esc(T("s_alexa"))}</div>${tg.rooms.map(room).join("")}<p class="shc-sc-note">${esc(T("s_rooms_hint"))}</p>` : ""}
+        ${n.destinatari.length ? `<div class="shc-sc-acts" style="margin-top:8px"><button type="button" class="shc-sc-btn sm" data-act3="test">${esc(T("s_test"))}</button></div>` : `<p class="shc-sc-note">${esc(T("s_to_none"))}</p>`}
+        <div class="shc-ap-sec-cap">${esc(T("n_news"))}</div>
+        ${this._sw("notifiche.novita.attiva", n.novita.attiva, T("n_news"), T("n_news_hint"))}
+        ${n.novita.attiva ? `<div class="shc-am-chips" style="margin-top:6px">${tipi.map((t) => `<button type="button" class="shc-am-dev-chip${n.novita.tipi[t] ? " on" : ""}" data-chip="notifiche.novita.tipi.${t}" data-on="${!!n.novita.tipi[t]}">${esc(T("t_" + t))}</button>`).join("")}</div>` : ""}
+        <div class="shc-ap-sec-cap">${esc(T("n_hw"))} / ${esc(T("n_ev"))}</div>
+        ${rem("compiti_domani", T("n_hw"))}${rem("evento_domani", T("n_ev"))}
+        <div class="shc-ap-sec-cap">${esc(T("n_com"))} / ${esc(T("n_just"))} / ${esc(T("n_pay"))}</div>
+        ${rem("comunicazioni", T("n_com"))}${rem("da_giustificare", T("n_just"))}
+        ${rem("pagamento_scadenza", T("n_pay"), this._numRow("notifiche.pagamento_scadenza.giorni", n.pagamento_scadenza.giorni, "↳ " + T("n_pay_days"), 0, 30))}
+        <div class="shc-ap-sec-cap">${esc(T("n_low"))}</div>
+        ${this._sw("notifiche.voto_soglia.attiva", n.voto_soglia.attiva, T("n_low"))}
+        ${n.voto_soglia.attiva ? this._numRow("notifiche.voto_soglia.soglia", n.voto_soglia.soglia, "↳ " + T("n_low_v"), 1, 10, 0.5) : ""}
+        <div class="shc-ap-sec-cap">${esc(T("n_quiet"))}</div>
+        ${this._sw("notifiche.silenzio.attiva", n.silenzio.attiva, T("n_quiet"), T("n_quiet_hint"))}
+        ${n.silenzio.attiva ? this._timeRow("notifiche.silenzio.da", n.silenzio.da, "↳ " + T("n_from")) + this._timeRow("notifiche.silenzio.a", n.silenzio.a, "↳ " + T("n_until")) : ""}
+        <p class="shc-sc-note">${esc(T("n_vac"))}</p>`)}
+      ${det("freq", "mdi:cloud-sync", T("s_freq"), `
+        <div class="shc-ap-sec-cap">${esc(T("f_days"))}</div>
+        <div class="shc-am-chips">${[0, 1, 2, 3, 4, 5, 6].map((d) => `<button type="button" class="shc-am-dev-chip${f.giorni.includes(d) ? " on" : ""}" data-day="${d}">${esc(T("d" + d))}</button>`).join("")}</div>
         ${this._numRow("frequenza.ora_inizio", f.ora_inizio, T("f_from"), 0, 24)}${this._numRow("frequenza.ora_fine", f.ora_fine, T("f_to"), 0, 24)}
         ${this._numRow("frequenza.intervallo_attivo", f.intervallo_attivo, T("f_active"), 1, 720, 1, T("min"))}
         ${this._numRow("frequenza.intervallo_fuori", f.intervallo_fuori, T("f_off"), 1, 1440, 1, T("min"))}
-        ${this._numRow("frequenza.intervallo_vacanza", f.intervallo_vacanza, T("f_vac"), 5, 1440, 1, T("min"))}
-      </div></details>
-
-      <details class="st" data-s="cal"${op("cal")}><summary><ha-icon icon="mdi:calendar-month"></ha-icon>${esc(T("s_cal"))}</summary><div class="st-b">
-        <div class="st-r"><label>${esc(T("c_today"))}<small>${stato}</small></label></div>
-        ${gs.inizio_anno ? `<p class="st-n">${esc(T("c_year", { a: this._gd(gs.inizio_anno), b: this._gd(gs.fine_anno) }))}</p>` : ""}
-        ${prox ? `<div class="st-h">${esc(T("c_next"))}</div>${prox}` : ""}
-        <p class="st-n">${esc(T("c_hint"))}</p>
+        ${this._numRow("frequenza.intervallo_vacanza", f.intervallo_vacanza, T("f_vac"), 5, 1440, 1, T("min"))}`)}
+      ${det("cal", "mdi:calendar-month", T("s_cal"), `
+        <div class="shc-ap-row"><span class="shc-ap-row-label">${esc(T("c_today"))}<small>${stato}</small></span></div>
+        ${gs.inizio_anno ? `<p class="shc-sc-note">${esc(T("c_year", { a: this._gd(gs.inizio_anno), b: this._gd(gs.fine_anno) }))}</p>` : ""}
+        ${prox ? `<div class="shc-ap-sec-cap">${esc(T("c_next"))}</div>${prox}` : ""}
+        <p class="shc-sc-note">${esc(T("c_hint"))}</p>
         ${this._sw("calendario.usa_standard", c.usa_standard, T("c_standard"))}${this._sw("calendario.carnevale", c.carnevale, T("c_carn"))}${this._sw("calendario.sabato_scuola", c.sabato_scuola, T("c_sat"))}
-        <div class="st-r"><label>${esc(T("c_start"))}</label><input type="date" data-p="calendario.inizio_anno" data-t="text" value="${esc(c.inizio_anno)}"></div>
-        <div class="st-r"><label>${esc(T("c_end"))}</label><input type="date" data-p="calendario.fine_anno" data-t="text" value="${esc(c.fine_anno)}"></div>
-        <div class="st-r"><label>${esc(T("c_patron"))}</label><input type="text" data-p="calendario.festa_patrono" data-t="text" value="${esc(c.festa_patrono)}" placeholder="01-31"></div>
-        <div class="st-r"><label>${esc(T("c_extra"))}</label><textarea data-p="calendario.vacanze_extra" data-t="text">${esc(c.vacanze_extra)}</textarea></div>
-      </div></details>
-    </div>`;
-    o.scrollTop = keep;
+        <div class="shc-ap-row"><span class="shc-ap-row-label">${esc(T("c_start"))}</span><input type="date" class="shc-sc-in w" data-p="calendario.inizio_anno" data-t="text" value="${esc(c.inizio_anno)}"></div>
+        <div class="shc-ap-row"><span class="shc-ap-row-label">${esc(T("c_end"))}</span><input type="date" class="shc-sc-in w" data-p="calendario.fine_anno" data-t="text" value="${esc(c.fine_anno)}"></div>
+        <div class="shc-ap-row"><span class="shc-ap-row-label">${esc(T("c_patron"))}</span><input type="text" class="shc-sc-in w" data-p="calendario.festa_patrono" data-t="text" value="${esc(c.festa_patrono)}" placeholder="01-31"></div>
+        <div class="shc-ap-row" style="flex-direction:column;align-items:stretch"><span class="shc-ap-row-label">${esc(T("c_extra"))}</span><textarea class="shc-sc-ta" data-p="calendario.vacanze_extra" data-t="text">${esc(c.vacanze_extra)}</textarea></div>`)}`;
+    o.innerHTML = this._dlg(T("s_title") + " · " + this._name(), body);
+    const nd = o.querySelector(".shc-ap-dialog");
+    if (nd) nd.scrollTop = keep;
   }
 
   _settingClick(e) {
+    const sw = e.target.closest(".shc-ap-switch");
     const chip = e.target.closest("[data-chip]");
     const day = e.target.closest("[data-day]");
     const act = e.target.closest("[data-act3]");
-    if (chip) {
+    if (sw && sw.dataset.svcs) {
+      const cur = new Set(this._A("impostazioni").notifiche?.destinatari || []);
+      const svcs = sw.dataset.svcs.split(",");
+      const on = !sw.classList.contains("on");
+      svcs.forEach((s) => (on ? cur.add(s) : cur.delete(s)));
+      this._save({ notifiche: { destinatari: [...cur] } });
+    } else if (sw && sw.dataset.p) {
+      this._save(this._nest(sw.dataset.p, !sw.classList.contains("on")));
+    } else if (chip) {
       this._save(this._nest(chip.dataset.chip, !chip.classList.contains("on")));
     } else if (day) {
       const cur = new Set(this._A("impostazioni").frequenza?.giorni || []);
@@ -25520,7 +25545,7 @@ class ShcSchoolCard extends HTMLElement {
       this._save({ frequenza: { giorni: [...cur].sort() } });
     } else if (act) {
       const a = act.dataset.act3;
-      if (a === "photo") act.closest(".ph").querySelector(".sc-file").click();
+      if (a === "photo") act.closest(".shc-sc-ph").querySelector(".sc-file").click();
       else if (a === "photo_rm") this._save({ foto: "" });
       else if (a === "test") this._test();
     }
@@ -25533,15 +25558,10 @@ class ShcSchoolCard extends HTMLElement {
       if (f) this._upload(f);
       return;
     }
-    if (el.dataset.dest !== undefined) {
-      const lista = [...el.closest("details").querySelectorAll("input[data-dest]")].filter((x) => x.checked).map((x) => x.dataset.dest);
-      this._save({ notifiche: { destinatari: lista } });
-      return;
-    }
     const p = el.dataset.p;
     if (!p) return;
     const t = el.dataset.t;
-    let v = el.type === "checkbox" ? el.checked : el.value;
+    let v = el.value;
     if (t === "num") {
       v = parseFloat(String(v).replace(",", "."));
       if (!Number.isFinite(v)) return;
@@ -25574,10 +25594,10 @@ class ShcSchoolCard extends HTMLElement {
   }
 
   _toast(txt, err) {
-    const o = this._root.querySelector('.sc-ov[data-kind="set"]') || this._root;
-    o.querySelectorAll(".toast").forEach((x) => x.remove());
+    const o = this._root.querySelector('.shc-ap-overlay[data-kind="set"]') || this._root;
+    o.querySelectorAll(".shc-sc-toast").forEach((x) => x.remove());
     const t = document.createElement("div");
-    t.className = "toast" + (err ? " err" : "");
+    t.className = "shc-sc-toast" + (err ? " err" : "");
     t.textContent = txt;
     o.appendChild(t);
     setTimeout(() => t.remove(), 1800);
