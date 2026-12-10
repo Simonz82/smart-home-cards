@@ -24888,6 +24888,767 @@ class ShcWaterCardEditor extends ShcSimpleCardEditorBase {
 }
 customElements.define("shc-water-card-editor", ShcWaterCardEditor);
 
+// ===== shc-school-card BEGIN =====
+// -----------------------------------------------------------------------
+// shc-school-card (1.42.0): registro elettronico Nuvola (Madisoft) in una card.
+// Funziona con l'integrazione nuvola_registro (custom_components): le entita' si trovano da sole dal dispositivo
+// dell'alunno, foto/notifiche/frequenza/calendario si impostano dalla card (ingranaggio) e vivono nell'integrazione.
+// -----------------------------------------------------------------------
+const SHC_SC_I18N = {
+  it: {
+    name: "Scuola", card_desc: "Registro elettronico Nuvola: voti, compiti, lezioni, eventi, assenze, note, comunicazioni e pagamenti, con foto, notifiche, frequenza di aggiornamento e calendario scolastico",
+    missing: "Integrazione Nuvola non trovata. Aggiungila da Impostazioni > Dispositivi e servizi > Aggiungi integrazione > Nuvola, poi scegli qui l'alunno.",
+    waiting: "in attesa dei dati…", today: "oggi", tomorrow: "domani", school_of: "Scuola {n}", class_: "Classe", at_school: "{n} ore di lezione oggi", no_lessons: "Nessuna lezione segnata oggi",
+    absent_today: "Oggi assente", weekend: "Fine settimana", back_to_school: "si torna a scuola {d}", day_school: "Giorno di scuola",
+    homework_for: "compiti per {d}", last_vote: "ultimo voto", average: "media", no_event: "nessun evento", to_read: "da leggere", absences: "assenze", delays: "ritardi",
+    box_homework: "Compiti", box_homework_n: "{n} in arrivo", box_lessons: "Lezioni di oggi", box_hours: "{n} ore", box_votes: "Voti", box_avg: "media {v}", box_events: "Eventi e verifiche",
+    box_abs: "Assenze e ritardi", box_notes: "Note", box_pay: "Pagamenti", box_pay_n: "{n} da fare", empty_lessons: "Nessuna lezione segnata oggi", empty_homework: "Niente compiti nei prossimi giorni 🎉",
+    empty_votes: "Ancora nessun voto", empty_events: "Nessun evento in programma", empty_notes: "Nessuna nota 👍", empty_pay: "Tutto pagato ✓", attach: "{n} allegati", no_avg: "non fa media",
+    absences_l: "assenze", delays_l: "ritardi", exits_l: "uscite", to_justify: "da giustificare", justified: "giustificata", at: "alle", due: "entro {d}",
+    updated_at: "Aggiornato da Nuvola alle {t}", comms: "{n} comunicazioni da leggere sull'app", open_nuvola: "Apri Nuvola", refresh: "Aggiorna da Nuvola", settings: "Impostazioni", close: "Chiudi",
+    // impostazioni
+    s_title: "Impostazioni scuola", s_photo: "Foto", s_photo_pick: "Scegli foto", s_photo_remove: "Togli foto", s_photo_hint: "La foto si vede nella card. Resta salvata in Home Assistant.", s_photo_cfg: "La foto è fissata nella configurazione della card (campo image).",
+    s_photo_up: "Caricamento…", s_photo_err: "Caricamento non riuscito",
+    s_notif: "Notifiche", s_to: "A chi mandare", s_to_none: "Nessun destinatario: scegli almeno un telefono per ricevere le notifiche.", s_test: "Invia notifica di prova", s_test_ok: "Prova inviata",
+    n_news: "Novità dal registro", n_news_hint: "Appena arriva qualcosa di nuovo su Nuvola", t_voto: "Voti", t_compito: "Compiti", t_nota: "Note", t_evento: "Eventi", t_assenza: "Assenze", t_pagamento: "Pagamenti",
+    n_hw: "Compiti per domani", n_ev: "Verifica o evento domani", n_com: "Comunicazioni non lette", n_just: "Assenza da giustificare", n_pay: "Pagamento in scadenza", n_pay_days: "avvisa quando mancano (giorni)",
+    n_low: "Voto sotto soglia", n_low_v: "avvisa se il voto è sotto", n_at: "alle", n_quiet: "Orari silenziosi", n_quiet_hint: "Le notifiche arrivate in questo periodo aspettano la fine del silenzio.", n_from: "dalle", n_until: "alle",
+    n_vac: "In vacanza i promemoria di compiti ed eventi non partono; le novità vere arrivano sempre.",
+    s_freq: "Aggiornamento da Nuvola", f_days: "Giorni con la fascia attiva", f_from: "Fascia attiva dalle ore", f_to: "alle ore", f_active: "Ogni quanti minuti dentro la fascia", f_off: "Ogni quanti minuti fuori fascia", f_vac: "Ogni quanti minuti in vacanza", min: "min",
+    s_cal: "Calendario scolastico", c_today: "Oggi", c_next: "Prossime vacanze", c_year: "Anno scolastico {a} - {b}", c_standard: "Usa festività italiane e vacanze standard", c_carn: "Includi carnevale ambrosiano", c_sat: "Si va a scuola anche il sabato",
+    c_start: "Primo giorno di scuola", c_end: "Ultimo giorno di scuola", c_patron: "Festa del patrono (MM-GG)", c_extra: "Altre vacanze o ponti (una per riga: AAAA-MM-GG oppure AAAA-MM-GG..AAAA-MM-GG nome)",
+    c_hint: "Le chiusure annunciate da Nuvola vengono usate da sole. Le date standard sono indicative: correggile qui.", c_why_vac: "Vacanza", c_why_fest: "Festività", c_why_out: "Fuori dall'anno scolastico", c_school: "Giorno di scuola",
+    d0: "Lun", d1: "Mar", d2: "Mer", d3: "Gio", d4: "Ven", d5: "Sab", d6: "Dom", saved: "Salvato", save_err: "Salvataggio non riuscito", no_settings: "Impostazioni non disponibili (aggiorna l'integrazione Nuvola alla versione 0.2.0 o superiore).",
+    ed_basic: "Alunno", ed_device: "Alunno (dispositivo Nuvola)", ed_auto: "Automatico (il primo trovato)", ed_name: "Nome visualizzato (facoltativo)", ed_image: "Foto (indirizzo, facoltativo)",
+    ed_image_hint: "Lascia vuoto: la foto si sceglie dalla card, con l'ingranaggio. Se la scrivi qui ha la precedenza.", ed_hint: "Le entità si trovano da sole dal dispositivo dell'alunno. Notifiche, frequenza e calendario si impostano dalla card (ingranaggio).",
+  },
+  en: {
+    name: "School", card_desc: "Nuvola (Madisoft) school register: grades, homework, lessons, events, absences, notes, messages and payments, with photo, notifications, refresh frequency and school calendar",
+    missing: "Nuvola integration not found. Add it from Settings > Devices & services > Add integration > Nuvola, then pick the student here.",
+    waiting: "waiting for data…", today: "today", tomorrow: "tomorrow", school_of: "{n} at school", class_: "Class", at_school: "{n} lesson hours today", no_lessons: "No lessons recorded today",
+    absent_today: "Absent today", weekend: "Weekend", back_to_school: "back to school {d}", day_school: "School day",
+    homework_for: "homework for {d}", last_vote: "last grade", average: "average", no_event: "no events", to_read: "to read", absences: "absences", delays: "late arrivals",
+    box_homework: "Homework", box_homework_n: "{n} coming up", box_lessons: "Today's lessons", box_hours: "{n} hours", box_votes: "Grades", box_avg: "average {v}", box_events: "Events and tests",
+    box_abs: "Absences and delays", box_notes: "Notes", box_pay: "Payments", box_pay_n: "{n} to pay", empty_lessons: "No lessons recorded today", empty_homework: "No homework in the next days 🎉",
+    empty_votes: "No grades yet", empty_events: "No events scheduled", empty_notes: "No notes 👍", empty_pay: "All paid ✓", attach: "{n} attachments", no_avg: "not in average",
+    absences_l: "absences", delays_l: "late", exits_l: "early exits", to_justify: "to justify", justified: "justified", at: "at", due: "by {d}",
+    updated_at: "Updated from Nuvola at {t}", comms: "{n} messages to read in the app", open_nuvola: "Open Nuvola", refresh: "Refresh from Nuvola", settings: "Settings", close: "Close",
+    s_title: "School settings", s_photo: "Photo", s_photo_pick: "Choose photo", s_photo_remove: "Remove photo", s_photo_hint: "The photo is shown on the card. It stays stored in Home Assistant.", s_photo_cfg: "The photo is fixed in the card configuration (image field).",
+    s_photo_up: "Uploading…", s_photo_err: "Upload failed",
+    s_notif: "Notifications", s_to: "Send to", s_to_none: "No recipient: pick at least one phone to receive notifications.", s_test: "Send a test notification", s_test_ok: "Test sent",
+    n_news: "News from the register", n_news_hint: "As soon as something new appears on Nuvola", t_voto: "Grades", t_compito: "Homework", t_nota: "Notes", t_evento: "Events", t_assenza: "Absences", t_pagamento: "Payments",
+    n_hw: "Homework for tomorrow", n_ev: "Test or event tomorrow", n_com: "Unread messages", n_just: "Absence to justify", n_pay: "Payment due soon", n_pay_days: "warn when (days) are left",
+    n_low: "Grade below threshold", n_low_v: "warn if the grade is below", n_at: "at", n_quiet: "Quiet hours", n_quiet_hint: "Notifications received in this period wait until the quiet time ends.", n_from: "from", n_until: "until",
+    n_vac: "On holidays homework and event reminders are not sent; real news always arrives.",
+    s_freq: "Refresh from Nuvola", f_days: "Days with the active window", f_from: "Active window from hour", f_to: "to hour", f_active: "Minutes between reads inside the window", f_off: "Minutes between reads outside the window", f_vac: "Minutes between reads on holidays", min: "min",
+    s_cal: "School calendar", c_today: "Today", c_next: "Upcoming breaks", c_year: "School year {a} - {b}", c_standard: "Use Italian holidays and standard breaks", c_carn: "Include Ambrosian carnival", c_sat: "School on Saturdays too",
+    c_start: "First school day", c_end: "Last school day", c_patron: "Patron saint day (MM-DD)", c_extra: "Other breaks (one per line: YYYY-MM-DD or YYYY-MM-DD..YYYY-MM-DD name)",
+    c_hint: "Closures announced by Nuvola are used automatically. Standard dates are indicative: fix them here.", c_why_vac: "Break", c_why_fest: "Holiday", c_why_out: "Outside the school year", c_school: "School day",
+    d0: "Mon", d1: "Tue", d2: "Wed", d3: "Thu", d4: "Fri", d5: "Sat", d6: "Sun", saved: "Saved", save_err: "Save failed", no_settings: "Settings not available (update the Nuvola integration to 0.2.0 or later).",
+    ed_basic: "Student", ed_device: "Student (Nuvola device)", ed_auto: "Automatic (first one found)", ed_name: "Display name (optional)", ed_image: "Photo (address, optional)",
+    ed_image_hint: "Leave empty: the photo is chosen from the card, with the gear. If set here it takes precedence.", ed_hint: "Entities are found automatically from the student's device. Notifications, frequency and calendar are set from the card (gear).",
+  },
+};
+function shcSc(hass, key, vars) {
+  const l = shcLang(hass);
+  let t = SHC_SC_I18N[l]?.[key] ?? SHC_SC_I18N.en[key] ?? key;
+  if (vars) for (const k of Object.keys(vars)) t = t.split("{" + k + "}").join(String(vars[k]));
+  return t;
+}
+
+// chiave del ruolo <- translation_key dell'entita' (o, in mancanza, il suffisso dell'entity_id)
+const SHC_SC_SUFFIX = {
+  ultimo_voto: "ultimo_voto", media: "media_voti", compiti_domani: "compiti_per_domani", compiti: "compiti_della_settimana", lezioni_oggi: "lezioni_di_oggi",
+  prossimo_evento: "prossimo_evento", assenze: "assenze", note: "note", comunicazioni: "comunicazioni_da_leggere", pagamenti: "pagamenti_da_fare",
+  aggiornato: "ultimo_aggiornamento", novita: "novita", aggiorna: "aggiorna_da_nuvola", giorno_scuola: "giorno_di_scuola", impostazioni: "impostazioni",
+};
+// alunni (dispositivi) dell'integrazione nuvola_registro: [{id, name, ents:{ruolo:entity_id}}]
+function shcScDevices(hass) {
+  const by = {};
+  const bySuffix = {};
+  for (const [k, v] of Object.entries(SHC_SC_SUFFIX)) bySuffix[v] = k;
+  for (const e of Object.values(hass?.entities || {})) {
+    if (e.platform !== "nuvola_registro") continue;
+    let role = e.translation_key;
+    let gid = e.device_id;
+    if (!role || !SHC_SC_SUFFIX[role]) {
+      const m = /^[a-z_]+\.scuola_(.+)$/.exec(e.entity_id);
+      if (!m) continue;
+      const sfx = Object.keys(bySuffix).find((s) => m[1].endsWith("_" + s));
+      if (!sfx) continue;
+      role = bySuffix[sfx];
+      gid = gid || m[1].slice(0, -sfx.length - 1);
+    }
+    if (!gid) continue;
+    (by[gid] = by[gid] || {})[role] = e.entity_id;
+  }
+  return Object.entries(by).map(([id, ents]) => {
+    const d = hass.devices?.[id];
+    return { id, name: d?.name_by_user || d?.name || ents.aggiornato || id, ents };
+  });
+}
+
+const SHC_SC_STYLE = `
+:host{display:block}
+*{box-sizing:border-box}
+ha-card{display:block;overflow:hidden;background:linear-gradient(160deg,#142036,#0b1220);color:#fff;border-radius:22px;box-shadow:inset 0 0 0 1px #40c4ff44,0 6px 20px #0005;position:relative;cursor:pointer}
+ha-icon{--mdc-icon-size:20px;flex:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.sc-miss{padding:18px;font-size:13px;color:#b6c8dc;line-height:1.4;cursor:default}
+.sc-tile{padding:14px}
+.sc-top{display:flex;gap:14px;align-items:center}
+.sc-av{position:relative;width:68px;height:68px;flex:none;border-radius:50%;display:grid;place-items:center;font:900 30px system-ui;background:linear-gradient(135deg,#40c4ff,#7c4dff);box-shadow:0 0 0 3px #0b1220,0 0 0 5px #40c4ff88,0 0 22px #40c4ff55;overflow:hidden}
+.sc-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sc-who{min-width:0;flex:1}
+.sc-name{font-size:21px;font-weight:900;background:linear-gradient(90deg,#8be9ff,#b9f6ca);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-sub{font-size:12.5px;color:#b6c8dc;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc-sub b{color:#fff}
+.sc-pill{display:inline-flex;gap:6px;align-items:center;margin-top:7px;padding:4px 11px;border-radius:999px;font-size:12.5px;max-width:100%;color:var(--g);background:color-mix(in srgb,var(--g) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--g) 55%,transparent)}
+.sc-pill ha-icon{--mdc-icon-size:15px}.sc-pill b{white-space:normal;line-height:1.2}
+.sc-tools{display:flex;flex-direction:column;gap:6px;align-self:flex-start}
+.sc-ib{width:34px;height:34px;border-radius:12px;border:0;display:grid;place-items:center;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff1f}
+.sc-ib:active{background:#ffffff26}.sc-ib.spin ha-icon{animation:sc_spin 1s linear infinite}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:12px}
+.k{padding:10px 6px;border-radius:16px;text-align:center;border:0;background:linear-gradient(160deg,color-mix(in srgb,var(--k) 16%,#101826),#0b1220);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 45%,transparent);animation:sc_in .5s both;min-width:0}
+.k ha-icon{color:var(--k);--mdc-icon-size:20px;filter:drop-shadow(0 0 6px var(--k))}
+.k b{display:block;font-size:16px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:10px;line-height:1.2;color:#9fb3c8;text-transform:uppercase;letter-spacing:.4px;margin-top:3px;overflow:hidden;word-break:break-word}
+.sc-ft{margin-top:10px;text-align:center;font-size:11px;color:#8aa0b8}
+/* pop-up a tutto schermo */
+.sc-ov{position:fixed;inset:0;z-index:9999;background:#090c14;color:#fff;overflow:auto;-webkit-overflow-scrolling:touch;cursor:auto}
+.sc-ov[hidden]{display:none}
+.sc-oh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:12px 14px;background:#090c14ee;backdrop-filter:blur(8px)}
+.sc-oh h3{margin:0;font-size:18px;flex:1}
+.sc-ob{padding:4px 12px 28px;max-width:1100px;margin:0 auto}
+.hero{display:flex;gap:16px;align-items:center;padding:16px;border-radius:22px;margin-bottom:12px;background:radial-gradient(120% 140% at 0% 0%,#1e3a8a99,transparent 60%),linear-gradient(160deg,#142036,#0b1220);box-shadow:inset 0 0 0 1px #40c4ff55,0 10px 30px #0006}
+.hn{font-size:22px;font-weight:900;background:linear-gradient(90deg,#8be9ff,#b9f6ca);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hs{font-size:13px;color:#b6c8dc;margin-top:2px}.hs b{color:#fff}
+.gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start;margin-top:12px}
+.bx{border-radius:20px;padding:12px 14px;background:linear-gradient(170deg,#131c2e,#0b1220);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--b) 40%,transparent);animation:sc_in .5s both;scroll-margin-top:70px}
+.bh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.bh ha-icon{color:var(--b)}
+.bh b{font-size:15px}.bh span{margin-left:auto;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;color:var(--b);background:color-mix(in srgb,var(--b) 15%,transparent)}
+.ri,.vo,.ev{display:flex;gap:10px;padding:8px 0;border-top:1px solid #ffffff10}.ri>div,.vo>div,.ev>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.bx .ri:first-of-type,.bx .vo:first-of-type,.bx .ev:first-of-type{border-top:0}
+.ri b,.vo b,.ev b{font-size:14px}small{color:#8aa0b8;font-size:11.5px}p{margin:3px 0 2px;font-size:13px;color:#d6e2f0;white-space:pre-line;line-height:1.35}
+.or{min-width:44px;font-weight:900;color:#B388FF;font-size:14px}.or small{display:block;font-weight:400}
+.gi{margin:8px 0 4px;font-size:12px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:#80D8FF}.gi.cald{color:#FFD740}
+.cp{padding:8px 10px;margin-bottom:6px;border-radius:12px;background:#ffffff08}
+.pi{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#40c4ff22;color:#80D8FF}
+.pi.gz,.gz{color:#FFD740!important;background:#ffd74022}
+.bo{min-width:42px;height:42px;padding:0 5px;flex:none;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:16px;color:var(--v);background:color-mix(in srgb,var(--v) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--v) 55%,transparent)}
+.me{margin-bottom:8px}.mr{display:grid;grid-template-columns:minmax(0,1fr) 90px 38px;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}
+.mr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mr i{height:7px;border-radius:9px;background:#ffffff12;overflow:hidden}
+.mr u{display:block;height:100%;border-radius:9px;background:var(--v);box-shadow:0 0 8px var(--v)}.mr b{text-align:right}
+.da{min-width:46px;height:50px;border-radius:12px;display:grid;place-content:center;text-align:center;font-size:11px;text-transform:uppercase;color:#FF80AB;background:#ff80ab18}
+.da b{font-size:19px;line-height:1;color:#fff}
+.ac{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-bottom:6px}
+.ac span{text-align:center;padding:8px 4px;border-radius:12px;background:#ffffff08;font-size:11px;color:#9fb3c8}.ac b{display:block;font-size:20px;color:#fff}
+.vu{padding:10px 0;color:#8aa0b8;font-size:13px}
+.ft{margin-top:14px;text-align:center;font-size:12px;color:#8aa0b8}.ft a{color:#80D8FF;text-decoration:none;font-weight:800}
+.sc-act{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.sc-btn{display:inline-flex;gap:8px;align-items:center;padding:11px 16px;border-radius:14px;border:0;font-weight:800;font-size:13px;color:#fff;background:linear-gradient(135deg,#40c4ff33,#7c4dff22);box-shadow:inset 0 0 0 1px #40c4ff77}
+.sc-btn.alt{background:#ffffff10;box-shadow:inset 0 0 0 1px #ffffff2a}
+.sc-btn.sm{padding:7px 12px;font-size:12px;border-radius:11px}
+/* impostazioni */
+details.st{margin:10px 0;border-radius:18px;background:linear-gradient(170deg,#131c2e,#0b1220);box-shadow:inset 0 0 0 1px #40c4ff33}
+details.st>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px;font-weight:800;font-size:15px;cursor:pointer}
+details.st>summary::-webkit-details-marker{display:none}
+details.st>summary ha-icon{color:#80D8FF}details.st>summary::after{content:"▾";margin-left:auto;color:#8aa0b8}details.st[open]>summary::after{content:"▴"}
+.st-b{padding:0 14px 14px}
+.st-h{font-size:12px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;color:#80D8FF;margin:14px 0 6px}
+.st-n{font-size:12px;color:#8aa0b8;margin:4px 0 8px;line-height:1.35}
+.st-r{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #ffffff10;flex-wrap:wrap}.st-h+.st-r,.st-b>.st-r:first-child{border-top:0}
+.st-r>label{flex:1;min-width:150px;font-size:14px}.st-r>label small{display:block;margin-top:2px}
+.st-r input[type=time],.st-r input[type=number],.st-r input[type=text],.st-r input[type=date],.st-r textarea{background:#0b1220;color:#fff;border:1px solid #ffffff2a;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color-scheme:dark}
+.st-r input[type=number]{width:84px}.st-r input[type=text]{width:140px}.st-r textarea{width:100%;min-height:70px}
+.st-sub{padding:2px 0 8px 14px;display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:6px 12px;border-radius:999px;border:0;font-size:12.5px;font-weight:700;background:#ffffff0f;color:#c8d6e5;box-shadow:inset 0 0 0 1px #ffffff22}
+.chip.on{background:#40c4ff2b;color:#fff;box-shadow:inset 0 0 0 1px #40c4ffaa}
+.sw{position:relative;width:46px;height:26px;flex:none}.sw input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:#ffffff22;transition:.2s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:#00c853}.sw input:checked+i::after{transform:translateX(20px)}
+.ph{display:flex;gap:14px;align-items:center}.ph .sc-av{width:72px;height:72px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#00c853;color:#04210f;padding:9px 16px;border-radius:12px;font-weight:800;font-size:13px;z-index:10000}
+.toast.err{background:#ff5252;color:#fff}
+@keyframes sc_in{from{opacity:0;transform:translateY(8px)}}
+@keyframes sc_spin{to{transform:rotate(360deg)}}
+`;
+
+class ShcSchoolCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { ...config };
+    this._root = this._root || this.attachShadow({ mode: "open" });
+    this._root.innerHTML = `<style>${SHC_SC_STYLE}</style><ha-card><div class="sc-body"></div></ha-card>`;
+    this._body = this._root.querySelector(".sc-body");
+    this._sig = null;
+    this._root.querySelector("ha-card").addEventListener("click", (e) => this._tileClick(e));
+    if (this._hass) this.hass = this._hass;
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._resolve();
+    const sig = this._signature();
+    if (sig !== this._sig) {
+      this._sig = sig;
+      this._renderTile();
+      this._refreshOverlays();
+    }
+  }
+
+  getCardSize() {
+    return 4;
+  }
+
+  static getConfigElement() {
+    return document.createElement("shc-school-card-editor");
+  }
+
+  static getStubConfig() {
+    return {};
+  }
+
+  // ------------------------------------------------------------ dati
+  _resolve() {
+    const devs = shcScDevices(this._hass);
+    const c = this._config || {};
+    let d = null;
+    if (c.device_id) d = devs.find((x) => x.id === c.device_id);
+    if (!d && c.entity) {
+      const dev = this._hass.entities?.[c.entity]?.device_id;
+      d = devs.find((x) => x.id === dev || Object.values(x.ents).includes(c.entity));
+    }
+    this._dev = d || (c.device_id || c.entity ? devs[0] : devs[0]) || null;
+    this._ents = this._dev?.ents || {};
+  }
+
+  _S(k) {
+    const id = this._ents[k];
+    return (id && this._hass.states[id]) || null;
+  }
+
+  _A(k) {
+    return this._S(k)?.attributes || {};
+  }
+
+  _T(k, v) {
+    return shcSc(this._hass, k, v);
+  }
+
+  _signature() {
+    const parts = [shcLang(this._hass), this._dev?.id, JSON.stringify(this._config), Math.floor(Date.now() / 60000)];
+    for (const id of Object.values(this._ents || {})) {
+      const s = this._hass.states[id];
+      parts.push(s ? s.last_updated + s.state : "-");
+    }
+    return parts.join("|");
+  }
+
+  _loc() {
+    return shcLoc(this._hass);
+  }
+
+  _iso(d) {
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+
+  _gd(d) {
+    if (!d) return "";
+    return new Date(d + "T12:00:00").toLocaleDateString(this._loc(), { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
+  }
+
+  _rel(d) {
+    const oggi = this._iso(new Date());
+    const domani = this._iso(new Date(Date.now() + 864e5));
+    return d === oggi ? this._T("today") : d === domani ? this._T("tomorrow") : this._gd(d);
+  }
+
+  _num(v) {
+    return v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v);
+  }
+
+  _virg(v) {
+    const n = this._num(v);
+    if (n === null) return "—";
+    const t = n.toFixed(2).replace(/0$/, "");
+    return this._loc().startsWith("en") ? t : t.replace(".", ",");
+  }
+
+  _col(n) {
+    return n === null ? "#80D8FF" : n >= 8 ? "#00E676" : n >= 6 ? "#FFD740" : "#FF5252";
+  }
+
+  _name() {
+    return this._config.name || this._A("aggiornato").nome || this._dev?.name || "";
+  }
+
+  _photo() {
+    return this._config.image || this._A("impostazioni").foto || "";
+  }
+
+  _avatar() {
+    const f = this._photo();
+    const ini = esc((this._name() || "?").charAt(0).toUpperCase());
+    return `<div class="sc-av">${ini}${f ? `<img src="${esc(f)}" alt="" onerror="this.remove()">` : ""}</div>`;
+  }
+
+  _hidden(sez) {
+    return (this._A("aggiornato").sezioni_non_disponibili || []).includes(sez);
+  }
+
+  _status() {
+    const info = this._A("aggiornato");
+    const gs = this._A("giorno_scuola");
+    const lez = this._A("lezioni_oggi").lezioni || [];
+    if (info.oggi_assente) return { ic: "mdi:home-heart", col: "#FF8A80", txt: this._T("absent_today") };
+    if (this._S("giorno_scuola")?.state === "off") {
+      const back = gs.prossimo_giorno_scuola ? this._T("back_to_school", { d: this._rel(gs.prossimo_giorno_scuola) }) : "";
+      if (gs.tipo === "weekend") return { ic: "mdi:calendar-weekend", col: "#80D8FF", txt: `${this._T("weekend")}${back ? " · " + back : ""}` };
+      return { ic: "mdi:beach", col: "#FFD740", txt: `${gs.motivo || this._T("c_why_vac")}${back ? " · " + back : ""}` };
+    }
+    return { ic: "mdi:school", col: "#69F0AE", txt: lez.length ? this._T("at_school", { n: lez.length }) : this._T("no_lessons") };
+  }
+
+  _kpis() {
+    const voti = this._A("ultimo_voto").voti || [];
+    const cd = this._A("compiti_domani");
+    const comp = cd.compiti || [];
+    const ev = this._A("prossimo_evento").eventi || [];
+    const com = this._A("comunicazioni");
+    const ncom = (this._num(com.eventi) || 0) + (this._num(com.bacheca) || 0);
+    const ass = this._A("assenze");
+    const k = [];
+    if (!this._hidden("compiti")) k.push(["compiti", "mdi:book-open-variant", comp.length, this._T("homework_for", { d: this._rel(cd.giorno) }), "#40C4FF"]);
+    if (!this._hidden("voti")) {
+      k.push(["voti", "mdi:star-circle", voti[0] ? voti[0].voto : "—", voti[0] ? this._T("last_vote") + " · " + voti[0].materia : this._T("last_vote"), this._col(this._num(voti[0] && voti[0].numero))]);
+      k.push(["voti", "mdi:chart-line", this._virg(this._S("media")?.state), this._T("average"), "#69F0AE"]);
+    }
+    if (!(this._hidden("eventi_classe") && this._hidden("eventi_alunno"))) k.push(["eventi", "mdi:calendar-star", ev[0] ? this._rel(ev[0].data) : "—", ev[0] ? ev[0].titolo || ev[0].tipo : this._T("no_event"), "#FF80AB"]);
+    if (!this._hidden("notifiche")) k.push(["comunicazioni", "mdi:email-alert", ncom, this._T("to_read"), "#FFD740"]);
+    if (!this._hidden("assenze")) k.push(["assenze", "mdi:account-off", this._num(ass.assenze) || 0, this._T("absences") + (this._num(ass.ritardi) ? " · " + ass.ritardi + " " + this._T("delays") : ""), "#FF8A80"]);
+    return k;
+  }
+
+  // ------------------------------------------------------------ tessera
+  _renderTile() {
+    if (!this._dev) {
+      this._body.innerHTML = `<div class="sc-miss">${esc(this._T("missing"))}</div>`;
+      return;
+    }
+    const info = this._A("aggiornato");
+    if (!info.nome && !this._S("aggiornato")) {
+      this._body.innerHTML = `<div class="sc-miss">${esc(this._T("waiting"))}</div>`;
+      return;
+    }
+    const st = this._status();
+    const agg = this._S("aggiornato")?.state ? new Date(this._S("aggiornato").state) : null;
+    const aggT = agg && !isNaN(agg) ? agg.toLocaleTimeString(this._loc(), { hour: "2-digit", minute: "2-digit" }) : "—";
+    this._body.innerHTML = `<div class="sc-tile">
+      <div class="sc-top" data-open="">
+        ${this._avatar()}
+        <div class="sc-who">
+          <div class="sc-name">${esc(this._name())}</div>
+          <div class="sc-sub">${info.classe ? `${esc(this._T("class_"))} <b>${esc(info.classe)}</b> · ` : ""}${esc(info.scuola || "")}</div>
+          <div class="sc-pill" style="--g:${st.col}"><ha-icon icon="${st.ic}"></ha-icon><b>${esc(st.txt)}</b></div>
+        </div>
+        <div class="sc-tools">
+          <button type="button" class="sc-ib" data-act="refresh" title="${esc(this._T("refresh"))}"><ha-icon icon="mdi:cloud-refresh"></ha-icon></button>
+          <button type="button" class="sc-ib" data-act="settings" title="${esc(this._T("settings"))}"><ha-icon icon="mdi:cog"></ha-icon></button>
+        </div>
+      </div>
+      <div class="kp">${this._kpis().map((x, i) => `<button type="button" class="k" data-open="${x[0]}" style="--k:${x[4]};animation-delay:${i * 0.05}s"><ha-icon icon="${x[1]}"></ha-icon><b>${esc(x[2])}</b><span>${esc(x[3])}</span></button>`).join("")}</div>
+      <div class="sc-ft">${esc(this._T("updated_at", { t: aggT }))}</div>
+    </div>`;
+  }
+
+  _tileClick(e) {
+    const act = e.target.closest("[data-act]");
+    if (act) {
+      e.stopPropagation();
+      if (act.dataset.act === "refresh") this._refresh(act);
+      else if (act.dataset.act === "settings") this._openSettings();
+      return;
+    }
+    if (!this._dev || !this._S("aggiornato")) return;
+    const op = e.target.closest("[data-open]");
+    this._openDay(op ? op.dataset.open : "");
+  }
+
+  _refresh(btn) {
+    if (btn) btn.classList.add("spin");
+    const id = this._ents.aggiorna;
+    if (id) this._hass.callService("button", "press", {}, { entity_id: id });
+    else this._hass.callService("nuvola_registro", "aggiorna", {});
+    setTimeout(() => btn && btn.classList.remove("spin"), 4000);
+  }
+
+  // ------------------------------------------------------------ pop-up
+  _overlay(kind) {
+    let o = this._root.querySelector(`.sc-ov[data-kind="${kind}"]`);
+    if (!o) {
+      o = document.createElement("div");
+      o.className = "sc-ov";
+      o.dataset.kind = kind;
+      o.hidden = true;
+      this._root.appendChild(o);
+      o.addEventListener("click", (e) => {
+        if (e.target.closest("[data-close]")) this._close(kind);
+        else this._overlayClick(kind, e);
+      });
+      o.addEventListener("change", (e) => kind === "set" && this._settingChange(e));
+      o.addEventListener("keydown", (e) => e.key === "Escape" && this._close(kind));
+    }
+    return o;
+  }
+
+  _close(kind) {
+    const o = this._root.querySelector(`.sc-ov[data-kind="${kind}"]`);
+    if (o) o.hidden = true;
+  }
+
+  _head(title) {
+    return `<div class="sc-oh"><h3>${esc(title)}</h3><button type="button" class="sc-ib" data-close title="${esc(this._T("close"))}"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
+  }
+
+  _refreshOverlays() {
+    const d = this._root.querySelector('.sc-ov[data-kind="day"]');
+    if (d && !d.hidden) this._fillDay(d);
+    const s = this._root.querySelector('.sc-ov[data-kind="set"]');
+    if (s && !s.hidden) {
+      const sig = JSON.stringify(this._A("impostazioni")) + shcLang(this._hass);
+      const foc = this._root.activeElement;
+      if (sig !== this._setSig && !(foc && s.contains(foc) && /INPUT|TEXTAREA|SELECT/.test(foc.tagName))) this._fillSettings(s);
+    }
+  }
+
+  _openDay(sezione) {
+    const o = this._overlay("day");
+    this._fillDay(o);
+    o.hidden = false;
+    if (sezione) {
+      const t = o.querySelector(`[data-sec="${sezione}"]`);
+      if (t) setTimeout(() => t.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
+    } else o.scrollTop = 0;
+  }
+
+  _box(sec, ic, col, tit, bad, html) {
+    return `<div class="bx" data-sec="${sec}" style="--b:${col}"><div class="bh"><ha-icon icon="${ic}"></ha-icon><b>${esc(tit)}</b>${bad ? `<span>${esc(bad)}</span>` : ""}</div>${html}</div>`;
+  }
+
+  _fillDay(o) {
+    const keep = o.scrollTop;
+    const T = (k, v) => this._T(k, v);
+    const vuoto = (t) => `<div class="vu">${esc(t)}</div>`;
+    const info = this._A("aggiornato");
+    const voti = this._A("ultimo_voto").voti || [];
+    const cd = this._A("compiti_domani");
+    const comp = this._A("compiti").compiti || [];
+    const com = this._A("comunicazioni");
+    const ncom = (this._num(com.eventi) || 0) + (this._num(com.bacheca) || 0);
+    const ev = this._A("prossimo_evento").eventi || [];
+    const ass = this._A("assenze");
+    const medie = this._A("media").medie || {};
+    const lez = this._A("lezioni_oggi").lezioni || [];
+    const ela = ass.elenco || [];
+    const note = this._A("note").note || [];
+    const dap = this._A("pagamenti").da_pagare || [];
+    const st = this._status();
+    const mon = (d) => new Date(d + "T12:00:00").toLocaleDateString(this._loc(), { month: "short" }).replace(/\./g, "");
+    const dayN = (d) => new Date(d + "T12:00:00").getDate();
+
+    const lezHtml = lez.length
+      ? lez.map((l) => `<div class="ri"><span class="or">${l.ora ? l.ora + "ª" : ""}<small>${esc(l.inizio || "")}</small></span><div><b>${esc(l.materia || "—")}</b>${l.argomento ? `<p>${esc(l.argomento)}</p>` : ""}${l.docente ? `<small>${esc(l.docente)}</small>` : ""}</div></div>`).join("")
+      : vuoto(T("empty_lessons"));
+    const giorni = {};
+    comp.forEach((c) => (giorni[c.data] = giorni[c.data] || []).push(c));
+    const compHtml = Object.keys(giorni).length
+      ? Object.keys(giorni).sort().map((d) => `<div class="gi ${d === cd.giorno ? "cald" : ""}">${esc(this._rel(d))}</div>` + giorni[d].map((c) => `<div class="cp"><span class="pi">${esc(c.materia || "—")}</span><p>${esc(c.testo)}</p>${c.allegati ? `<small>📎 ${esc(T("attach", { n: c.allegati }))}</small>` : ""}</div>`).join("")).join("")
+      : vuoto(T("empty_homework"));
+    const votiHtml = voti.length
+      ? voti.slice(0, 12).map((v) => `<div class="vo"><span class="bo" style="--v:${this._col(this._num(v.numero))};${String(v.voto).length > 3 ? "font-size:11px" : ""}">${esc(v.voto)}</span><div><b>${esc(v.materia)}</b> <small>${esc(this._gd(v.data))}${v.tipo ? " · " + esc(v.tipo) : ""}${v.fa_media === false ? " · " + esc(T("no_avg")) : ""}</small>${v.descrizione ? `<p>${esc(v.descrizione)}</p>` : ""}</div></div>`).join("")
+      : vuoto(T("empty_votes"));
+    const medHtml = Object.keys(medie).length ? `<div class="me">${Object.entries(medie).map(([m, n]) => `<div class="mr"><span>${esc(m)}</span><i><u style="width:${Math.max(4, Math.min(100, n * 10))}%;--v:${this._col(n)}"></u></i><b>${this._virg(n)}</b></div>`).join("")}</div>` : "";
+    const evHtml = ev.length
+      ? ev.slice(0, 10).map((e) => `<div class="ev"><span class="da"><b>${dayN(e.data)}</b>${esc(mon(e.data))}</span><div><b>${esc(e.titolo || e.tipo)}</b> <small>${esc(this._rel(e.data))}${e.ora ? " · " + esc(e.ora) : ""}${e.tipo && e.titolo ? " · " + esc(e.tipo) : ""}</small>${e.descrizione ? `<p>${esc(e.descrizione)}</p>` : ""}</div></div>`).join("")
+      : vuoto(T("empty_events"));
+    const assHtml = `<div class="ac"><span><b>${this._num(ass.assenze) || 0}</b>${esc(T("absences_l"))}</span><span><b>${this._num(ass.ritardi) || 0}</b>${esc(T("delays_l"))}</span><span><b>${this._num(ass.uscite) || 0}</b>${esc(T("exits_l"))}</span>${this._num(ass.da_giustificare) ? `<span class="gz"><b>${ass.da_giustificare}</b>${esc(T("to_justify"))}</span>` : ""}</div>` +
+      ela.slice(0, 8).map((a) => `<div class="ri"><span class="or" style="min-width:74px">${esc(this._gd(a.data))}</span><div><b>${esc(String(a.tipo || "").replace("_", " ").toLowerCase())}</b>${a.ora ? ` <small>${esc(T("at"))} ${esc(a.ora)}</small>` : ""}${a.da_giustificare ? ` <span class="pi gz">${esc(T("to_justify"))}</span>` : a.giustificata ? ` <small>✓ ${esc(T("justified"))}</small>` : ""}</div></div>`).join("");
+    const noteHtml = note.length ? note.slice(0, 8).map((n) => `<div class="cp"><span class="pi">${esc(this._gd(n.data))}${n.materia ? " · " + esc(n.materia) : ""}</span><p>${esc(n.testo)}</p>${n.docente ? `<small>${esc(n.docente)}</small>` : ""}</div>`).join("") : vuoto(T("empty_notes"));
+    const pagHtml = dap.length ? dap.map((p) => `<div class="ri"><span class="or" style="min-width:74px">${esc(p.importo || "")}</span><div><b>${esc(p.causale)}</b><small> ${esc(T("due", { d: this._gd(p.scadenza) }))}</small></div></div>`).join("") : vuoto(T("empty_pay"));
+    const agg = this._S("aggiornato")?.state ? new Date(this._S("aggiornato").state) : null;
+    const aggT = agg && !isNaN(agg) ? agg.toLocaleTimeString(this._loc(), { hour: "2-digit", minute: "2-digit" }) : "—";
+    const media = this._S("media")?.state;
+
+    o.innerHTML = `${this._head(T("school_of", { n: this._name() }))}<div class="sc-ob">
+      <div class="hero">${this._avatar()}<div><div class="hn">${esc(this._name())}</div>
+        <div class="hs">${info.classe ? `${esc(T("class_"))} <b>${esc(info.classe)}</b> · ` : ""}${esc(info.scuola || "")}</div>
+        <div class="sc-pill" style="--g:${st.col}"><ha-icon icon="${st.ic}"></ha-icon><b>${esc(st.txt)}</b></div></div></div>
+      <div class="kp">${this._kpis().map((x, i) => `<div class="k" style="--k:${x[4]};animation-delay:${i * 0.05}s"><ha-icon icon="${x[1]}"></ha-icon><b>${esc(x[2])}</b><span>${esc(x[3])}</span></div>`).join("")}</div>
+      <div class="gr">
+        ${!this._hidden("compiti") ? this._box("compiti", "mdi:book-open-variant", "#40C4FF", T("box_homework"), comp.length ? T("box_homework_n", { n: comp.length }) : "", compHtml) : ""}
+        ${!this._hidden("argomenti") ? this._box("lezioni", "mdi:human-male-board", "#B388FF", T("box_lessons"), lez.length ? T("box_hours", { n: lez.length }) : "", lezHtml) : ""}
+        ${!this._hidden("voti") ? this._box("voti", "mdi:star-circle", "#69F0AE", T("box_votes"), media ? T("box_avg", { v: this._virg(media) }) : "", medHtml + votiHtml) : ""}
+        ${!(this._hidden("eventi_classe") && this._hidden("eventi_alunno")) ? this._box("eventi", "mdi:calendar-star", "#FF80AB", T("box_events"), ev.length ? String(ev.length) : "", evHtml) : ""}
+        ${!this._hidden("assenze") ? this._box("assenze", "mdi:account-off", "#FF8A80", T("box_abs"), "", assHtml) : ""}
+        ${!this._hidden("note") ? this._box("note", "mdi:alert-circle-outline", "#FFAB40", T("box_notes"), note.length ? String(note.length) : "", noteHtml) : ""}
+        ${!this._hidden("pagamenti") ? this._box("pagamenti", "mdi:cash-clock", "#FFD740", T("box_pay"), dap.length ? T("box_pay_n", { n: dap.length }) : "", pagHtml) : ""}
+      </div>
+      <div class="ft" data-sec="comunicazioni">${esc(T("updated_at", { t: aggT }))}${ncom ? ` · <b>${esc(T("comms", { n: ncom }))}</b>` : ""} · <a href="https://nuvola.madisoft.it" target="_blank" rel="noopener">${esc(T("open_nuvola"))} ↗</a></div>
+      <div class="sc-act"><button type="button" class="sc-btn" data-act2="refresh"><ha-icon icon="mdi:cloud-refresh"></ha-icon>${esc(T("refresh"))}</button><button type="button" class="sc-btn alt" data-act2="settings"><ha-icon icon="mdi:cog"></ha-icon>${esc(T("settings"))}</button></div>
+    </div>`;
+    o.scrollTop = keep;
+  }
+
+  _overlayClick(kind, e) {
+    const a = e.target.closest("[data-act2]");
+    if (kind === "day" && a) {
+      if (a.dataset.act2 === "refresh") this._refresh(null);
+      else if (a.dataset.act2 === "settings") this._openSettings();
+      return;
+    }
+    if (kind === "set") this._settingClick(e);
+  }
+
+  // ------------------------------------------------------------ impostazioni
+  _openSettings() {
+    const o = this._overlay("set");
+    this._openSecs = this._openSecs || new Set(["foto"]);
+    this._fillSettings(o);
+    o.hidden = false;
+    o.scrollTop = 0;
+  }
+
+  _notifyServices() {
+    const all = Object.keys(this._hass.services?.notify || {}).filter((n) => !["notify", "send_message", "persistent_notification"].includes(n));
+    return all.sort((a, b) => Number(b.startsWith("mobile_app_")) - Number(a.startsWith("mobile_app_")) || a.localeCompare(b));
+  }
+
+  _sw(path, on, label, hint) {
+    return `<div class="st-r"><label>${esc(label)}${hint ? `<small>${esc(hint)}</small>` : ""}</label><span class="sw"><input type="checkbox" data-p="${path}" data-t="bool"${on ? " checked" : ""}><i></i></span></div>`;
+  }
+
+  _timeRow(path, v, label, extra) {
+    return `<div class="st-r"><label>${esc(label)}</label><input type="time" data-p="${path}" data-t="time" value="${esc(v)}">${extra || ""}</div>`;
+  }
+
+  _numRow(path, v, label, min, max, step, unit) {
+    return `<div class="st-r"><label>${esc(label)}</label><input type="number" data-p="${path}" data-t="num" min="${min}" max="${max}" step="${step || 1}" value="${esc(v)}">${unit ? `<small>${esc(unit)}</small>` : ""}</div>`;
+  }
+
+  _fillSettings(o) {
+    const keep = o.scrollTop;
+    if (!o.hidden) this._openSecs = new Set([...o.querySelectorAll("details.st[open]")].map((d) => d.dataset.s));
+    const T = (k, v) => this._T(k, v);
+    const S = this._A("impostazioni");
+    this._setSig = JSON.stringify(S) + shcLang(this._hass);
+    if (!this._ents.impostazioni || !S.notifiche) {
+      o.innerHTML = `${this._head(T("s_title"))}<div class="sc-ob"><p class="vu">${esc(T("no_settings"))}</p></div>`;
+      return;
+    }
+    const n = S.notifiche;
+    const f = S.frequenza;
+    const c = S.calendario;
+    const gs = this._A("giorno_scuola");
+    const op = (k) => (this._openSecs.has(k) ? " open" : "");
+    const svcs = this._notifyServices();
+    const lbl = (s) => (s.startsWith("mobile_app_") ? "📱 " + s.slice(11).replace(/_/g, " ") : s.replace(/_/g, " "));
+    const dest = svcs.length
+      ? svcs.map((s) => `<div class="st-r"><label>${esc(lbl(s))}<small>notify.${esc(s)}</small></label><span class="sw"><input type="checkbox" data-dest="notify.${esc(s)}"${n.destinatari.includes("notify." + s) ? " checked" : ""}><i></i></span></div>`).join("")
+      : "";
+    const tipi = ["voto", "compito", "nota", "evento", "assenza", "pagamento"];
+    const rem = (key, lab, extra) =>
+      `${this._sw(`notifiche.${key}.attiva`, n[key].attiva, lab)}` + (n[key].attiva ? this._timeRow(`notifiche.${key}.ora`, n[key].ora, T("n_at")) + (extra || "") : "");
+    const nome = esc(this._name());
+    const stato = gs.motivo ? `${esc(gs.motivo)}` : this._S("giorno_scuola")?.state === "on" ? esc(T("c_school")) : esc(T("weekend"));
+    const prox = (gs.prossime_vacanze || []).map((v) => `<div class="st-r"><label>${esc(v.nome)}<small>${esc(this._gd(v.da))}${v.a !== v.da ? " → " + esc(this._gd(v.a)) : ""}</small></label></div>`).join("");
+    const photoFixed = !!this._config.image;
+    const foto = S.foto || "";
+
+    o.innerHTML = `${this._head(T("s_title") + " · " + this._name())}<div class="sc-ob">
+      <details class="st" data-s="foto"${op("foto")}><summary><ha-icon icon="mdi:camera-account"></ha-icon>${esc(T("s_photo"))}</summary><div class="st-b">
+        <div class="ph">${this._avatar()}<div>
+          ${photoFixed ? `<div class="st-n">${esc(T("s_photo_cfg"))}</div>` : `<button type="button" class="sc-btn sm" data-act3="photo"><ha-icon icon="mdi:image-plus"></ha-icon>${esc(T("s_photo_pick"))}</button>${foto ? ` <button type="button" class="sc-btn alt sm" data-act3="photo_rm">${esc(T("s_photo_remove"))}</button>` : ""}<div class="st-n">${esc(T("s_photo_hint"))}</div>`}
+          <input type="file" accept="image/*" class="sc-file" hidden></div></div></div></details>
+
+      <details class="st" data-s="notif"${op("notif")}><summary><ha-icon icon="mdi:bell-ring"></ha-icon>${esc(T("s_notif"))}</summary><div class="st-b">
+        <div class="st-h">${esc(T("s_to"))}</div>${dest}
+        ${n.destinatari.length ? `<div class="st-r"><button type="button" class="sc-btn sm" data-act3="test"><ha-icon icon="mdi:bell-check"></ha-icon>${esc(T("s_test"))}</button></div>` : `<p class="st-n">${esc(T("s_to_none"))}</p>`}
+        <div class="st-h">${esc(T("n_news"))}</div>${this._sw("notifiche.novita.attiva", n.novita.attiva, T("n_news"), T("n_news_hint"))}
+        ${n.novita.attiva ? `<div class="st-sub">${tipi.map((t) => `<button type="button" class="chip${n.novita.tipi[t] ? " on" : ""}" data-chip="notifiche.novita.tipi.${t}">${esc(T("t_" + t))}</button>`).join("")}</div>` : ""}
+        ${rem("compiti_domani", T("n_hw"))}${rem("evento_domani", T("n_ev"))}${rem("comunicazioni", T("n_com"))}${rem("da_giustificare", T("n_just"))}
+        ${rem("pagamento_scadenza", T("n_pay"), this._numRow("notifiche.pagamento_scadenza.giorni", n.pagamento_scadenza.giorni, T("n_pay_days"), 0, 30))}
+        <div class="st-h">${esc(T("n_low"))}</div>${this._sw("notifiche.voto_soglia.attiva", n.voto_soglia.attiva, T("n_low"))}
+        ${n.voto_soglia.attiva ? this._numRow("notifiche.voto_soglia.soglia", n.voto_soglia.soglia, T("n_low_v"), 1, 10, 0.5) : ""}
+        <div class="st-h">${esc(T("n_quiet"))}</div>${this._sw("notifiche.silenzio.attiva", n.silenzio.attiva, T("n_quiet"), T("n_quiet_hint"))}
+        ${n.silenzio.attiva ? this._timeRow("notifiche.silenzio.da", n.silenzio.da, T("n_from")) + this._timeRow("notifiche.silenzio.a", n.silenzio.a, T("n_until")) : ""}
+        <p class="st-n">${esc(T("n_vac"))}</p>
+      </div></details>
+
+      <details class="st" data-s="freq"${op("freq")}><summary><ha-icon icon="mdi:cloud-sync"></ha-icon>${esc(T("s_freq"))}</summary><div class="st-b">
+        <div class="st-h">${esc(T("f_days"))}</div>
+        <div class="st-sub" style="padding-left:0">${[0, 1, 2, 3, 4, 5, 6].map((d) => `<button type="button" class="chip${f.giorni.includes(d) ? " on" : ""}" data-day="${d}">${esc(T("d" + d))}</button>`).join("")}</div>
+        ${this._numRow("frequenza.ora_inizio", f.ora_inizio, T("f_from"), 0, 24)}${this._numRow("frequenza.ora_fine", f.ora_fine, T("f_to"), 0, 24)}
+        ${this._numRow("frequenza.intervallo_attivo", f.intervallo_attivo, T("f_active"), 1, 720, 1, T("min"))}
+        ${this._numRow("frequenza.intervallo_fuori", f.intervallo_fuori, T("f_off"), 1, 1440, 1, T("min"))}
+        ${this._numRow("frequenza.intervallo_vacanza", f.intervallo_vacanza, T("f_vac"), 5, 1440, 1, T("min"))}
+      </div></details>
+
+      <details class="st" data-s="cal"${op("cal")}><summary><ha-icon icon="mdi:calendar-month"></ha-icon>${esc(T("s_cal"))}</summary><div class="st-b">
+        <div class="st-r"><label>${esc(T("c_today"))}<small>${stato}</small></label></div>
+        ${gs.inizio_anno ? `<p class="st-n">${esc(T("c_year", { a: this._gd(gs.inizio_anno), b: this._gd(gs.fine_anno) }))}</p>` : ""}
+        ${prox ? `<div class="st-h">${esc(T("c_next"))}</div>${prox}` : ""}
+        <p class="st-n">${esc(T("c_hint"))}</p>
+        ${this._sw("calendario.usa_standard", c.usa_standard, T("c_standard"))}${this._sw("calendario.carnevale", c.carnevale, T("c_carn"))}${this._sw("calendario.sabato_scuola", c.sabato_scuola, T("c_sat"))}
+        <div class="st-r"><label>${esc(T("c_start"))}</label><input type="date" data-p="calendario.inizio_anno" data-t="text" value="${esc(c.inizio_anno)}"></div>
+        <div class="st-r"><label>${esc(T("c_end"))}</label><input type="date" data-p="calendario.fine_anno" data-t="text" value="${esc(c.fine_anno)}"></div>
+        <div class="st-r"><label>${esc(T("c_patron"))}</label><input type="text" data-p="calendario.festa_patrono" data-t="text" value="${esc(c.festa_patrono)}" placeholder="01-31"></div>
+        <div class="st-r"><label>${esc(T("c_extra"))}</label><textarea data-p="calendario.vacanze_extra" data-t="text">${esc(c.vacanze_extra)}</textarea></div>
+      </div></details>
+    </div>`;
+    o.scrollTop = keep;
+  }
+
+  _settingClick(e) {
+    const chip = e.target.closest("[data-chip]");
+    const day = e.target.closest("[data-day]");
+    const act = e.target.closest("[data-act3]");
+    if (chip) {
+      this._save(this._nest(chip.dataset.chip, !chip.classList.contains("on")));
+    } else if (day) {
+      const cur = new Set(this._A("impostazioni").frequenza?.giorni || []);
+      const d = Number(day.dataset.day);
+      cur.has(d) ? cur.delete(d) : cur.add(d);
+      this._save({ frequenza: { giorni: [...cur].sort() } });
+    } else if (act) {
+      const a = act.dataset.act3;
+      if (a === "photo") act.closest(".ph").querySelector(".sc-file").click();
+      else if (a === "photo_rm") this._save({ foto: "" });
+      else if (a === "test") this._test();
+    }
+  }
+
+  _settingChange(e) {
+    const el = e.target;
+    if (el.classList.contains("sc-file")) {
+      const f = el.files?.[0];
+      if (f) this._upload(f);
+      return;
+    }
+    if (el.dataset.dest !== undefined) {
+      const lista = [...el.closest("details").querySelectorAll("input[data-dest]")].filter((x) => x.checked).map((x) => x.dataset.dest);
+      this._save({ notifiche: { destinatari: lista } });
+      return;
+    }
+    const p = el.dataset.p;
+    if (!p) return;
+    const t = el.dataset.t;
+    let v = el.type === "checkbox" ? el.checked : el.value;
+    if (t === "num") {
+      v = parseFloat(String(v).replace(",", "."));
+      if (!Number.isFinite(v)) return;
+    }
+    if (t === "time" && !/^\d{1,2}:\d{2}$/.test(v)) return;
+    this._save(this._nest(p, v));
+  }
+
+  _nest(path, val) {
+    return path.split(".").reduceRight((acc, k) => ({ [k]: acc }), val);
+  }
+
+  async _save(parziale) {
+    this._setSig = null;
+    try {
+      await this._hass.callService("nuvola_registro", "imposta", { impostazioni: parziale }, { entity_id: this._ents.impostazioni });
+      this._toast(this._T("saved"));
+    } catch (err) {
+      this._toast(this._T("save_err"), true);
+    }
+  }
+
+  async _test() {
+    try {
+      await this._hass.callService("nuvola_registro", "prova_notifica", {}, { entity_id: this._ents.impostazioni });
+      this._toast(this._T("s_test_ok"));
+    } catch (err) {
+      this._toast(this._T("save_err"), true);
+    }
+  }
+
+  _toast(txt, err) {
+    const o = this._root.querySelector('.sc-ov[data-kind="set"]') || this._root;
+    o.querySelectorAll(".toast").forEach((x) => x.remove());
+    const t = document.createElement("div");
+    t.className = "toast" + (err ? " err" : "");
+    t.textContent = txt;
+    o.appendChild(t);
+    setTimeout(() => t.remove(), 1800);
+  }
+
+  // ridimensiona a 700 px (JPEG) e carica con la stessa API delle foto persona di Home Assistant
+  async _upload(f) {
+    this._toast(this._T("s_photo_up"));
+    try {
+      const bmp = await createImageBitmap(f);
+      const k = Math.min(1, 700 / Math.max(bmp.width, bmp.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(bmp.width * k);
+      cv.height = Math.round(bmp.height * k);
+      cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+      if (bmp.close) bmp.close();
+      const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.86));
+      const fd = new FormData();
+      fd.append("file", blob, "scuola.jpg");
+      const token = this._hass.auth?.data?.access_token;
+      const res = await fetch("/api/image/upload", { method: "POST", body: fd, headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!res.ok) throw new Error("upload " + res.status);
+      const j = await res.json();
+      if (!j.id) throw new Error("no id");
+      await this._save({ foto: `/api/image/serve/${j.id}/original` });
+    } catch (e) {
+      this._toast(this._T("s_photo_err"), true);
+    }
+  }
+}
+
+class ShcSchoolCardEditor extends ShcSimpleCardEditorBase {
+  _autoValue() {
+    return "";
+  }
+  // l'elenco degli alunni dipende da hass: si ridisegna quando cambia
+  set hass(h) {
+    super.hass = h;
+    const sig = shcScDevices(h).map((d) => d.id + d.name).join("|");
+    if (sig !== this._devSig) {
+      this._devSig = sig;
+      if (this._config) this._render();
+    }
+  }
+  get hass() {
+    return this._hass;
+  }
+  get schema() {
+    const T = (k) => shcSc(this._hass, k);
+    const devs = this._hass ? shcScDevices(this._hass) : [];
+    return [
+      { title: T("ed_basic"), fields: [
+        { key: "_hint", kind: "hint", label: T("ed_hint") },
+        { key: "device_id", label: T("ed_device"), kind: "select", options: [{ value: "", label: T("ed_auto") }, ...devs.map((d) => ({ value: d.id, label: d.name }))] },
+        { key: "name", label: T("ed_name"), kind: "text" },
+        { key: "image", label: T("ed_image"), kind: "text", hint: T("ed_image_hint") },
+      ]},
+    ];
+  }
+}
+customElements.define("shc-school-card-editor", ShcSchoolCardEditor);
+customElements.define("shc-school-card", ShcSchoolCard);
+window.customCards = window.customCards || [];
+window.customCards.push({
+  type: "shc-school-card",
+  name: "Scuola (Nuvola)",
+  description: "Registro elettronico Nuvola: voti, compiti, lezioni, eventi, assenze, note, comunicazioni e pagamenti, con foto, notifiche, frequenza di aggiornamento e calendario scolastico",
+  author: "Simonz82",
+});
+// ===== shc-school-card END =====
+
 // -----------------------------------------------------------------------
 // Opzioni comuni (1.30.0): image_scale su tutte le card con immagine/disegno (.shc-ap-hero),
 // campi comuni dell'editor visuale. Senza image_scale la card e' identica a prima.

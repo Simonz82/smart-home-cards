@@ -1,5 +1,12 @@
 # Changelog
 
+## UNRELEASED (prepared 2026-12-10) - 1.42.0: new school register card `shc-school-card` (Nuvola / Madisoft)
+
+- **New `shc-school-card`**: the Nuvola (Madisoft) school register in one card. Card with photo, name, class, "today at school / absent / holiday" status and six shortcuts (homework, last grade, average, next event, messages, absences); tap for the full-screen day pop-up (homework, today's lessons, grades with averages per subject, events and tests, absences and delays, notes, payments, last update, refresh button). Sections the school does not use are hidden by themselves.
+- **Visual editor**: pick the student (Nuvola device), display name, optional photo address. Entities are found by themselves from the device, nothing to replace in YAML.
+- **Settings from the card (gear)**: photo (upload from the phone/computer, stored in Home Assistant), **notifications** (recipients among your `notify` services, news by type, homework for tomorrow, test or event tomorrow, unread messages, absence to justify, payment due, grade below a threshold, quiet hours with delivery in the morning), **refresh frequency** (days, active time window, minutes inside / outside / on holidays) and **school calendar** (Italian holidays, Easter, typical Lombardy breaks, Ambrosian carnival, own periods).
+- Needs the `nuvola_registro` custom integration (version 0.2.0 or newer, which adds notifications, frequency, calendar and the "School day" sensor). See `docs/scuola-nuvola.md`.
+
 ## 2026-12-09 - 1.41.0: water card settings pop-up - vacation mode switch and clearer layout (discussion #32)
 
 - **`shc-water-card` - Vacation mode switch**: the settings pop-up (gear) now has a **Vacation mode** section with an on/off switch for `vacation_entity` (default `input_boolean.acqua_vacanza`; `input_boolean` or `switch` can be toggled, any other entity is shown read-only) and the vacation minutes / litres thresholds under it. The pop-up refreshes by itself when the switch changes. Section text in it / en / nl.
