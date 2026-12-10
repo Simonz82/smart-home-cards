@@ -1,6 +1,6 @@
 # Changelog
 
-## UNRELEASED (prepared 2026-12-10) - 1.42.0: new school register card `shc-school-card` (Nuvola / Madisoft)
+## 2026-12-10 - 1.42.0: new school register card `shc-school-card` (Nuvola / Madisoft)
 
 - **New `shc-school-card`**: the Nuvola (Madisoft) school register in one card. Card with photo, name, class, "today at school / absent / holiday" status and six shortcuts (homework, last grade, average, next event, messages, absences); tap for the full-screen day pop-up (homework, today's lessons, grades with averages per subject, events and tests, absences and delays, notes, payments, last update, refresh button). Sections the school does not use are hidden by themselves.
 - **Visual editor**: pick the student (Nuvola device), display name, optional photo address. Entities are found by themselves from the device, nothing to replace in YAML.

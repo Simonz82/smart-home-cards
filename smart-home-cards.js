@@ -25361,7 +25361,7 @@ class ShcSchoolCard extends HTMLElement {
     const dayN = (d) => new Date(d + "T12:00:00").getDate();
 
     const lezHtml = lez.length
-      ? lez.map((l) => `<div class="shc-sc-it"><span class="shc-sc-n" style="min-width:44px">${l.ora ? l.ora + "ª" : ""}<br><small>${esc(l.inizio || "")}</small></span><div><b>${esc(l.materia || "—")}</b>${l.argomento ? `<p>${esc(l.argomento)}</p>` : ""}${l.docente ? `<div><small>${esc(l.docente)}</small></div>` : ""}</div></div>`).join("")
+      ? lez.map((l) => `<div class="shc-sc-it"><span class="shc-sc-n" style="min-width:44px">${l.ora ? esc(l.ora) + "ª" : ""}<br><small>${esc(l.inizio || "")}</small></span><div><b>${esc(l.materia || "—")}</b>${l.argomento ? `<p>${esc(l.argomento)}</p>` : ""}${l.docente ? `<div><small>${esc(l.docente)}</small></div>` : ""}</div></div>`).join("")
       : vuoto(T("empty_lessons"));
     const giorni = {};
     comp.forEach((c) => (giorni[c.data] = giorni[c.data] || []).push(c));
@@ -25633,6 +25633,7 @@ class ShcSchoolCard extends HTMLElement {
       cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
       if (bmp.close) bmp.close();
       const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.86));
+      if (!blob) throw new Error("blob");
       const fd = new FormData();
       fd.append("file", blob, "scuola.jpg");
       const token = this._hass.auth?.data?.access_token;
