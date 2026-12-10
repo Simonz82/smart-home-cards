@@ -1,5 +1,11 @@
 # Changelog
 
+## UNRELEASED (prepared 2026-12-10) - 1.42.1: school card pop-ups centred and scrolling, full-day view option
+
+- **`shc-school-card` - pop-ups (day, settings)**: they are now mounted on the page itself (own shadow root, same style), so they stay **centred on the screen** even when the card sits inside a container that moves `position: fixed` (sections views, browser_mod pop-ups) - before they could appear shifted to the top. Maximum height = screen minus margins, the dialog scrolls inside (touch scrolling, `overscroll-behavior: contain`), the header with the close button stays visible, the page below does not scroll. Checked at 412 px and 1024 px.
+- **`shc-school-card` - `full_view: true`**: shows the whole day (homework, lessons, grades, events, absences, notes, payments) directly under the tile, no pop-up - for a dedicated view like the appliance views. The tile rows scroll to their section; the gear still opens the settings pop-up. Visual editor: "Show the full day right away".
+- The stat boxes of the day wrap on narrow screens instead of being cut.
+
 ## 2026-12-10 - 1.42.0: new school register card `shc-school-card` (Nuvola / Madisoft)
 
 - **New `shc-school-card`**: the Nuvola (Madisoft) school register in one card. Card with photo, name, class, "today at school / absent / holiday" status and six shortcuts (homework, last grade, average, next event, messages, absences); tap for the full-screen day pop-up (homework, today's lessons, grades with averages per subject, events and tests, absences and delays, notes, payments, last update, refresh button). Sections the school does not use are hidden by themselves.

@@ -90,6 +90,7 @@ Le stesse impostazioni di frequenza e calendario si trovano anche in **Impostazi
 | `entity` | In alternativa: una qualsiasi entità dell'alunno |
 | `name` | Nome visualizzato (predefinito: il nome da Nuvola) |
 | `image` | Foto (indirizzo). Se c'è, ha la precedenza sulla foto scelta con l'ingranaggio |
+| `full_view` | `true` = mostra subito la giornata completa sotto la tessera, senza pop-up (utile in una vista dedicata, come quelle degli elettrodomestici) |
 | `exclude_people` | Persone da non far comparire tra i destinatari delle notifiche, per esempio `[person.auto, person.tablet]` (editor: elenco "Persone da escludere") |
 
 **EN** — Options: `device_id` (student/device, empty = first found), `entity` (any entity of the student), `name` (display name), `image` (photo address, wins over the photo chosen from the gear). Photo, notifications, refresh frequency and calendar are set from the gear on the card and stored by the integration. Without notify recipients nothing is sent. Holidays: closures announced by Nuvola are used automatically, plus Italian holidays, Easter and typical Lombardy breaks (indicative dates, editable).

@@ -24900,6 +24900,7 @@ const SHC_SC_I18N = {
     b_school: "A scuola", b_absent: "Assente", b_weekend: "Weekend", b_holiday: "Vacanza", row_today: "Oggi", row_updated: "Aggiornato",
     s_push: "Push sul telefono", s_alexa: "Annuncio Alexa", s_people_hint: "Scegli le persone della casa: la notifica arriva sui loro telefoni.", s_rooms_hint: "Scegli dove far parlare Alexa.", s_none_dev: "Nessun telefono trovato per le persone di casa.",
     s_abs: "Assenze", s_abs_show: "Assenze da giustificare: mostra come problema", s_abs_hint: "Se spento (nascondi) spariscono l'avviso rosso e la notifica; il numero delle assenze resta visibile come dato normale.", ed_exclude: "Persone da escludere dalle notifiche", ed_exclude_item: "Persona",
+    ed_full: "Mostra subito la giornata completa", ed_full_hint: "Per una vista dedicata: sotto la tessera compaiono compiti, lezioni, voti, eventi, assenze, note e pagamenti, senza pop-up.",
     name: "Scuola", card_desc: "Registro elettronico Nuvola: voti, compiti, lezioni, eventi, assenze, note, comunicazioni e pagamenti, con foto, notifiche, frequenza di aggiornamento e calendario scolastico",
     missing: "Integrazione Nuvola non trovata. Aggiungila da Impostazioni > Dispositivi e servizi > Aggiungi integrazione > Nuvola, poi scegli qui l'alunno.",
     waiting: "in attesa dei dati…", today: "oggi", tomorrow: "domani", school_of: "Scuola {n}", class_: "Classe", at_school: "{n} ore di lezione oggi", no_lessons: "Nessuna lezione segnata oggi",
@@ -24931,6 +24932,7 @@ const SHC_SC_I18N = {
     b_school: "At school", b_absent: "Absent", b_weekend: "Weekend", b_holiday: "Holiday", row_today: "Today", row_updated: "Updated",
     s_push: "Phone push", s_alexa: "Alexa announcement", s_people_hint: "Pick the people of the house: the notification reaches their phones.", s_rooms_hint: "Pick where Alexa should speak.", s_none_dev: "No phone found for the people of the house.",
     s_abs: "Absences", s_abs_show: "Absences to justify: show as a problem", s_abs_hint: "When off (hide) the red notice and the notification disappear; the number of absences stays visible as normal data.", ed_exclude: "People to leave out of the notifications", ed_exclude_item: "Person",
+    ed_full: "Show the full day right away", ed_full_hint: "For a dedicated view: homework, lessons, grades, events, absences, notes and payments appear under the tile, no pop-up.",
     name: "School", card_desc: "Nuvola (Madisoft) school register: grades, homework, lessons, events, absences, notes, messages and payments, with photo, notifications, refresh frequency and school calendar",
     missing: "Nuvola integration not found. Add it from Settings > Devices & services > Add integration > Nuvola, then pick the student here.",
     waiting: "waiting for data…", today: "today", tomorrow: "tomorrow", school_of: "{n} at school", class_: "Class", at_school: "{n} lesson hours today", no_lessons: "No lessons recorded today",
@@ -25011,7 +25013,15 @@ button.shc-ap-cycle-row{font:inherit;color:inherit;text-align:left;cursor:pointe
 button.shc-ap-cycle-row b{font-weight:800}
 .shc-sc-foot{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:750;color:var(--shc-dim)}
 .shc-sc-card .shc-ap-badge.hol{background:#fef3c7;color:#b45309}
-.shc-sc-ov .shc-ap-dialog{width:min(720px,100%);max-height:min(88vh,860px)}
+.shc-ap-overlay.shc-sc-ov{padding:12px;overflow:hidden;overscroll-behavior:contain;align-items:center;justify-content:center}
+.shc-sc-ov .shc-ap-dialog{width:min(720px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;overflow:hidden}
+.shc-sc-ov .shc-ap-dialog-head{position:static;flex:0 0 auto}
+.shc-sc-ov .shc-ap-dialog-body,.shc-sc-fullbody{flex:1 1 auto;min-height:0}
+.shc-sc-ov .shc-ap-dialog-body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.shc-sc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.shc-sc-full{margin-top:10px}
+.shc-sc-fullbody{padding:14px 14px 16px;display:flex;flex-direction:column;gap:16px}
+@media (max-width:480px){.shc-ap-overlay.shc-sc-ov{padding:8px}.shc-sc-ov .shc-ap-dialog{max-height:calc(100dvh - 16px)}}
 .shc-sc-it{display:flex;gap:10px;padding:9px 11px;border-radius:13px;background:var(--shc-soft)}
 .shc-sc-it+.shc-sc-it{margin-top:6px}
 .shc-sc-it>div{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -25261,10 +25271,16 @@ class ShcSchoolCard extends HTMLElement {
         <div class="shc-ap-meter-row"><span>${esc(this._T("row_updated"))}</span><strong style="font-size:13.5px;font-weight:800">${esc(aggT)}</strong></div>
       </div></div>
       ${nj ? `<div class="shc-ap-warn"><ha-icon icon="mdi:alert-circle-outline" style="--mdc-icon-size:18px"></ha-icon>${esc(this._T("to_justify").replace(/^./, (c) => c.toUpperCase()))}: ${nj}</div>` : ""}
-    </article>`;
+    </article>${this._config.full_view ? `<article class="shc-ap-card shc-sc-full"><div class="shc-sc-fullbody">${this._dayBody(true)}</div></article>` : ""}`;
   }
 
   _tileClick(e) {
+    const a2 = e.target.closest("[data-act2]");
+    if (a2) {
+      if (a2.dataset.act2 === "refresh") this._refresh(null);
+      else if (a2.dataset.act2 === "settings") this._openSettings();
+      return;
+    }
     const act = e.target.closest("[data-act]");
     if (act) {
       e.stopPropagation();
@@ -25274,6 +25290,11 @@ class ShcSchoolCard extends HTMLElement {
     }
     if (!this._dev || !this._S("aggiornato")) return;
     const op = e.target.closest("[data-open]");
+    if (this._config.full_view) {
+      const t = op && op.dataset.open ? this._body.querySelector(`.shc-sc-full [data-sec="${op.dataset.open}"]`) : null;
+      if (t) t.scrollIntoView({ block: "start", behavior: "smooth" });
+      return;
+    }
     this._openDay(op ? op.dataset.open : "");
   }
 
@@ -25286,26 +25307,65 @@ class ShcSchoolCard extends HTMLElement {
   }
 
   // ------------------------------------------------------------ pop-up (stesso overlay/dialog delle altre card)
+  // Il pop-up vive in un elemento figlio di <body> (con il suo shadow root e lo stesso STYLE): cosi' resta centrato nello schermo anche
+  // quando la card sta dentro un contenitore con contain / transform (viste a sezioni, pop-up di browser_mod) che sposterebbe un fixed.
   _overlay(kind) {
-    let o = this._root.querySelector(`.shc-ap-overlay[data-kind="${kind}"]`);
+    this._ovs = this._ovs || {};
+    let o = this._ovs[kind];
     if (!o) {
+      const host = document.createElement("div");
+      host.className = "shc-sc-host";
+      host.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:none";
+      const sr = host.attachShadow({ mode: "open" });
+      sr.innerHTML = `<style>${STYLE}${SHC_SC_STYLE}</style>`;
       o = document.createElement("div");
       o.className = "shc-ap-overlay shc-sc-ov";
       o.dataset.kind = kind;
       o.hidden = true;
-      this._root.appendChild(o);
+      sr.appendChild(o);
+      document.body.appendChild(host);
+      o._host = host;
+      o._sr = sr;
+      this._ovs[kind] = o;
       o.addEventListener("click", (e) => {
         if (e.target === o || e.target.closest("[data-close]")) this._close(kind);
         else this._overlayClick(kind, e);
       });
       o.addEventListener("change", (e) => kind === "set" && this._settingChange(e));
+      // niente scorrimento della pagina sotto: lo sfondo non scorre
+      const stop = (e) => e.target === o && e.preventDefault();
+      o.addEventListener("touchmove", stop, { passive: false });
+      o.addEventListener("wheel", stop, { passive: false });
     }
     return o;
   }
 
+  _show(o, on) {
+    o.hidden = !on;
+    o._host.style.display = on ? "block" : "none";
+    const any = Object.values(this._ovs || {}).some((x) => !x.hidden);
+    if (any && !this._lock) {
+      this._lock = { b: document.body.style.overflow, h: document.documentElement.style.overflow };
+      document.body.style.overflow = "hidden";
+      document.documentElement.style.overflow = "hidden";
+    } else if (!any && this._lock) {
+      document.body.style.overflow = this._lock.b;
+      document.documentElement.style.overflow = this._lock.h;
+      this._lock = null;
+    }
+  }
+
   _close(kind) {
-    const o = this._root.querySelector(`.shc-ap-overlay[data-kind="${kind}"]`);
-    if (o) o.hidden = true;
+    const o = this._ovs?.[kind];
+    if (o) this._show(o, false);
+  }
+
+  disconnectedCallback() {
+    for (const k of Object.keys(this._ovs || {})) {
+      this._show(this._ovs[k], false);
+      this._ovs[k]._host.remove();
+    }
+    this._ovs = {};
   }
 
   _dlg(title, body) {
@@ -25313,12 +25373,12 @@ class ShcSchoolCard extends HTMLElement {
   }
 
   _refreshOverlays() {
-    const d = this._root.querySelector('.shc-ap-overlay[data-kind="day"]');
+    const d = this._ovs?.day;
     if (d && !d.hidden) this._fillDay(d);
-    const s = this._root.querySelector('.shc-ap-overlay[data-kind="set"]');
+    const s = this._ovs?.set;
     if (s && !s.hidden) {
       const sig = JSON.stringify(this._A("impostazioni")) + shcLang(this._hass);
-      const foc = this._root.activeElement;
+      const foc = s._sr.activeElement;
       if (sig !== this._setSig && !(foc && s.contains(foc) && /INPUT|TEXTAREA|SELECT/.test(foc.tagName))) this._fillSettings(s);
     }
   }
@@ -25326,8 +25386,8 @@ class ShcSchoolCard extends HTMLElement {
   _openDay(sezione) {
     const o = this._overlay("day");
     this._fillDay(o);
-    o.hidden = false;
-    const dlg = o.querySelector(".shc-ap-dialog");
+    this._show(o, true);
+    const dlg = o.querySelector(".shc-ap-dialog-body");
     if (sezione) {
       const t = o.querySelector(`[data-sec="${sezione}"]`);
       if (t) setTimeout(() => t.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
@@ -25338,9 +25398,7 @@ class ShcSchoolCard extends HTMLElement {
     return `<div class="shc-ap-sec" data-sec="${sec}"><div class="shc-ap-sec-cap" style="display:flex;justify-content:space-between;gap:8px"><span>${esc(tit)}</span>${bad ? `<span class="shc-sc-n">${esc(bad)}</span>` : ""}</div>${html}</div>`;
   }
 
-  _fillDay(o) {
-    const dlg = o.querySelector(".shc-ap-dialog");
-    const keep = dlg ? dlg.scrollTop : 0;
+  _dayBody(inline) {
     const T = (k, v) => this._T(k, v);
     const vuoto = (t) => `<div class="shc-sc-vu">${esc(t)}</div>`;
     const info = this._A("aggiornato");
@@ -25375,7 +25433,7 @@ class ShcSchoolCard extends HTMLElement {
     const evHtml = ev.length
       ? ev.slice(0, 10).map((e) => `<div class="shc-sc-it"><span class="shc-sc-da"><b>${dayN(e.data)}</b>${esc(mon(e.data))}</span><div><b>${esc(e.titolo || e.tipo)}</b> <small>${esc(this._rel(e.data))}${e.ora ? " · " + esc(e.ora) : ""}${e.tipo && e.titolo ? " · " + esc(e.tipo) : ""}</small>${e.descrizione ? `<p>${esc(e.descrizione)}</p>` : ""}</div></div>`).join("")
       : vuoto(T("empty_events"));
-    const assHtml = `<div class="shc-ap-stat-grid${this._giust() && this._num(ass.da_giustificare) ? " cols4" : ""}" style="margin-bottom:6px"><div class="shc-ap-stat"><small>${esc(T("absences_l"))}</small><b>${this._num(ass.assenze) || 0}</b></div><div class="shc-ap-stat"><small>${esc(T("delays_l"))}</small><b>${this._num(ass.ritardi) || 0}</b></div><div class="shc-ap-stat"><small>${esc(T("exits_l"))}</small><b>${this._num(ass.uscite) || 0}</b></div>${this._giust() && this._num(ass.da_giustificare) ? `<div class="shc-ap-stat"><small>${esc(T("to_justify"))}</small><b style="color:#b45309">${ass.da_giustificare}</b></div>` : ""}</div>` +
+    const assHtml = `<div class="shc-sc-stats" style="margin-bottom:6px"><div class="shc-ap-stat"><small>${esc(T("absences_l"))}</small><b>${this._num(ass.assenze) || 0}</b></div><div class="shc-ap-stat"><small>${esc(T("delays_l"))}</small><b>${this._num(ass.ritardi) || 0}</b></div><div class="shc-ap-stat"><small>${esc(T("exits_l"))}</small><b>${this._num(ass.uscite) || 0}</b></div>${this._giust() && this._num(ass.da_giustificare) ? `<div class="shc-ap-stat"><small>${esc(T("to_justify"))}</small><b style="color:#b45309">${ass.da_giustificare}</b></div>` : ""}</div>` +
       ela.slice(0, 8).map((a) => `<div class="shc-sc-it"><span class="shc-sc-n" style="min-width:74px">${esc(this._gd(a.data))}</span><div><b>${esc(String(a.tipo || "").replace("_", " ").toLowerCase())}</b>${a.ora ? ` <small>${esc(T("at"))} ${esc(a.ora)}</small>` : ""} ${a.da_giustificare && this._giust() ? `<span class="shc-sc-tag warn">${esc(T("to_justify"))}</span>` : a.giustificata ? `<small>✓ ${esc(T("justified"))}</small>` : ""}</div></div>`).join("");
     const noteHtml = note.length ? note.slice(0, 8).map((n) => `<div class="shc-sc-it"><div><span class="shc-sc-tag warn">${esc(this._gd(n.data))}${n.materia ? " · " + esc(n.materia) : ""}</span><p>${esc(n.testo)}</p>${n.docente ? `<small>${esc(n.docente)}</small>` : ""}</div></div>`).join("") : vuoto(T("empty_notes"));
     const pagHtml = dap.length ? dap.map((p) => `<div class="shc-sc-it"><span class="shc-sc-n" style="min-width:74px">${esc(p.importo || "")}</span><div><b>${esc(p.causale)}</b> <small>${esc(T("due", { d: this._gd(p.scadenza) }))}</small></div></div>`).join("") : vuoto(T("empty_pay"));
@@ -25385,8 +25443,8 @@ class ShcSchoolCard extends HTMLElement {
     const kp = this._rows();
 
     const body = `
-      <div class="shc-ap-stat-grid${kp.length > 5 ? " cols4" : ""}">${kp.map((x) => `<div class="shc-ap-stat"><small>${esc(x[1])}</small><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x[2])}</b></div>`).join("")}</div>
-      <div class="shc-sc-note" style="margin:-4px 2px 0">${esc(st.txt)}${info.classe ? " · " + esc(T("class_")) + " " + esc(info.classe) : ""}</div>
+      ${inline ? "" : `<div class="shc-sc-stats">${kp.map((x) => `<div class="shc-ap-stat"><small>${esc(x[1])}</small><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x[2])}</b></div>`).join("")}</div>
+      <div class="shc-sc-note" style="margin:-4px 2px 0">${esc(st.txt)}${info.classe ? " · " + esc(T("class_")) + " " + esc(info.classe) : ""}</div>`}
       ${!this._hidden("compiti") ? this._sec("compiti", T("box_homework"), comp.length ? T("box_homework_n", { n: comp.length }) : "", compHtml) : ""}
       ${!this._hidden("argomenti") ? this._sec("lezioni", T("box_lessons"), lez.length ? T("box_hours", { n: lez.length }) : "", lezHtml) : ""}
       ${!this._hidden("voti") ? this._sec("voti", T("box_votes"), media ? T("box_avg", { v: this._virg(media) }) : "", medHtml + votiHtml) : ""}
@@ -25396,8 +25454,14 @@ class ShcSchoolCard extends HTMLElement {
       ${!this._hidden("pagamenti") ? this._sec("pagamenti", T("box_pay"), dap.length ? T("box_pay_n", { n: dap.length }) : "", pagHtml) : ""}
       <div class="shc-sc-foot" data-sec="comunicazioni"><span>${esc(T("updated_at", { t: aggT }))}${ncom ? ` · <b>${esc(T("comms", { n: ncom }))}</b>` : ""}</span><a class="shc-sc-link" href="https://nuvola.madisoft.it" target="_blank" rel="noopener">${esc(T("open_nuvola"))} ↗</a></div>
       <div class="shc-sc-acts"><button type="button" class="shc-sc-btn pri" data-act2="refresh">${esc(T("refresh"))}</button>${this._hasSettings() ? `<button type="button" class="shc-sc-btn" data-act2="settings">${esc(T("settings"))}</button>` : ""}</div>`;
-    o.innerHTML = this._dlg(T("school_of", { n: this._name() }), body);
-    const nd = o.querySelector(".shc-ap-dialog");
+    return body;
+  }
+
+  _fillDay(o) {
+    const sc = o.querySelector(".shc-ap-dialog-body");
+    const keep = sc ? sc.scrollTop : 0;
+    o.innerHTML = this._dlg(this._T("school_of", { n: this._name() }), this._dayBody(false));
+    const nd = o.querySelector(".shc-ap-dialog-body");
     if (nd) nd.scrollTop = keep;
   }
 
@@ -25416,7 +25480,7 @@ class ShcSchoolCard extends HTMLElement {
     const o = this._overlay("set");
     this._openSecs = this._openSecs || new Set(["foto", "notif"]);
     this._fillSettings(o);
-    o.hidden = false;
+    this._show(o, true);
   }
 
   // Destinatari come nelle altre card della casa: PERSONE (push sul loro telefono) e STANZE (annuncio Alexa),
@@ -25464,7 +25528,7 @@ class ShcSchoolCard extends HTMLElement {
   }
 
   _fillSettings(o) {
-    const dlg = o.querySelector(".shc-ap-dialog");
+    const dlg = o.querySelector(".shc-ap-dialog-body");
     const keep = dlg ? dlg.scrollTop : 0;
     if (!o.hidden) this._openSecs = new Set([...o.querySelectorAll("details.shc-sc-st[open]")].map((d) => d.dataset.s));
     const T = (k, v) => this._T(k, v);
@@ -25537,7 +25601,7 @@ class ShcSchoolCard extends HTMLElement {
         <div class="shc-ap-row"><span class="shc-ap-row-label">${esc(T("c_patron"))}</span><input type="text" class="shc-sc-in w" data-p="calendario.festa_patrono" data-t="text" value="${esc(c.festa_patrono)}" placeholder="01-31"></div>
         <div class="shc-ap-row" style="flex-direction:column;align-items:stretch"><span class="shc-ap-row-label">${esc(T("c_extra"))}</span><textarea class="shc-sc-ta" data-p="calendario.vacanze_extra" data-t="text">${esc(c.vacanze_extra)}</textarea></div>`)}`;
     o.innerHTML = this._dlg(T("s_title") + " · " + this._name(), body);
-    const nd = o.querySelector(".shc-ap-dialog");
+    const nd = o.querySelector(".shc-ap-dialog-body");
     if (nd) nd.scrollTop = keep;
   }
 
@@ -25612,7 +25676,7 @@ class ShcSchoolCard extends HTMLElement {
   }
 
   _toast(txt, err) {
-    const o = this._root.querySelector('.shc-ap-overlay[data-kind="set"]') || this._root;
+    const o = this._ovs?.set?._sr || this._root;
     o.querySelectorAll(".shc-sc-toast").forEach((x) => x.remove());
     const t = document.createElement("div");
     t.className = "shc-sc-toast" + (err ? " err" : "");
@@ -25673,6 +25737,7 @@ class ShcSchoolCardEditor extends ShcSimpleCardEditorBase {
         { key: "device_id", label: T("ed_device"), kind: "select", options: [{ value: "", label: T("ed_auto") }, ...devs.map((d) => ({ value: d.id, label: d.name }))] },
         { key: "name", label: T("ed_name"), kind: "text" },
         { key: "image", label: T("ed_image"), kind: "text", hint: T("ed_image_hint") },
+        { key: "full_view", label: T("ed_full"), kind: "bool", hint: T("ed_full_hint") },
         { key: "exclude_people", label: T("ed_exclude"), kind: "list", itemFields: [{ key: "entity", label: T("ed_exclude_item"), kind: "entity", domain: ["person"] }] },
       ]},
     ];
