@@ -38,3 +38,7 @@ Foto da Wikimedia Commons, ritagliate con maschera (sfondo trasparente), ridimen
 Le foto CC BY-SA restano CC BY-SA nella versione derivata, quelle CC BY restano CC BY; il resto del progetto e' MIT. / *CC BY-SA photos stay CC BY-SA in the derived version, CC BY ones stay CC BY; the rest of the project is MIT.*
 
 Marchi (Amazon Echo, Google Nest, Sonos, Apple HomePod) di proprieta' dei rispettivi titolari. / Trademarks belong to their respective owners.
+
+## Nuvola Registro (`shc-school-card`)
+
+La card scuola legge i dati dell'integrazione Home Assistant **Nuvola Registro** (`nuvola_registro`) di [@Gapman1980](https://github.com/Gapman1980), che non e' inclusa in questo repository. / *The school card reads the data of the **Nuvola Registro** Home Assistant integration by @Gapman1980, which is not included in this repository.* Vedi [docs/scuola-nuvola.md](docs/scuola-nuvola.md).

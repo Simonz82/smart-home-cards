@@ -6,7 +6,8 @@
 - **Visual editor**: pick the student (Nuvola device), display name, optional photo address. Entities are found by themselves from the device, nothing to replace in YAML.
 - **Settings from the card (gear)**: photo (upload from the phone/computer, stored in Home Assistant), **notifications** (recipients chosen like the other cards of the house: the people of Home Assistant (their phone push) and the Alexa rooms, never the raw list of every notify service; news by type, homework for tomorrow, test or event tomorrow, unread messages, absence to justify, payment due, grade below a threshold, quiet hours with delivery in the morning), **refresh frequency** (days, active time window, minutes inside / outside / on holidays) and **school calendar** (Italian holidays, Easter, typical Lombardy breaks, Ambrosian carnival, own periods).
 - **Look**: same family as the other cards (shared style: header chip, badge, hero photo, side list, panel, pop-ups, switches), light and dark theme.
-- Needs the `nuvola_registro` custom integration (version 0.2.0 or newer, which adds notifications, frequency, calendar and the "School day" sensor). See `docs/scuola-nuvola.md`.
+- **Works with the original `nuvola_registro` integration by @Gapman1980 (0.1.0)**; the gear (photo, notifications, frequency, calendar, "absences to justify" switch) and the exact school-day status only appear when the integration provides the `impostazioni` sensor / `giorno_di_scuola` binary sensor. The integration is not part of this repository. See `docs/scuola-nuvola.md`.
+- **Options**: `exclude_people` leaves people out of the notification recipients; school/class line wraps on up to two lines; "Absences to justify" can be shown as a problem (default) or hidden.
 
 ## 2026-12-09 - 1.41.0: water card settings pop-up - vacation mode switch and clearer layout (discussion #32)
 

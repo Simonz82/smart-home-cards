@@ -24899,6 +24899,7 @@ const SHC_SC_I18N = {
     k_homework: "Compiti", k_vote: "Ultimo voto", k_avg: "Media", k_event: "Prossimo evento", k_unread: "Da leggere", k_abs: "Assenze", cap_today: "Scuola",
     b_school: "A scuola", b_absent: "Assente", b_weekend: "Weekend", b_holiday: "Vacanza", row_today: "Oggi", row_updated: "Aggiornato",
     s_push: "Push sul telefono", s_alexa: "Annuncio Alexa", s_people_hint: "Scegli le persone della casa: la notifica arriva sui loro telefoni.", s_rooms_hint: "Scegli dove far parlare Alexa.", s_none_dev: "Nessun telefono trovato per le persone di casa.",
+    s_abs: "Assenze", s_abs_show: "Assenze da giustificare: mostra come problema", s_abs_hint: "Se spento (nascondi) spariscono l'avviso rosso e la notifica; il numero delle assenze resta visibile come dato normale.", ed_exclude: "Persone da escludere dalle notifiche", ed_exclude_item: "Persona",
     name: "Scuola", card_desc: "Registro elettronico Nuvola: voti, compiti, lezioni, eventi, assenze, note, comunicazioni e pagamenti, con foto, notifiche, frequenza di aggiornamento e calendario scolastico",
     missing: "Integrazione Nuvola non trovata. Aggiungila da Impostazioni > Dispositivi e servizi > Aggiungi integrazione > Nuvola, poi scegli qui l'alunno.",
     waiting: "in attesa dei dati…", today: "oggi", tomorrow: "domani", school_of: "Scuola {n}", class_: "Classe", at_school: "{n} ore di lezione oggi", no_lessons: "Nessuna lezione segnata oggi",
@@ -24929,6 +24930,7 @@ const SHC_SC_I18N = {
     k_homework: "Homework", k_vote: "Last grade", k_avg: "Average", k_event: "Next event", k_unread: "To read", k_abs: "Absences", cap_today: "School",
     b_school: "At school", b_absent: "Absent", b_weekend: "Weekend", b_holiday: "Holiday", row_today: "Today", row_updated: "Updated",
     s_push: "Phone push", s_alexa: "Alexa announcement", s_people_hint: "Pick the people of the house: the notification reaches their phones.", s_rooms_hint: "Pick where Alexa should speak.", s_none_dev: "No phone found for the people of the house.",
+    s_abs: "Absences", s_abs_show: "Absences to justify: show as a problem", s_abs_hint: "When off (hide) the red notice and the notification disappear; the number of absences stays visible as normal data.", ed_exclude: "People to leave out of the notifications", ed_exclude_item: "Person",
     name: "School", card_desc: "Nuvola (Madisoft) school register: grades, homework, lessons, events, absences, notes, messages and payments, with photo, notifications, refresh frequency and school calendar",
     missing: "Nuvola integration not found. Add it from Settings > Devices & services > Add integration > Nuvola, then pick the student here.",
     waiting: "waiting for data…", today: "today", tomorrow: "tomorrow", school_of: "{n} at school", class_: "Class", at_school: "{n} lesson hours today", no_lessons: "No lessons recorded today",
@@ -24999,6 +25001,8 @@ function shcScDevices(hass) {
 const SHC_SC_STYLE = `
 .shc-sc-card{cursor:pointer}
 .shc-sc-miss{padding:18px;font-size:13px;line-height:1.4;color:var(--shc-dim);cursor:default}
+.shc-sc-room{margin:-2px 13px 9px;font-size:12px}
+.shc-sc-card .shc-ap-room{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere;line-height:1.25}
 .shc-sc-card .shc-ap-hero{height:auto;min-height:150px;align-self:stretch}
 .shc-sc-av{position:relative;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:40px;font-weight:900;color:#fff;background:linear-gradient(135deg,#38bdf8,#0369a1);box-shadow:0 0 0 4px var(--shc-card),0 0 0 5px rgba(14,165,233,.35);overflow:hidden}
 .shc-sc-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -25172,6 +25176,15 @@ class ShcSchoolCard extends HTMLElement {
     return `<div class="shc-sc-av">${ini}${f ? `<img src="${esc(f)}" alt="" onerror="this.remove()">` : ""}</div>`;
   }
 
+  // "Assenze da giustificare" e' un problema? (impostazione della nostra integrazione; senza, come default: si')
+  _giust() {
+    return this._A("impostazioni").mostra_da_giustificare !== false;
+  }
+
+  _hasSettings() {
+    return !!(this._ents.impostazioni && this._A("impostazioni").notifiche);
+  }
+
   _hidden(sez) {
     return (this._A("aggiornato").sezioni_non_disponibili || []).includes(sez);
   }
@@ -25181,6 +25194,8 @@ class ShcSchoolCard extends HTMLElement {
     const gs = this._A("giorno_scuola");
     const lez = this._A("lezioni_oggi").lezioni || [];
     if (info.oggi_assente) return { cls: "unavailable", badge: this._T("b_absent"), txt: this._T("absent_today") };
+    const dow = new Date().getDay();
+    if (!this._S("giorno_scuola") && (dow === 0 || dow === 6)) return { cls: "standby", badge: this._T("b_weekend"), txt: this._T("weekend") };
     if (this._S("giorno_scuola")?.state === "off") {
       const back = gs.prossimo_giorno_scuola ? this._T("back_to_school", { d: this._rel(gs.prossimo_giorno_scuola) }) : "";
       if (gs.tipo === "weekend") return { cls: "standby", badge: this._T("b_weekend"), txt: `${this._T("weekend")}${back ? " · " + back : ""}` };
@@ -25224,15 +25239,16 @@ class ShcSchoolCard extends HTMLElement {
     const st = this._status();
     const agg = this._S("aggiornato")?.state ? new Date(this._S("aggiornato").state) : null;
     const aggT = agg && !isNaN(agg) ? agg.toLocaleTimeString(this._loc(), { hour: "2-digit", minute: "2-digit" }) : "—";
-    const nj = this._num(this._A("assenze").da_giustificare) || 0;
+    const nj = this._giust() ? this._num(this._A("assenze").da_giustificare) || 0 : 0;
     const room = [info.classe ? `${this._T("class_")} ${info.classe}` : "", info.scuola || ""].filter(Boolean).join(" · ");
     this._body.innerHTML = `<article class="shc-ap-card shc-sc-card is-${st.cls === "run" ? "run" : "off"}${st.cls === "unavailable" ? " has-alarm" : ""}" data-open="">
       <div class="shc-ap-top">
         <span class="shc-ap-chip"><ha-icon icon="mdi:school" style="--mdc-icon-size:22px;color:#0ea5e9"></ha-icon></span>
-        <span class="shc-ap-headings"><span class="shc-ap-name">${esc(this._name())}</span><span class="shc-ap-room">${esc(room)}</span></span>
+        <span class="shc-ap-headings"><span class="shc-ap-name">${esc(this._name())}</span></span>
         <span class="shc-ap-badge ${st.cls === "hol" ? "pending hol" : st.cls}"><i class="shc-ap-dot"></i>${esc(st.badge)}</span>
-        <span class="shc-ap-tools"><button type="button" class="shc-ap-tool" data-act="refresh" title="${esc(this._T("refresh"))}">${ICON_RESTART}</button><button type="button" class="shc-ap-tool" data-act="settings" title="${esc(this._T("settings"))}">${ICON_GEAR}</button></span>
+        <span class="shc-ap-tools"><button type="button" class="shc-ap-tool" data-act="refresh" title="${esc(this._T("refresh"))}">${ICON_RESTART}</button>${this._hasSettings() ? `<button type="button" class="shc-ap-tool" data-act="settings" title="${esc(this._T("settings"))}">${ICON_GEAR}</button>` : ""}</span>
       </div>
+      ${room ? `<div class="shc-ap-room shc-sc-room" title="${esc(room)}">${esc(room)}</div>` : ""}
       <div class="shc-ap-top-row">
         <div class="shc-ap-hero${this._photo() ? " has-photo" : ""}">${this._avatar()}</div>
         <div class="shc-ap-cycle-side">
@@ -25359,8 +25375,8 @@ class ShcSchoolCard extends HTMLElement {
     const evHtml = ev.length
       ? ev.slice(0, 10).map((e) => `<div class="shc-sc-it"><span class="shc-sc-da"><b>${dayN(e.data)}</b>${esc(mon(e.data))}</span><div><b>${esc(e.titolo || e.tipo)}</b> <small>${esc(this._rel(e.data))}${e.ora ? " · " + esc(e.ora) : ""}${e.tipo && e.titolo ? " · " + esc(e.tipo) : ""}</small>${e.descrizione ? `<p>${esc(e.descrizione)}</p>` : ""}</div></div>`).join("")
       : vuoto(T("empty_events"));
-    const assHtml = `<div class="shc-ap-stat-grid${this._num(ass.da_giustificare) ? " cols4" : ""}" style="margin-bottom:6px"><div class="shc-ap-stat"><small>${esc(T("absences_l"))}</small><b>${this._num(ass.assenze) || 0}</b></div><div class="shc-ap-stat"><small>${esc(T("delays_l"))}</small><b>${this._num(ass.ritardi) || 0}</b></div><div class="shc-ap-stat"><small>${esc(T("exits_l"))}</small><b>${this._num(ass.uscite) || 0}</b></div>${this._num(ass.da_giustificare) ? `<div class="shc-ap-stat"><small>${esc(T("to_justify"))}</small><b style="color:#b45309">${ass.da_giustificare}</b></div>` : ""}</div>` +
-      ela.slice(0, 8).map((a) => `<div class="shc-sc-it"><span class="shc-sc-n" style="min-width:74px">${esc(this._gd(a.data))}</span><div><b>${esc(String(a.tipo || "").replace("_", " ").toLowerCase())}</b>${a.ora ? ` <small>${esc(T("at"))} ${esc(a.ora)}</small>` : ""} ${a.da_giustificare ? `<span class="shc-sc-tag warn">${esc(T("to_justify"))}</span>` : a.giustificata ? `<small>✓ ${esc(T("justified"))}</small>` : ""}</div></div>`).join("");
+    const assHtml = `<div class="shc-ap-stat-grid${this._giust() && this._num(ass.da_giustificare) ? " cols4" : ""}" style="margin-bottom:6px"><div class="shc-ap-stat"><small>${esc(T("absences_l"))}</small><b>${this._num(ass.assenze) || 0}</b></div><div class="shc-ap-stat"><small>${esc(T("delays_l"))}</small><b>${this._num(ass.ritardi) || 0}</b></div><div class="shc-ap-stat"><small>${esc(T("exits_l"))}</small><b>${this._num(ass.uscite) || 0}</b></div>${this._giust() && this._num(ass.da_giustificare) ? `<div class="shc-ap-stat"><small>${esc(T("to_justify"))}</small><b style="color:#b45309">${ass.da_giustificare}</b></div>` : ""}</div>` +
+      ela.slice(0, 8).map((a) => `<div class="shc-sc-it"><span class="shc-sc-n" style="min-width:74px">${esc(this._gd(a.data))}</span><div><b>${esc(String(a.tipo || "").replace("_", " ").toLowerCase())}</b>${a.ora ? ` <small>${esc(T("at"))} ${esc(a.ora)}</small>` : ""} ${a.da_giustificare && this._giust() ? `<span class="shc-sc-tag warn">${esc(T("to_justify"))}</span>` : a.giustificata ? `<small>✓ ${esc(T("justified"))}</small>` : ""}</div></div>`).join("");
     const noteHtml = note.length ? note.slice(0, 8).map((n) => `<div class="shc-sc-it"><div><span class="shc-sc-tag warn">${esc(this._gd(n.data))}${n.materia ? " · " + esc(n.materia) : ""}</span><p>${esc(n.testo)}</p>${n.docente ? `<small>${esc(n.docente)}</small>` : ""}</div></div>`).join("") : vuoto(T("empty_notes"));
     const pagHtml = dap.length ? dap.map((p) => `<div class="shc-sc-it"><span class="shc-sc-n" style="min-width:74px">${esc(p.importo || "")}</span><div><b>${esc(p.causale)}</b> <small>${esc(T("due", { d: this._gd(p.scadenza) }))}</small></div></div>`).join("") : vuoto(T("empty_pay"));
     const agg = this._S("aggiornato")?.state ? new Date(this._S("aggiornato").state) : null;
@@ -25379,7 +25395,7 @@ class ShcSchoolCard extends HTMLElement {
       ${!this._hidden("note") ? this._sec("note", T("box_notes"), note.length ? String(note.length) : "", noteHtml) : ""}
       ${!this._hidden("pagamenti") ? this._sec("pagamenti", T("box_pay"), dap.length ? T("box_pay_n", { n: dap.length }) : "", pagHtml) : ""}
       <div class="shc-sc-foot" data-sec="comunicazioni"><span>${esc(T("updated_at", { t: aggT }))}${ncom ? ` · <b>${esc(T("comms", { n: ncom }))}</b>` : ""}</span><a class="shc-sc-link" href="https://nuvola.madisoft.it" target="_blank" rel="noopener">${esc(T("open_nuvola"))} ↗</a></div>
-      <div class="shc-sc-acts"><button type="button" class="shc-sc-btn pri" data-act2="refresh">${esc(T("refresh"))}</button><button type="button" class="shc-sc-btn" data-act2="settings">${esc(T("settings"))}</button></div>`;
+      <div class="shc-sc-acts"><button type="button" class="shc-sc-btn pri" data-act2="refresh">${esc(T("refresh"))}</button>${this._hasSettings() ? `<button type="button" class="shc-sc-btn" data-act2="settings">${esc(T("settings"))}</button>` : ""}</div>`;
     o.innerHTML = this._dlg(T("school_of", { n: this._name() }), body);
     const nd = o.querySelector(".shc-ap-dialog");
     if (nd) nd.scrollTop = keep;
@@ -25410,8 +25426,9 @@ class ShcSchoolCard extends HTMLElement {
     const svc = Object.keys(this._hass.services?.notify || {});
     const mob = svc.filter((s) => s.startsWith("mobile_app_"));
     const people = [];
+    const excl = new Set((Array.isArray(this._config.exclude_people) ? this._config.exclude_people : []).map((x) => (typeof x === "string" ? x : x?.entity)).filter(Boolean));
     for (const st of Object.values(this._hass.states)) {
-      if (!st.entity_id.startsWith("person.")) continue;
+      if (!st.entity_id.startsWith("person.") || excl.has(st.entity_id)) continue;
       const slugs = new Set([slug(st.entity_id.slice(7)), slug(st.attributes.friendly_name)]);
       for (const t of st.attributes.device_trackers || []) {
         const x = slug(String(t).split(".")[1]);
@@ -25501,6 +25518,7 @@ class ShcSchoolCard extends HTMLElement {
         ${this._sw("notifiche.silenzio.attiva", n.silenzio.attiva, T("n_quiet"), T("n_quiet_hint"))}
         ${n.silenzio.attiva ? this._timeRow("notifiche.silenzio.da", n.silenzio.da, "↳ " + T("n_from")) + this._timeRow("notifiche.silenzio.a", n.silenzio.a, "↳ " + T("n_until")) : ""}
         <p class="shc-sc-note">${esc(T("n_vac"))}</p>`)}
+      ${det("ass", "mdi:account-off-outline", T("s_abs"), `${this._sw("mostra_da_giustificare", S.mostra_da_giustificare !== false, T("s_abs_show"), T("s_abs_hint"))}`)}
       ${det("freq", "mdi:cloud-sync", T("s_freq"), `
         <div class="shc-ap-sec-cap">${esc(T("f_days"))}</div>
         <div class="shc-am-chips">${[0, 1, 2, 3, 4, 5, 6].map((d) => `<button type="button" class="shc-am-dev-chip${f.giorni.includes(d) ? " on" : ""}" data-day="${d}">${esc(T("d" + d))}</button>`).join("")}</div>
@@ -25654,6 +25672,7 @@ class ShcSchoolCardEditor extends ShcSimpleCardEditorBase {
         { key: "device_id", label: T("ed_device"), kind: "select", options: [{ value: "", label: T("ed_auto") }, ...devs.map((d) => ({ value: d.id, label: d.name }))] },
         { key: "name", label: T("ed_name"), kind: "text" },
         { key: "image", label: T("ed_image"), kind: "text", hint: T("ed_image_hint") },
+        { key: "exclude_people", label: T("ed_exclude"), kind: "list", itemFields: [{ key: "entity", label: T("ed_exclude_item"), kind: "entity", domain: ["person"] }] },
       ]},
     ];
   }

@@ -1,4 +1,3 @@
-<!-- DA SISTEMARE PRIMA DELLA RELEASE (agente github): la sezione "Passo 1 - L'integrazione" dipende dalla licenza di nuvola_registro (autore @Gapman1980, nessuna licenza dichiarata nello zip). Non pubblicare l'integrazione nel repo senza permesso scritto dell'autore: dichiararla come dipendenza esterna o chiedere il permesso. -->
 # Registro scuola Nuvola (`shc-school-card`)
 
 **IT** — Il registro elettronico **Nuvola** (Madisoft) dentro Home Assistant: voti e medie, compiti, lezioni del giorno, eventi e verifiche, assenze e ritardi, note, comunicazioni da leggere e pagamenti. Foto del figlio o della figlia sulla card, **notifiche** sul telefono (a chi vuoi tu), **frequenza di aggiornamento** a scelta e **calendario scolastico** (vacanze e festività) per non disturbare quando non c'è scuola.
@@ -13,13 +12,32 @@
 
 - **Home Assistant** e **smart-home-cards** versione **1.42.0 o più nuova** (Marketplace o HACS).
 - Il **nome utente e la password** dell'app **"Nuvola - Tutore Studente"** (quelli dati dalla segreteria della scuola, **non** lo SPID). Se l'account chiede la verifica in due passaggi non funziona.
-- L'integrazione **Nuvola Registro** (`nuvola_registro`) versione **0.2.0 o più nuova**.
+- L'integrazione **Nuvola Registro** (`nuvola_registro`) di **@Gapman1980**, versione **0.1.0 o più nuova** (vedi "Integrazione e crediti" qui sotto).
 
-**EN** — Home Assistant, smart-home-cards 1.42.0 or newer, the username and password of the "Nuvola - Tutore Studente" app (the ones the school gave you, not SPID; no two-step verification), and the **Nuvola Registro** integration (`nuvola_registro`) 0.2.0 or newer.
+**EN** — Home Assistant, smart-home-cards 1.42.0 or newer, the username and password of the "Nuvola - Tutore Studente" app (the ones the school gave you, not SPID; no two-step verification), and the **Nuvola Registro** integration (`nuvola_registro`) by @Gapman1980, version 0.1.0 or newer.
+
+## Integrazione e crediti / Integration and credits
+
+**IT** — Questa card **non** contiene l'integrazione: legge i dati dell'integrazione **Nuvola Registro** (`nuvola_registro`, registro elettronico Nuvola di Madisoft), scritta da **[@Gapman1980](https://github.com/Gapman1980)**. Tutto il merito di parlare con Nuvola e di creare i sensori è suo; questo progetto non la distribuisce, non è affiliato a lui né a Madisoft. Un repository pubblico dell'integrazione non risulta (ricerca fatta il 10/12/2026): chiedila all'autore o usa la copia che ti ha dato. Non abbiamo aperto issue né richieste nel suo repository.
+
+La card funziona con l'integrazione **originale 0.1.0**: tessera e giornata mostrano i suoi sensori (voti, compiti, lezioni, eventi, assenze, note, comunicazioni, pagamenti, ultimo aggiornamento) e il tasto aggiorna. Le funzioni in più compaiono **solo se la tua integrazione le offre**; se mancano, la card non dà errori e semplicemente non le mostra:
+
+| Funzione della card | Cosa serve |
+|---|---|
+| Tessera, giornata, sezioni nascoste se la scuola non le usa, tasto aggiorna | integrazione originale 0.1.0 |
+| Foto caricata dall'ingranaggio, notifiche (persone e stanze Alexa), frequenza di aggiornamento, calendario scolastico, "assenze da giustificare: mostra/nascondi" | un'integrazione che espone il sensore `impostazioni` e le azioni `nuvola_registro.imposta` / `nuvola_registro.prova_notifica` (versione modificata 0.2.x di Simonz82: la card in questo caso mostra l'ingranaggio) |
+| Stato "giorno di scuola / vacanza / weekend" preciso | `binary_sensor.<alunno>_giorno_di_scuola` (stessa versione modificata). Senza, la card segnala solo il weekend |
+| Foto della card | in alternativa, scrivi l'indirizzo nel campo `image` della card (funziona con qualsiasi versione) |
+
+**EN** — This card does **not** include the integration: it reads the data of the **Nuvola Registro** integration (`nuvola_registro`, Madisoft's Nuvola school register), written by **[@Gapman1980](https://github.com/Gapman1980)**. All credit for talking to Nuvola and creating the sensors is his; this project does not distribute it and is not affiliated with him or Madisoft. No public repository of the integration was found (checked 2026-12-10): ask the author. No issue or pull request was opened in his repository.
+
+The card works with the **original 0.1.0** integration (tile, day pop-up, hidden unused sections, refresh button). Extra features appear **only if your integration provides them** (the `impostazioni` sensor and the `nuvola_registro.imposta` / `nuvola_registro.prova_notifica` actions: photo upload, notifications, refresh frequency, school calendar, "absences to justify" switch; the `giorno_di_scuola` binary sensor: exact school day / holiday status). Without them the card shows no gear and raises no errors. The `image` option always works.
 
 ## Installazione, passo per passo
 
 ### Passo 1 - L'integrazione
+
+Procurati l'integrazione di @Gapman1980 (vedi sopra). Poi:
 
 1. Copia la cartella `nuvola_registro` dentro `config/custom_components/` (con l'add-on **Samba share** o **File editor**).
 2. Riavvia Home Assistant: **Impostazioni > Sistema > pulsante di accensione in alto a destra > Riavvia**.
@@ -54,8 +72,9 @@ Tocca l'ingranaggio sulla card. Tutto si salva da solo appena cambi un valore e 
    - **Voto sotto soglia** (un solo messaggio, mai doppione con "nuovo voto");
    - **Orari silenziosi**: le notifiche arrivate di notte aspettano la mattina.
    In vacanza i promemoria di compiti ed eventi non partono; le novità vere arrivano sempre. Più figli: ognuno ha le sue impostazioni.
-3. **Aggiornamento da Nuvola**: scegli i giorni della settimana con la fascia attiva, da che ora a che ora, ogni quanti minuti leggere dentro la fascia, fuori fascia e in vacanza. Predefiniti: lun-sab 7-20 ogni 5 minuti, altrimenti ogni 30, in vacanza ogni 120.
-4. **Calendario scolastico**: le chiusure annunciate da Nuvola tra gli eventi della classe vengono usate da sole. In più ci sono le festività italiane, la Pasqua, le vacanze tipiche lombarde (Natale, Pasqua, carnevale ambrosiano), inizio e fine anno (date indicative: correggile). Puoi aggiungere ponti e giorni di chiusura, una riga per periodo: `2027-02-12..2027-02-13 Ponte`.
+3. **Assenze da giustificare**: nell'ingranaggio, sezione "Assenze", scegli se mostrarle come problema (riquadro rosso e notifica, predefinito) o nasconderle (restano solo i numeri normali).
+4. **Aggiornamento da Nuvola**: scegli i giorni della settimana con la fascia attiva, da che ora a che ora, ogni quanti minuti leggere dentro la fascia, fuori fascia e in vacanza. Predefiniti: lun-sab 7-20 ogni 5 minuti, altrimenti ogni 30, in vacanza ogni 120.
+5. **Calendario scolastico**: le chiusure annunciate da Nuvola tra gli eventi della classe vengono usate da sole. In più ci sono le festività italiane, la Pasqua, le vacanze tipiche lombarde (Natale, Pasqua, carnevale ambrosiano), inizio e fine anno (date indicative: correggile). Puoi aggiungere ponti e giorni di chiusura, una riga per periodo: `2027-02-12..2027-02-13 Ponte`.
 
 Le stesse impostazioni di frequenza e calendario si trovano anche in **Impostazioni > Dispositivi e servizi > Nuvola > Configura**.
 
@@ -71,6 +90,7 @@ Le stesse impostazioni di frequenza e calendario si trovano anche in **Impostazi
 | `entity` | In alternativa: una qualsiasi entità dell'alunno |
 | `name` | Nome visualizzato (predefinito: il nome da Nuvola) |
 | `image` | Foto (indirizzo). Se c'è, ha la precedenza sulla foto scelta con l'ingranaggio |
+| `exclude_people` | Persone da non far comparire tra i destinatari delle notifiche, per esempio `[person.auto, person.tablet]` (editor: elenco "Persone da escludere") |
 
 **EN** — Options: `device_id` (student/device, empty = first found), `entity` (any entity of the student), `name` (display name), `image` (photo address, wins over the photo chosen from the gear). Photo, notifications, refresh frequency and calendar are set from the gear on the card and stored by the integration. Without notify recipients nothing is sent. Holidays: closures announced by Nuvola are used automatically, plus Italian holidays, Easter and typical Lombardy breaks (indicative dates, editable).
 
