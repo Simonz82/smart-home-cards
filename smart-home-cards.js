@@ -1,3 +1,4 @@
+// smart-home-cards 1.43.0
 // Card per Home Assistant di Simonz82: elettrodomestici (lavatrice, asciugatrice, lavastoviglie,
 // forno, TV), FritzBox, climatizzatore, server Home Assistant, NAS Synology, Proxmox, UPS, energia casa, raccolta
 // differenziata e rete Zigbee. Popup Impostazioni/Statistiche/Grafici presi dai package "Centro Controllo".
@@ -2680,6 +2681,8 @@ const SHC_I18N = {
       "climatecard.auto_fan_switch_button": "Interruttore ventola automatica (pulsante sulla card)",
       "climatecard.auto_fan_only_inside": "Ventola automatica solo dentro Programmazione",
       "climatecard.removes_pill_from_card": "Toglie la pillola dalla card e mette l'interruttore nel popup Programmazione.",
+      "climatecard.room_target_entity": "Obiettivo stanza (helper numerico, facoltativo)",
+      "climatecard.room_target_hint": "Se scelto, +/− e la lancetta rossa lavorano sull'obiettivo della stanza invece che sul setpoint dello split (il package lo converte in setpoint con gli scarti heat/cool).",
       "climatecard.hide_consumption_button": "Nascondi il pulsante Consumi",
       "climatecard.without_power_energy_or": "Senza sensori di potenza, energia o consumi il pulsante non compare comunque.",
       "climatecard.power_w_of_ac": "Potenza (W) della presa del clima",
@@ -3896,6 +3899,8 @@ const SHC_I18N = {
       "climatecard.auto_fan_switch_button": "Auto fan switch (button on card)",
       "climatecard.auto_fan_only_inside": "Auto fan only inside Schedule",
       "climatecard.removes_pill_from_card": "Removes pill from card and puts the switch inside Schedule popup.",
+      "climatecard.room_target_entity": "Room target (number helper, optional)",
+      "climatecard.room_target_hint": "If set, +/- and the red needle work on the room target instead of the split setpoint (the package turns it into a setpoint with the heat/cool offsets).",
       "climatecard.hide_consumption_button": "Hide Consumption button",
       "climatecard.without_power_energy_or": "Without power, energy or consumption sensors the button will not appear anyway.",
       "climatecard.power_w_of_ac": "Power (W) of AC plug",
@@ -5057,6 +5062,8 @@ const SHC_I18N = {
       "climatecard.auto_fan_switch_button": "Schakelaar auto-ventilator (knop op kaart)",
       "climatecard.auto_fan_only_inside": "Auto-ventilator alleen in Planning",
       "climatecard.removes_pill_from_card": "Haalt de knop van de kaart en zet de schakelaar in de popup Planning.",
+      "climatecard.room_target_entity": "Kamerdoel (numerieke helper, optioneel)",
+      "climatecard.room_target_hint": "Indien ingesteld werken +/- en de rode wijzer op het kamerdoel in plaats van op de setpoint van de split (het package zet het om met de heat/cool-correcties).",
       "climatecard.hide_consumption_button": "Knop Verbruik verbergen",
       "climatecard.without_power_energy_or": "Zonder vermogens-, energie- of verbruikssensoren verschijnt de knop sowieso niet.",
       "climatecard.power_w_of_ac": "Vermogen (W) van airco-stekker",
@@ -15471,7 +15478,7 @@ class ShcClimateCard extends HTMLElement {
     q(".cl-l-room").textContent = cfg.room_name || cfg.name;
   }
 
-  _updateLine(room, target, hum, mode, unav) {
+  _updateLine(room, target, hum, mode, unav, splitTarget) {
     const cfg = this._config;
     const q = (sel) => this._root.querySelector(sel);
     const min = Number(cfg.min);
@@ -15495,7 +15502,9 @@ class ShcClimateCard extends HTMLElement {
     sp.hidden = !hasSet;
     if (hasSet) sp.style.left = pos(this._pendingTarget ?? target, min, max);
     const disp = q(".shc-cl-disp");
-    if (disp) disp.textContent = unav ? "--" : mode === "off" ? "OFF" : hasSet ? `${clNum(target)}°` : "--";
+    // sul display dello split resta il setpoint reale (con room_target_entity "target" e' l'obiettivo stanza)
+    const dispT = Number.isFinite(splitTarget) ? splitTarget : target;
+    if (disp) disp.textContent = unav ? "--" : mode === "off" ? "OFF" : Number.isFinite(dispT) && hasSet ? `${clNum(dispT)}°` : "--";
   }
 
   _defaultGauge() {
@@ -15625,13 +15634,24 @@ class ShcClimateCard extends HTMLElement {
     return s;
   }
 
+  // obiettivo stanza (room_target_entity, input_number/number) o null se non configurato / non numerico
+  _roomTarget() {
+    const e = this._config.room_target_entity;
+    const rs = e ? this._hass?.states[e] : null;
+    if (!rs || ["unavailable", "unknown", ""].includes(rs.state)) return null;
+    const v = Number(rs.state);
+    return Number.isFinite(v) ? v : null;
+  }
+
   _stepTarget(dir) {
     const st = this._st();
     if (!st || st.state === "unavailable") return;
-    const step = Number(st.attributes.target_temp_step) || 0.5;
-    const min = Number(st.attributes.min_temp) || this._config.min;
-    const max = Number(st.attributes.max_temp) || this._config.max;
-    const base = this._pendingTarget ?? Number(st.attributes.temperature);
+    const rtE = this._roomTarget() !== null ? this._config.room_target_entity : null;
+    const rtA = rtE ? this._hass.states[rtE].attributes : null;
+    const step = (rtA ? Number(rtA.step) : Number(st.attributes.target_temp_step)) || 0.5;
+    const min = (rtA ? Number(rtA.min) : Number(st.attributes.min_temp)) || this._config.min;
+    const max = (rtA ? Number(rtA.max) : Number(st.attributes.max_temp)) || this._config.max;
+    const base = this._pendingTarget ?? (rtE ? this._roomTarget() : Number(st.attributes.temperature));
     if (!Number.isFinite(base)) return;
     const t = Math.min(max, Math.max(min, Math.round((base + dir * step) / step) * step));
     this._pendingTarget = t;
@@ -15643,7 +15663,8 @@ class ShcClimateCard extends HTMLElement {
     clearTimeout(this._stepTimer);
     clearTimeout(this._pendingReset);
     this._stepTimer = setTimeout(() => {
-      this._call("climate", "set_temperature", { entity_id: this._config.entity, temperature: t });
+      if (rtE) this._call(rtE.split(".")[0], "set_value", { entity_id: rtE, value: t });
+      else this._call("climate", "set_temperature", { entity_id: this._config.entity, temperature: t });
       this._pendingReset = setTimeout(() => (this._pendingTarget = null), 2500);
     }, 700);
   }
@@ -15692,7 +15713,10 @@ class ShcClimateCard extends HTMLElement {
         : (action === "idle" || pwIdle ? shcT(this._hass, "climate.idle") : (CL_MODES[mode]?.label || mode).toUpperCase());
 
     const room = cfg.temperature_entity ? this._val(cfg.temperature_entity) : Number.isFinite(Number(a.current_temperature)) ? Number(a.current_temperature) : null;
-    const target = Number(a.temperature);
+    const splitTarget = Number(a.temperature);
+    // room_target_entity (facoltativo): obiettivo della stanza separato dal setpoint dello split
+    const rtV = this._roomTarget();
+    const target = rtV !== null ? rtV : splitTarget;
     const hum = this._val(cfg.humidity_entity) ?? (Number.isFinite(Number(a.current_humidity)) ? Number(a.current_humidity) : null);
     const out = this._val(cfg.outdoor_entity);
     const power = this._val(cfg.power_entity);
@@ -15703,7 +15727,7 @@ class ShcClimateCard extends HTMLElement {
     q(".cl-out").textContent = out !== null ? `${clNum(out)} °C` : "—";
     q(".cl-power").textContent = power !== null ? `${Math.round(power)} W` : "—";
     q(".cl-today").textContent = today !== null ? `${clNum(today, 2)} kWh` : "—";
-    this._updateLine(room, target, hum, mode, unav);
+    this._updateLine(room, target, hum, mode, unav, splitTarget);
     // righe senza sensore configurato: nascoste
     q(".cl-hum").closest(".shc-ap-cycle-row").hidden = !cfg.humidity_entity && a.current_humidity === undefined;
     q(".cl-out").closest(".shc-ap-cycle-row").hidden = !cfg.outdoor_entity;
@@ -16055,6 +16079,7 @@ class ShcClimateCardEditor extends ShcSimpleCardEditorBase {
         { key: "temperature_entity", label: shcT(this._hass, "climatecard.room_temperature_sensor_for"), domain: ["sensor"] },
         { key: "humidity_entity", label: shcT(this._hass, "climatecard.room_humidity_sensor"), domain: ["sensor"] },
         { key: "outdoor_entity", label: shcT(this._hass, "climatecard.outdoor_temperature_sensor"), domain: ["sensor"] },
+        { key: "room_target_entity", label: shcT(this._hass, "climatecard.room_target_entity"), domain: ["input_number", "number"], hint: shcT(this._hass, "climatecard.room_target_hint") },
         { key: "fan_auto_entity", label: shcT(this._hass, "climatecard.auto_fan_switch_button"), domain: ["input_boolean", "switch"] },
         { key: "fan_auto_in_schedule", label: shcT(this._hass, "climatecard.auto_fan_only_inside"), kind: "bool", hint: shcT(this._hass, "climatecard.removes_pill_from_card") },
       ]},

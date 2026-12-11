@@ -144,7 +144,7 @@ Replace the entity with yours. Every card has a guide with all options, examples
 ### Guides, one per card
 - [Appliances (washer, dryer, dishwasher, oven, TV, fridge and more)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/elettrodomestici.md)
 - [Home Energy](https://github.com/Simonz82/smart-home-cards/blob/main/docs/energia.md)
-- [Air conditioner](https://github.com/Simonz82/smart-home-cards/blob/main/docs/clima.md)
+- [Air conditioner](https://github.com/Simonz82/smart-home-cards/blob/main/docs/clima.md) - optional max fan speed and room target separate from the split setpoint (1.43.0)
 - [Heater](https://github.com/Simonz82/smart-home-cards/blob/main/docs/stufetta.md)
 - [Fan](https://github.com/Simonz82/smart-home-cards/blob/main/docs/ventilatore.md)
 - [Boiler and radiators](https://github.com/Simonz82/smart-home-cards/blob/main/docs/caldaia.md)
@@ -340,7 +340,7 @@ Sostituisci l'entità con la tua. Ogni card ha una guida con tutte le opzioni, e
 ### Le guide, una per card
 - [Elettrodomestici (lavatrice, asciugatrice, lavastoviglie, forno, TV, frigo e altri)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/elettrodomestici.md)
 - [Energia Casa](https://github.com/Simonz82/smart-home-cards/blob/main/docs/energia.md)
-- [Climatizzatore](https://github.com/Simonz82/smart-home-cards/blob/main/docs/clima.md)
+- [Climatizzatore](https://github.com/Simonz82/smart-home-cards/blob/main/docs/clima.md) - facoltativi: velocità massima ventola e obiettivo stanza separato dal setpoint dello split (1.43.0)
 - [Stufetta](https://github.com/Simonz82/smart-home-cards/blob/main/docs/stufetta.md)
 - [Ventilatore](https://github.com/Simonz82/smart-home-cards/blob/main/docs/ventilatore.md)
 - [Caldaia e caloriferi](https://github.com/Simonz82/smart-home-cards/blob/main/docs/caldaia.md)

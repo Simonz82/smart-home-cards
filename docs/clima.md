@@ -56,6 +56,12 @@ Con `fan_auto_entity` la card mostra un pulsante sempre visibile, nella riga sot
 - Se tocchi a mano una velocità della ventola, l'automatica **si spegne da sola**, così non ti rimette la velocità di prima.
 - Il package [`packages/clima.yaml`](../packages/clima.yaml) contiene già `input_boolean.clima_salone_ventola_automatica` e l'automazione che segue la temperatura: manca 1 grado o più, ventola `auto`; manca meno di 1 grado, velocità `3`; temperatura raggiunta, velocità `2`. Cambia la ventola solo quando serve, perché le chiamate al cloud Daikin sono limitate. Senza `initial`, dopo un riavvio di Home Assistant l'interruttore resta com'era.
 - Nel package cambia `sensor.temperatura_salone` con il sensore di temperatura della tua stanza (se non risponde si usa quello del climatizzatore).
+- **Velocità massima della ventola (facoltativa, 1.43.0)**: l'helper `input_number.clima_salone_ventola_max` (0–5) sostituisce la scala predefinita. `0` (o helper assente) = come prima (`auto` / `3` / `2`). Da `1` a `5` = scala numerica senza `auto` che arriva al massimo scelto: manca 1 grado o più → massimo, manca meno → massimo − 1, raggiunta o superata → massimo − 2 (mai sotto 1). Esempio con massimo `3`: `3` / `2` / `1`. Utile per scegliere tra resa (ventola alta) e comfort (getto meno forte).
+- **Obiettivo stanza separato dal setpoint dello split (facoltativo, 1.43.0)**: lo split legge la sua temperatura, non quella della stanza (in riscaldamento l'aria calda sale e lo scarto può essere di diversi gradi). Con `input_boolean.clima_salone_obiettivo_stanza_attivo` acceso:
+  - scegli la temperatura della **stanza** nell'helper `input_number.clima_salone_obiettivo_stanza` (nella card: `room_target_entity`, così + / − e la lancetta rossa lavorano sull'obiettivo stanza);
+  - l'automazione "Obiettivo stanza e setpoint dello split" imposta lo split a **obiettivo + `input_number.clima_salone_scarto_riscaldamento`** in riscaldamento e a **obiettivo − `input_number.clima_salone_scarto_raffrescamento`** in raffrescamento (scarti 0–10 °C separati; esempio: obiettivo 19, scarto riscaldamento 6 → setpoint 25). Il valore è arrotondato al passo del climatizzatore e limitato al suo minimo/massimo; il comando parte solo se il setpoint cambia;
+  - la ventola automatica calcola "quanto manca" sull'obiettivo stanza invece che sul setpoint dello split.
+  Interruttore spento = tutto come prima.
 
 ### ℹ️ Stato e diagnostica
 
@@ -166,6 +172,7 @@ segments:
 | `humidity_entity` | No | — | Sensore umidità stanza (barra e lancetta dell'umidità, riga nel riquadro Clima) |
 | `outdoor_entity` | No | — | Sensore temperatura esterna |
 | `fan_auto_entity` | No | — | Interruttore (`input_boolean.` o `switch.`) dell'automazione che regola la ventola: aggiunge il pulsante "Ventola automatica" sulla card e l'interruttore nel popup Ventola |
+| `room_target_entity` | No | — | Helper numerico (`input_number.` o `number.`) con l'**obiettivo della stanza** (1.43.0): + / − e la lancetta rossa lavorano su questo valore e non sul setpoint dello split (che resta sul display dello split). Il setpoint reale lo imposta il package (`clima.yaml`) con gli scarti riscaldamento/raffrescamento. Senza, comportamento di sempre |
 | `fan_auto_hint` | No | testo pronto | Testo di spiegazione sotto l'interruttore nel popup |
 | `fan_auto_in_schedule` | No | `false` | `true` toglie il pulsante "Ventola automatica" dalla card e mette l'interruttore dentro il popup Programmazione |
 | `power_entity` | No | — | Potenza in W della presa del climatizzatore |

@@ -19,6 +19,14 @@ input_boolean:
     name: Ventola Automatica Clima Salone
     icon: mdi:fan-auto
 
+  # FACOLTATIVO - Obiettivo stanza: se acceso, la temperatura che scegli (helper
+  # clima_salone_obiettivo_stanza, anche dalla card con room_target_entity) e' quella
+  # della STANZA; l'automazione "Obiettivo stanza" porta il setpoint dello split a
+  # obiettivo + scarto (vedi gli helper scarto). Spento = tutto come prima.
+  clima_salone_obiettivo_stanza_attivo:
+    name: Obiettivo Stanza Attivo Clima Salone
+    icon: mdi:target
+
   # Abilita la programmazione di accensione una tantum
   clima_salone_programmazione_attiva:
     name: Abilita Programmazione Clima Salone
@@ -67,6 +75,53 @@ input_number:
     unit_of_measurement: "°C"
     mode: slider
     icon: mdi:thermometer
+
+  # FACOLTATIVO - Velocita' massima della ventola per la ventola automatica.
+  # 0 = scala predefinita (auto / 3 / 2). Da 1 a 5 = scala numerica che arriva al
+  # massimo scelto: manca 1 grado o piu' -> massimo, manca meno -> massimo-1,
+  # raggiunta o superata -> massimo-2 (mai sotto 1). Niente "auto".
+  # Niente "initial": dopo un riavvio resta com'era (nuovo helper = 0 = come prima).
+  clima_salone_ventola_max:
+    name: Ventola Automatica Velocita Massima Clima Salone
+    min: 0
+    max: 5
+    step: 1
+    mode: box
+    icon: mdi:fan-speed-3
+
+  # FACOLTATIVO - Obiettivo della stanza (usato solo con l'interruttore
+  # "Obiettivo Stanza Attivo"). Nella card: room_target_entity.
+  clima_salone_obiettivo_stanza:
+    name: Obiettivo Stanza Clima Salone
+    min: 14
+    max: 30
+    step: 0.5
+    unit_of_measurement: "°C"
+    mode: slider
+    icon: mdi:target
+
+  # FACOLTATIVO - Scarto in RISCALDAMENTO: gradi in PIU' sul setpoint dello split
+  # rispetto all'obiettivo stanza (lo split legge piu' caldo della stanza per la
+  # stratificazione: es. 6 -> obiettivo 19 = setpoint 25).
+  clima_salone_scarto_riscaldamento:
+    name: Scarto Riscaldamento Clima Salone
+    min: 0
+    max: 10
+    step: 0.5
+    unit_of_measurement: "°C"
+    mode: box
+    icon: mdi:thermometer-plus
+
+  # FACOLTATIVO - Scarto in RAFFRESCAMENTO: gradi in MENO sul setpoint dello split
+  # rispetto all'obiettivo stanza (es. 1 -> obiettivo 25 = setpoint 24).
+  clima_salone_scarto_raffrescamento:
+    name: Scarto Raffrescamento Clima Salone
+    min: 0
+    max: 10
+    step: 0.5
+    unit_of_measurement: "°C"
+    mode: box
+    icon: mdi:thermometer-minus
 
 # ---------------------------------------------------------------------------------
 # AUTOMAZIONI
@@ -161,6 +216,11 @@ automation:
   # Stanza = sensore di temperatura del salone (DA CAMBIARE: sensor.temperatura_salone);
   #   se non risponde, il sensore del climatizzatore.
   # Cambia la ventola solo quando serve (le chiamate al cloud Daikin sono limitate).
+  # FACOLTATIVO:
+  #   input_number.clima_salone_ventola_max (1-5) -> scala numerica fino a quel massimo
+  #     (massimo / massimo-1 / massimo-2, minimo 1), senza "auto"; 0 = scala sopra.
+  #   input_boolean.clima_salone_obiettivo_stanza_attivo acceso -> "quanto manca" si
+  #     calcola sull'obiettivo stanza invece che sul setpoint dello split.
   # -------------------------------------------------------------------------------
   - alias: "Climatizzatore Salone - Ventola in base alla temperatura"
     id: "climatizzatore_salone_ventola_temperatura"
@@ -190,21 +250,90 @@ automation:
       - variables:
           clima: climate.daikin_salone_temperature
           modo: "{{ states(clima) }}"
-          target: "{{ state_attr(clima, 'temperature') | float(0) }}"
+          # setpoint dello split; con "Obiettivo Stanza Attivo" l'obiettivo della stanza
+          target: >-
+            {% if is_state('input_boolean.clima_salone_obiettivo_stanza_attivo', 'on')
+                  and states('input_number.clima_salone_obiettivo_stanza') | float(0) > 0 %}
+              {{ states('input_number.clima_salone_obiettivo_stanza') | float(0) }}
+            {% else %}
+              {{ state_attr(clima, 'temperature') | float(0) }}
+            {% endif %}
+          # velocita' massima scelta (0 o helper assente = scala predefinita)
+          ventola_max: "{{ [states('input_number.clima_salone_ventola_max') | float(0) | round(0) | int, 5] | min }}"
           stanza: >-
             {% set z = states('sensor.temperatura_salone') %}
             {{ z | float if is_number(z) else state_attr(clima, 'current_temperature') | float(0) }}
           manca: "{{ (target - stanza) if modo == 'heat' else (stanza - target) }}"
           # fan_modes cambia tra integrazioni ('auto' su Onecta, 'Auto' sulla Daikin AC core): si usa il valore reale
           ventola: >-
-            {% set wanted = 'auto' if manca >= 1 else ('3' if manca > 0 else '2') %}
+            {% if ventola_max >= 1 %}
+              {% set wanted = ([ventola_max if manca >= 1 else (ventola_max - 1 if manca > 0 else ventola_max - 2), 1] | max) | string %}
+            {% else %}
+              {% set wanted = 'auto' if manca >= 1 else ('3' if manca > 0 else '2') %}
+            {% endif %}
             {{ state_attr(clima, 'fan_modes') | default([], true)
                | select('search', '^' ~ wanted ~ '$', true)
                | first | default(wanted) }}
       - condition: template
-        value_template: "{{ target > 0 and stanza > 0 and state_attr(clima, 'fan_mode') != ventola }}"
+        value_template: "{{ target > 0 and stanza > 0 and (state_attr(clima, 'fan_mode') | string) != (ventola | string) }}"
       - action: climate.set_fan_mode
         target:
           entity_id: "{{ clima }}"
         data:
           fan_mode: "{{ ventola }}"
+
+  # -------------------------------------------------------------------------------
+  # OBIETTIVO STANZA -> SETPOINT DELLO SPLIT (FACOLTATIVO)
+  # Con input_boolean.clima_salone_obiettivo_stanza_attivo acceso, il setpoint dello
+  # split segue l'obiettivo della stanza:
+  #   riscaldamento: obiettivo + clima_salone_scarto_riscaldamento
+  #   raffrescamento: obiettivo - clima_salone_scarto_raffrescamento
+  # (lo split legge la sua temperatura, non quella della stanza). Arrotondato al passo
+  # del climatizzatore e limitato al suo minimo/massimo. Manda il comando solo se il
+  # setpoint cambia (le chiamate al cloud sono limitate). Spento = non fa niente.
+  # -------------------------------------------------------------------------------
+  - alias: "Climatizzatore Salone - Obiettivo stanza e setpoint dello split"
+    id: "climatizzatore_salone_obiettivo_stanza"
+    mode: queued
+    max: 3
+    triggers:
+      - trigger: state
+        entity_id:
+          - input_number.clima_salone_obiettivo_stanza
+          - input_number.clima_salone_scarto_riscaldamento
+          - input_number.clima_salone_scarto_raffrescamento
+      - trigger: state
+        entity_id: input_boolean.clima_salone_obiettivo_stanza_attivo
+        to: "on"
+      - trigger: state
+        entity_id: climate.daikin_salone_temperature
+        to: ["heat", "cool"]
+    conditions:
+      - condition: state
+        entity_id: input_boolean.clima_salone_obiettivo_stanza_attivo
+        state: "on"
+      - condition: state
+        entity_id: climate.daikin_salone_temperature
+        state: ["heat", "cool"]
+    actions:
+      - variables:
+          clima: climate.daikin_salone_temperature
+          modo: "{{ states(clima) }}"
+          obiettivo: "{{ states('input_number.clima_salone_obiettivo_stanza') | float(0) }}"
+          scarto: >-
+            {% if modo == 'heat' %}{{ states('input_number.clima_salone_scarto_riscaldamento') | float(0) }}
+            {% else %}{{ -(states('input_number.clima_salone_scarto_raffrescamento') | float(0)) }}{% endif %}
+          passo: "{{ state_attr(clima, 'target_temp_step') | float(0.5) }}"
+          setpoint: >-
+            {% set v = ((obiettivo + scarto) / passo) | round(0) * passo %}
+            {% set lo = state_attr(clima, 'min_temp') | float(0) %}
+            {% set hi = state_attr(clima, 'max_temp') | float(100) %}
+            {{ [[v, lo] | max, hi] | min | round(1) }}
+      - condition: template
+        value_template: >-
+          {{ obiettivo > 0 and (state_attr(clima, 'temperature') | float(0) - setpoint) | abs >= 0.01 }}
+      - action: climate.set_temperature
+        target:
+          entity_id: "{{ clima }}"
+        data:
+          temperature: "{{ setpoint }}"
