@@ -1,6 +1,14 @@
 # Changelog
 
-## UNRELEASED (prepared 2026-12-11) - 1.43.0: climate package fix (#41), optional max fan speed and room target, school card pop-ups (1.42.1)
+## UNRELEASED (prepared 2026-12-16) - 1.44.0: climate vane sensor and temperature tap (#43), water alarm signal and silence button (#32)
+
+- **`shc-climate-card` - vane/door sensor (issue #43, thanks @giandena)**: new optional `vane_entity` (binary_sensor or sensor) shows an open (green) / closed door icon in the card header, for air conditioners that are not Wi-Fi and are driven by IR/Broadlink with a door sensor on the vane; tap = history of the sensor. Optional `vane_name`. Visual editor field included (it/en/nl).
+- **`shc-climate-card` - tap on the room temperature (issue #43)**: with an external `temperature_entity` the tap on the temperature line now opens that sensor's history (more-info) instead of the climate dialog. New option `temperature_tap: climate` keeps the old behaviour.
+- **`shc-water-card` + `packages/consumi_acqua.yaml` - alarm signal (issue #32, thanks @rbattistella1974)**: new `input_boolean.acqua_allarme`, switched on by script `acqua_segnale_allarme` for every alarm (leak, strong second alert, valve closed, night usage), even with push/Telegram off. Mode from the gear pop-up (`input_select.acqua_allarme_modo`): `fisso` stays on until **Reset** on the card (with confirmation), `impulso` turns off after 5-20 s (`input_number.acqua_allarme_secondi`). Meant for Node-RED / PLC / sirens.
+- **`shc-water-card` + package - silence the night alert (issue #32)**: button **Tacita fino alla prossima notte** (with confirmation) writes the start of the next night watch to `input_datetime.acqua_tacita_fino`; until then card, notifications and signal of the night alert stay quiet, a grey bar shows until when and has **Riattiva**. Leaks cannot be silenced.
+- All new helpers are optional: without them the card and the alerts behave exactly as before. After updating the package do a full restart.
+
+## 1.43.0 (released 2026-12-11): climate package fix (#41), optional max fan speed and room target, school card pop-ups (1.42.1)
 
 - **`packages/clima.yaml` - fan automation fix (issue #41, thanks @drakmanga)**: the check `state_attr(clima, 'fan_mode') != ventola` compared a number with a text for numeric speeds (the script variable `'3'` becomes the number `3`, the entity attribute is the text `"3"`), so `climate.set_fan_mode` was sent at every run (every 5 minutes and at every sensor change) - a waste with limited cloud APIs such as Daikin Onecta. Now both sides are compared as text: `(state_attr(clima, 'fan_mode') | string) != (ventola | string)`. It was the only comparison of this kind in the file.
 - **`packages/clima.yaml` - optional max fan speed (issue #41)**: new helper `input_number.clima_salone_ventola_max` (0-5). `0` (default, or helper missing) = the usual scale `auto` / `3` / `2`. From `1` to `5` = numeric scale without `auto` up to the chosen maximum (gap 1 degree or more: max, less: max-1, reached: max-2, never below 1).

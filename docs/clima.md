@@ -171,6 +171,9 @@ segments:
 | `temperature_entity` | No | — | Sensore temperatura stanza: serve per il grafico (senza, la card usa la temperatura del climatizzatore) |
 | `humidity_entity` | No | — | Sensore umidità stanza (barra e lancetta dell'umidità, riga nel riquadro Clima) |
 | `outdoor_entity` | No | — | Sensore temperatura esterna |
+| `vane_entity` | No | — | Sensore porta/apertura sull'aletta del climatizzatore (1.44.0), utile con i clima non Wi-Fi comandati da un telecomando: compare un'icona porta aperta (verde) / chiusa nell'intestazione; un tocco apre lo storico del sensore |
+| `vane_name` | No | nome del sensore | Nome mostrato sull'icona dell'aletta (tooltip) |
+| `temperature_tap` | No | `sensor` | Cosa apre il tocco sulla riga della temperatura (1.44.0): `sensor` = storico del sensore stanza `temperature_entity` (se c'è), `climate` = la scheda del climatizzatore come prima |
 | `fan_auto_entity` | No | — | Interruttore (`input_boolean.` o `switch.`) dell'automazione che regola la ventola: aggiunge il pulsante "Ventola automatica" sulla card e l'interruttore nel popup Ventola |
 | `room_target_entity` | No | — | Helper numerico (`input_number.` o `number.`) con l'**obiettivo della stanza** (1.43.0): + / − e la lancetta rossa lavorano su questo valore e non sul setpoint dello split (che resta sul display dello split). Il setpoint reale lo imposta il package (`clima.yaml`) con gli scarti riscaldamento/raffrescamento. Senza, comportamento di sempre |
 | `fan_auto_hint` | No | testo pronto | Testo di spiegazione sotto l'interruttore nel popup |

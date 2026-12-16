@@ -37,6 +37,17 @@
 #   (chiude UNA elettrovalvola se tu la indichi, solo con casa vuota o vacanza; non spegne
 #   mai elettrodomestici ne' corrente e non riapre da sola).
 #
+#  FACOLTATIVO - segnale di allarme + tacita avviso notturno (nuovo, retrocompatibile)
+#   - input_boolean.acqua_allarme: UN solo segnale (per Node-RED, PLC, sirena...) che si accende
+#     per ogni allarme: perdita, secondo avviso forte, valvola chiusa, consumo di notte.
+#     Modo scelto dall'ingranaggio della card (input_select.acqua_allarme_modo):
+#       "fisso"   resta acceso finche' non premi Reset sulla card (o lo spegni a mano);
+#       "impulso" si spegne da solo dopo input_number.acqua_allarme_secondi (5-20 s).
+#     Il segnale parte anche se push e Telegram sono spenti.
+#   - input_datetime.acqua_tacita_fino: la card (pulsante Tacita, con conferma) ci scrive l'inizio della
+#     prossima notte; fino ad allora l'avviso notturno non suona (ne' notifica ne' segnale).
+#     Le perdite NON si possono tacitare.
+#
 #  Valori iniziali (la prima volta, poi non li tocca piu'): perdita dopo 120 minuti,
 #  0 litri (conta solo la durata), sorveglianza notturna accesa dalle 01:00 alle 05:00.
 # ==============================================================================
@@ -123,6 +134,15 @@ input_number:
     unit_of_measurement: L
     mode: box
     icon: mdi:beach
+  # durata dell'impulso del segnale di allarme (modo "impulso"); senza valore salvato parte da 5
+  acqua_allarme_secondi:
+    name: "Acqua: segnale di allarme, durata impulso"
+    min: 5
+    max: 20
+    step: 1
+    unit_of_measurement: s
+    mode: box
+    icon: mdi:timer-outline
   # appoggio interno: totale acqua all'inizio del flusso (serve a contare i litri della perdita)
   acqua_flusso_inizio_litri:
     name: "Acqua: totale a inizio flusso (interno)"
@@ -146,8 +166,26 @@ input_boolean:
   acqua_chiusura_valvola:
     name: "Acqua: chiudi la valvola in caso di perdita (solo casa vuota o vacanza)"
     icon: mdi:valve-closed
+  # segnale di allarme per automazioni esterne (Node-RED, PLC...): vedi script acqua_segnale_allarme
+  acqua_allarme:
+    name: "Acqua: segnale di allarme"
+    icon: mdi:alarm-light
+
+input_select:
+  acqua_allarme_modo:
+    name: "Acqua: segnale di allarme, modo"
+    options:
+      - fisso
+      - impulso
+    icon: mdi:alarm-light-outline
 
 input_datetime:
+  # fino a quando l'avviso notturno e' tacitato (lo scrive il pulsante Tacita della card)
+  acqua_tacita_fino:
+    name: "Acqua: avviso notturno tacitato fino a"
+    has_date: true
+    has_time: true
+    icon: mdi:bell-sleep
   acqua_notte_dalle:
     name: "Acqua: notte dalle"
     has_date: false
@@ -228,6 +266,26 @@ template:
           {% set k = states('sensor.acqua_perdita_situazione') %}
           {% set c = states('input_number.acqua_perdita_litri_' ~ k) | float(0) if k != 'standard' else 0 %}
           {{ (c if c > 0 else states('input_number.acqua_perdita_litri') | float(0)) | int }}
+
+script:
+  # Accende il segnale di allarme. "fisso": resta acceso fino al Reset; "impulso": si spegne dopo i secondi scelti.
+  acqua_segnale_allarme:
+    alias: "Acqua: segnale di allarme"
+    mode: restart
+    sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.acqua_allarme
+      - if:
+          - condition: state
+            entity_id: input_select.acqua_allarme_modo
+            state: impulso
+        then:
+          - delay:
+              seconds: "{{ [20, [5, states('input_number.acqua_allarme_secondi') | int(5)] | max] | min }}"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.acqua_allarme
 
 automation:
   # Valori iniziali, una volta sola
@@ -313,6 +371,9 @@ automation:
                   {% set usati = states('sensor.acqua_totale_litri') | float(0) - states('input_number.acqua_flusso_inizio_litri') | float(0) %}
                   {{ states('sensor.acqua_perdita_litri_effettivi') | float(0) <= 0 or usati >= states('sensor.acqua_perdita_litri_effettivi') | float(0) }}
             sequence:
+              - action: script.turn_on
+                target:
+                  entity_id: script.acqua_segnale_allarme
               - variables:
                   msg_title: "💧 Acqua - possibile perdita"
                   msg_body: >-
@@ -367,6 +428,9 @@ automation:
       - condition: template
         value_template: "{{ states('sensor.acqua_perdita_minuti_effettivi') | int(0) > 0 }}"
     actions:
+      - action: script.turn_on
+        target:
+          entity_id: script.acqua_segnale_allarme
       - variables:
           msg_title: "🚨 Acqua - la perdita CONTINUA"
           msg_body: >-
@@ -428,6 +492,9 @@ automation:
         target:
           entity_id: valve.acqua_principale   # <-- CAMBIA con la tua elettrovalvola
         continue_on_error: true
+      - action: script.turn_on
+        target:
+          entity_id: script.acqua_segnale_allarme
       - variables:
           msg_title: "🚰 Acqua - valvola chiusa"
           msg_body: "Perdita in corso a casa vuota: ho chiuso la valvola dell'acqua. Riaprila a mano dopo il controllo."
@@ -480,7 +547,13 @@ automation:
           {{ trigger.from_state is not none and trigger.from_state.state | float(none) is not none
              and trigger.to_state.state | float(none) is not none
              and trigger.to_state.state | float > trigger.from_state.state | float }}
+      # non tacitato dalla card (input_datetime.acqua_tacita_fino nel futuro = tacitato)
+      - condition: template
+        value_template: "{{ as_timestamp(now()) >= (state_attr('input_datetime.acqua_tacita_fino', 'timestamp') | float(0)) }}"
     actions:
+      - action: script.turn_on
+        target:
+          entity_id: script.acqua_segnale_allarme
       - variables:
           msg_title: "💧 Acqua - consumo di notte"
           msg_body: "Sta passando acqua di notte. Controlla rubinetti e sciacquoni."

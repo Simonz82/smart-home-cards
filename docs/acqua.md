@@ -190,6 +190,16 @@ Due interruttori che trovi in Home Assistant, entrambi **spenti** finché non li
 - **`input_boolean.acqua_escalation_perdita`**: se l'acqua continua a scorrere per il **doppio** dei minuti della situazione, arriva un secondo avviso ad alta priorità sul canale "allarme" del telefono (più difficile da perdere), anche su Telegram.
 - **`input_boolean.acqua_chiusura_valvola`**: sempre dopo il doppio dei minuti e **solo con casa vuota o modalità vacanza**, chiude **una elettrovalvola** dell'acqua che indichi tu (`valve.acqua_principale` nel package: cambia il nome, oppure usa `switch.turn_off` sul suo interruttore) e ti avvisa. **Non la riapre mai da sola**: la riapri tu dopo il controllo.
 
+### Segnale di allarme e tacita avviso notturno (dalla 1.44.0, package, facoltativo)
+
+Servono gli helper nuovi di `packages/consumi_acqua.yaml` (riavvio completo dopo averlo aggiornato). Senza, la card non mostra nulla di tutto questo.
+
+- **Segnale di allarme** (`input_boolean.acqua_allarme`): un solo interruttore che si accende per **ogni** allarme (perdita, secondo avviso forte, valvola chiusa, consumo di notte), anche con push e Telegram spenti. Lo leggi da Node-RED, da un PLC o da un'automazione. Nell'ingranaggio, sezione **Segnale di allarme**, scegli il modo:
+  - **Fisso**: resta acceso finché non premi **Reset** sulla card (compare un riquadro "Segnale di allarme attivo" con il pulsante e la conferma) o non lo spegni a mano;
+  - **Impulso**: si spegne da solo dopo da 5 a 20 secondi (helper `input_number.acqua_allarme_secondi`, regolabile dal pop-up).
+- **Tacita fino alla prossima notte**: quando la card mostra l'avviso rosso del consumo notturno compare il pulsante **Tacita fino alla prossima notte**, con una conferma. Fino all'inizio della sorveglianza notturna successiva tacciono card, notifiche e segnale di allarme di quell'avviso; un riquadro grigio dice fino a quando e ha il pulsante **Riattiva**. Le **perdite non si possono tacitare**. Lo stato è in `input_datetime.acqua_tacita_fino`.
+- Se usi nomi diversi per gli helper: `silence_entity`, `signal_entity`, `signal_mode_entity`, `signal_seconds_entity` (o `false` per non usarli).
+
 ## Se qualcosa non va
 
 - **"Scegli il sensore del contatore acqua"**: nessun sensore acqua trovato. Scrivi tu `entity:`; il sensore deve avere `device_class: water` e `state_class: total_increasing` (o `total`).

@@ -1,4 +1,4 @@
-// smart-home-cards 1.43.0
+// smart-home-cards 1.44.0
 // Card per Home Assistant di Simonz82: elettrodomestici (lavatrice, asciugatrice, lavastoviglie,
 // forno, TV), FritzBox, climatizzatore, server Home Assistant, NAS Synology, Proxmox, UPS, energia casa, raccolta
 // differenziata e rete Zigbee. Popup Impostazioni/Statistiche/Grafici presi dai package "Centro Controllo".
@@ -2682,6 +2682,11 @@ const SHC_I18N = {
       "climatecard.auto_fan_only_inside": "Ventola automatica solo dentro Programmazione",
       "climatecard.removes_pill_from_card": "Toglie la pillola dalla card e mette l'interruttore nel popup Programmazione.",
       "climatecard.room_target_entity": "Obiettivo stanza (helper numerico, facoltativo)",
+      "climatecard.vane_entity": "Sensore alette/porta del climatizzatore (icona sulla card)",
+      "climatecard.vane_hint": "Facoltativo: un sensore porta/apertura sull'aletta; sulla card compare un'icona aperta/chiusa (tocco = storico del sensore).",
+      "climatecard.vane_open": "Alette aperte",
+      "climatecard.vane_closed": "Alette chiuse",
+      "climatecard.temperature_tap": "Tocco sulla temperatura: 'sensor' = storico del sensore stanza, 'climate' = scheda del clima",
       "climatecard.room_target_hint": "Se scelto, +/− e la lancetta rossa lavorano sull'obiettivo della stanza invece che sul setpoint dello split (il package lo converte in setpoint con gli scarti heat/cool).",
       "climatecard.hide_consumption_button": "Nascondi il pulsante Consumi",
       "climatecard.without_power_energy_or": "Senza sensori di potenza, energia o consumi il pulsante non compare comunque.",
@@ -3900,6 +3905,11 @@ const SHC_I18N = {
       "climatecard.auto_fan_only_inside": "Auto fan only inside Schedule",
       "climatecard.removes_pill_from_card": "Removes pill from card and puts the switch inside Schedule popup.",
       "climatecard.room_target_entity": "Room target (number helper, optional)",
+      "climatecard.vane_entity": "Air conditioner vane/door sensor (icon on the card)",
+      "climatecard.vane_hint": "Optional: a door/opening sensor on the vane; the card shows an open/closed icon (tap = sensor history).",
+      "climatecard.vane_open": "Vane open",
+      "climatecard.vane_closed": "Vane closed",
+      "climatecard.temperature_tap": "Tap on temperature: 'sensor' = room sensor history, 'climate' = climate dialog",
       "climatecard.room_target_hint": "If set, +/- and the red needle work on the room target instead of the split setpoint (the package turns it into a setpoint with the heat/cool offsets).",
       "climatecard.hide_consumption_button": "Hide Consumption button",
       "climatecard.without_power_energy_or": "Without power, energy or consumption sensors the button will not appear anyway.",
@@ -5063,6 +5073,11 @@ const SHC_I18N = {
       "climatecard.auto_fan_only_inside": "Auto-ventilator alleen in Planning",
       "climatecard.removes_pill_from_card": "Haalt de knop van de kaart en zet de schakelaar in de popup Planning.",
       "climatecard.room_target_entity": "Kamerdoel (numerieke helper, optioneel)",
+      "climatecard.vane_entity": "Sensor lamellen/deur van de airco (icoon op de kaart)",
+      "climatecard.vane_hint": "Optioneel: een deur-/opening-sensor op de lamel; de kaart toont een open/dicht-icoon (tik = geschiedenis van de sensor).",
+      "climatecard.vane_open": "Lamellen open",
+      "climatecard.vane_closed": "Lamellen dicht",
+      "climatecard.temperature_tap": "Tik op temperatuur: 'sensor' = geschiedenis kamersensor, 'climate' = klimaatvenster",
       "climatecard.room_target_hint": "Indien ingesteld werken +/- en de rode wijzer op het kamerdoel in plaats van op de setpoint van de split (het package zet het om met de heat/cool-correcties).",
       "climatecard.hide_consumption_button": "Knop Verbruik verbergen",
       "climatecard.without_power_energy_or": "Zonder vermogens-, energie- of verbruikssensoren verschijnt de knop sowieso niet.",
@@ -15156,6 +15171,7 @@ window.customCards.push({
 // -----------------------------------------------------------------------
 
 const CL_STYLE = `
+.shc-cl-vane[hidden]{display:none}
 .shc-cl-chip ha-icon{--mdc-icon-size:25px;color:#0ea5e9}
 .shc-ap-card.cl-heat .shc-cl-chip ha-icon{color:#f97316}
 .shc-ap-card.cl-off .shc-cl-chip ha-icon,.shc-ap-card.is-unavailable .shc-cl-chip ha-icon{color:#94a3b8}
@@ -15365,6 +15381,7 @@ class ShcClimateCard extends HTMLElement {
             <button type="button" class="shc-ap-tool shc-ap-settings" title="${esc(shcT(this._hass, "climate.schedule"))}" data-i18n-title="climate.schedule">${ICON_GEAR}</button>
             <button type="button" class="shc-ap-tool shc-ap-stats" title="${esc(shcT(this._hass, "nas.consumption"))}" data-i18n-title="nas.consumption">${ICON_CHART}</button>
             <button type="button" class="shc-ap-tool shc-ap-graph" title="${esc(shcT(this._hass, "fritz.graphs"))}" data-i18n-title="fritz.graphs">${ICON_GRAPH}</button>
+            <button type="button" class="shc-ap-tool shc-cl-vane" hidden><ha-icon icon="mdi:door-closed"></ha-icon></button>
             <button type="button" class="shc-ap-tool shc-cl-fan" title="${esc(shcT(this._hass, "climate.fan_and_vanes"))}" data-i18n-title="climate.fan_and_vanes"><ha-icon icon="mdi:fan"></ha-icon></button>
             <button type="button" class="shc-ap-tool shc-cl-info" title="${esc(shcT(this._hass, "climate.status_and_diagnostics"))}" data-i18n-title="climate.status_and_diagnostics">${ICON_INFO}</button>
           </span>
@@ -15440,7 +15457,9 @@ class ShcClimateCard extends HTMLElement {
     bind(".shc-cl-info", () => this._openInfo());
     bind(".shc-cl-sched", (e) => (e.target.closest("[data-fanauto]") ? this._openFan() : this._openSchedule()));
     bind(".shc-ap-hero", () => this._moreInfo(this._config.entity));
-    bind(".shc-cl-line", () => this._moreInfo(this._config.entity));
+    // tocco sulla temperatura: con un sensore stanza esterno apre il suo storico (temperature_tap: climate = come prima)
+    bind(".shc-cl-line", () => this._moreInfo(this._config.temperature_entity && String(this._config.temperature_tap || "sensor").toLowerCase() !== "climate" ? this._config.temperature_entity : this._config.entity));
+    bind(".shc-cl-vane", () => this._moreInfo(this._config.vane_entity));
     this._useGauge = String(this._config.hero).toLowerCase() === "gauge";
     this._root.querySelector(".shc-ap-card").classList.toggle("cl-img", !this._useGauge);
     this._buildLine();
@@ -15701,6 +15720,19 @@ class ShcClimateCard extends HTMLElement {
     card.style.setProperty("--cl-air-op", ratio !== null ? (0.45 + 0.55 * ratio).toFixed(2) : "1");
     const errors = (cfg.diagnostics || []).filter((d) => d.alarm && this._hass.states[d.entity]?.state === "on");
     if (errors.length) card.classList.add("has-alarm");
+
+    // sensore alette/porta (facoltativo): icona aperta/chiusa, tocco = storico del sensore
+    const vaneBtn = q(".shc-cl-vane");
+    const vs = cfg.vane_entity ? this._hass.states[cfg.vane_entity] : null;
+    vaneBtn.hidden = !vs;
+    if (vs) {
+      const vOpen = ["on", "open", "opening"].includes(String(vs.state).toLowerCase());
+      const vOk = !["unavailable", "unknown"].includes(vs.state);
+      vaneBtn.querySelector("ha-icon").setAttribute("icon", vOpen ? "mdi:door-open" : "mdi:door-closed");
+      vaneBtn.style.color = vOpen ? "#22c55e" : "";
+      vaneBtn.style.opacity = vOk ? "" : ".45";
+      vaneBtn.title = `${cfg.vane_name || vs.attributes.friendly_name || ""} ${vOpen ? shcT(this._hass, "climatecard.vane_open") : shcT(this._hass, "climatecard.vane_closed")}`.trim();
+    }
 
     const badge = q(".shc-ap-badge");
     badge.classList.remove("run", "standby", "off", "unavailable");
@@ -16079,6 +16111,8 @@ class ShcClimateCardEditor extends ShcSimpleCardEditorBase {
         { key: "temperature_entity", label: shcT(this._hass, "climatecard.room_temperature_sensor_for"), domain: ["sensor"] },
         { key: "humidity_entity", label: shcT(this._hass, "climatecard.room_humidity_sensor"), domain: ["sensor"] },
         { key: "outdoor_entity", label: shcT(this._hass, "climatecard.outdoor_temperature_sensor"), domain: ["sensor"] },
+        { key: "vane_entity", label: shcT(this._hass, "climatecard.vane_entity"), domain: ["binary_sensor", "sensor"], hint: shcT(this._hass, "climatecard.vane_hint") },
+        { key: "temperature_tap", label: shcT(this._hass, "climatecard.temperature_tap"), kind: "text", placeholder: "sensor" },
         { key: "room_target_entity", label: shcT(this._hass, "climatecard.room_target_entity"), domain: ["input_number", "number"], hint: shcT(this._hass, "climatecard.room_target_hint") },
         { key: "fan_auto_entity", label: shcT(this._hass, "climatecard.auto_fan_switch_button"), domain: ["input_boolean", "switch"] },
         { key: "fan_auto_in_schedule", label: shcT(this._hass, "climatecard.auto_fan_only_inside"), kind: "bool", hint: shcT(this._hass, "climatecard.removes_pill_from_card") },
@@ -23839,6 +23873,9 @@ const SHC_WT_I18N = {
     set_vac: "Modalità vacanza", set_vac_on: "Modalità vacanza attiva", set_vac_auto: "Automatica (sensore)", set_vac_note: "Con la vacanza accesa, card e avvisi usano queste soglie al posto di quelle standard (0 = vale la standard). Spegni l'interruttore al rientro.",
     set_night: "Sorveglianza notturna", set_night_on: "Sorveglianza notturna attiva", set_night_from: "Dalle ore", set_night_to: "Alle ore",
     set_night_note: "Di notte la card mostra il consumo e ti avvisa. Le notifiche usano gli stessi valori.", set_na: "non disponibile",
+    silence: "Tacita fino alla prossima notte", silence_title: "Tacita l'avviso", silence_ask: "Vuoi tacitare l'avviso di consumo notturno? Resta muto (card, notifiche e segnale di allarme) fino all'inizio della sorveglianza notturna successiva: {t}. Le perdite non si possono tacitare.", silence_yes: "Sì, tacita", silence_no: "Annulla", silenced: "Avviso notturno tacitato fino a {t}", silence_undo: "Riattiva",
+    sig_on: "Segnale di allarme attivo", sig_reset: "Reset", sig_reset_title: "Reset del segnale di allarme", sig_reset_ask: "Spegnere il segnale di allarme? Se l'acqua continua a scorrere può riaccendersi con il prossimo avviso.", sig_reset_yes: "Sì, reset",
+    set_sig: "Segnale di allarme", set_sig_mode: "Modo", set_sig_fixed: "Fisso", set_sig_pulse: "Impulso", set_sig_secs: "Durata impulso", set_sig_note: "Un solo segnale si accende per ogni allarme (perdita, secondo avviso, valvola chiusa, consumo di notte). Fisso: resta acceso finché non premi Reset sulla card. Impulso: si spegne da solo dopo i secondi scelti (5-20). Lo leggi da Node-RED, PLC o automazioni.",
     set_missing: "Alcune impostazioni non sono disponibili: manca l'helper. Copia packages/consumi_acqua.yaml (vedi la guida) e riavvia Home Assistant.",
     pick: "Scegli il sensore del contatore acqua nelle impostazioni della card.", missing: "Non trovo il sensore {e}.",
     nostats: "Le statistiche non ci sono ancora: il sensore deve avere state_class total_increasing e servono un paio d'ore di dati.",
@@ -23876,6 +23913,9 @@ const SHC_WT_I18N = {
     set_vac: "Vacation mode", set_vac_on: "Vacation mode on", set_vac_auto: "Automatic (sensor)", set_vac_note: "While vacation mode is on, the card and the alerts use these thresholds instead of the standard ones (0 = standard applies). Turn the switch off when you are back.",
     set_night: "Night watch", set_night_on: "Night watch on", set_night_from: "From", set_night_to: "Until",
     set_night_note: "At night the card shows the usage and warns you. Notifications use the same values.", set_na: "not available",
+    silence: "Silence until next night", silence_title: "Silence the alert", silence_ask: "Silence the night usage alert? It stays quiet (card, notifications and alarm signal) until the next night watch starts: {t}. Leaks cannot be silenced.", silence_yes: "Yes, silence", silence_no: "Cancel", silenced: "Night alert silenced until {t}", silence_undo: "Turn back on",
+    sig_on: "Alarm signal active", sig_reset: "Reset", sig_reset_title: "Reset the alarm signal", sig_reset_ask: "Turn the alarm signal off? If water keeps flowing it can switch on again with the next alert.", sig_reset_yes: "Yes, reset",
+    set_sig: "Alarm signal", set_sig_mode: "Mode", set_sig_fixed: "Latched", set_sig_pulse: "Pulse", set_sig_secs: "Pulse length", set_sig_note: "One signal turns on for every alarm (leak, second alert, valve closed, night usage). Latched: stays on until you press Reset on the card. Pulse: turns off by itself after the chosen seconds (5-20). Read it from Node-RED, a PLC or automations.",
     set_missing: "Some settings are not available: the helper is missing. Copy packages/consumi_acqua.yaml (see the guide) and restart Home Assistant.",
     pick: "Pick the water meter sensor in the card settings.", missing: "Sensor {e} not found.",
     nostats: "No statistics yet: the sensor needs state_class total_increasing and a couple of hours of data.",
@@ -23913,6 +23953,9 @@ const SHC_WT_I18N = {
     set_vac: "Vakantiemodus", set_vac_on: "Vakantiemodus aan", set_vac_auto: "Automatisch (sensor)", set_vac_note: "Met vakantiemodus aan gebruiken kaart en meldingen deze drempels in plaats van de standaardwaarden (0 = standaard). Zet de schakelaar uit als je terug bent.",
     set_night: "Nachtbewaking", set_night_on: "Nachtbewaking aan", set_night_from: "Van", set_night_to: "Tot",
     set_night_note: "'s Nachts toont de kaart het verbruik en waarschuwt je. De meldingen gebruiken dezelfde waarden.", set_na: "niet beschikbaar",
+    silence: "Dempen tot de volgende nacht", silence_title: "Melding dempen", silence_ask: "De nachtelijke verbruiksmelding dempen? Kaart, meldingen en alarmsignaal blijven stil tot de volgende nachtbewaking begint: {t}. Lekkages kunnen niet worden gedempt.", silence_yes: "Ja, dempen", silence_no: "Annuleren", silenced: "Nachtmelding gedempt tot {t}", silence_undo: "Weer aan",
+    sig_on: "Alarmsignaal actief", sig_reset: "Reset", sig_reset_title: "Alarmsignaal resetten", sig_reset_ask: "Het alarmsignaal uitzetten? Blijft het water stromen, dan kan het bij de volgende melding weer aangaan.", sig_reset_yes: "Ja, reset",
+    set_sig: "Alarmsignaal", set_sig_mode: "Modus", set_sig_fixed: "Vast", set_sig_pulse: "Puls", set_sig_secs: "Pulsduur", set_sig_note: "Eén signaal gaat aan bij elk alarm (lekkage, tweede melding, afsluiter dicht, nachtverbruik). Vast: blijft aan tot je op Reset drukt op de kaart. Puls: gaat zelf uit na de gekozen seconden (5-20). Lees het uit Node-RED, een PLC of automatiseringen.",
     set_missing: "Sommige instellingen zijn niet beschikbaar: de helper ontbreekt. Kopieer packages/consumi_acqua.yaml (zie de gids) en herstart Home Assistant.",
     pick: "Kies de watermeter-sensor in de kaartinstellingen.", missing: "Sensor {e} niet gevonden.",
     nostats: "Nog geen statistieken: de sensor heeft state_class total_increasing nodig en een paar uur data.",
@@ -23952,6 +23995,13 @@ const SHC_WT_HELPERS = {
   night_enabled_entity: "input_boolean.acqua_sorveglianza_notturna",
   night_from_entity: "input_datetime.acqua_notte_dalle",
   night_to_entity: "input_datetime.acqua_notte_alle",
+};
+// segnale di allarme e tacita avviso notturno (facoltativi): se gli helper non esistono la card non mostra nulla di tutto cio'
+const SHC_WT_ALARM = {
+  silence_entity: "input_datetime.acqua_tacita_fino",
+  signal_entity: "input_boolean.acqua_allarme",
+  signal_mode_entity: "input_select.acqua_allarme_modo",
+  signal_seconds_entity: "input_number.acqua_allarme_secondi",
 };
 // soglie perdita per situazione (facoltative): vacanza > casa vuota + lavatrice > casa vuota + lavastoviglie > casa vuota > standard.
 // Un valore 0 o assente = usa quello standard; senza entita' delle situazioni la card si comporta come prima.
@@ -24058,6 +24108,17 @@ const SHC_WT_STYLE = `
 .wt-num{width:64px;border:1px solid var(--shc-border);border-radius:8px;background:transparent;color:var(--shc-text);font:inherit;font-size:14px;font-weight:850;text-align:center;padding:5px 2px;-moz-appearance:textfield}
 .wt-sec{--wt-t:#0ea5e9;padding:11px 12px 12px;border-radius:16px;border:1px solid var(--shc-border);border:1px solid color-mix(in srgb,var(--wt-t) 24%,var(--shc-border));background:rgba(148,163,184,.08);background:color-mix(in srgb,var(--wt-t) 9%,var(--shc-card));gap:7px}
 .wt-sec.t-leak{--wt-t:#0ea5e9}
+.wt-sec.t-sig{--wt-t:#ef4444}
+.wt-mini{margin-left:auto;flex:0 0 auto;border:1px solid currentColor;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:850;padding:5px 10px;cursor:pointer}
+.wt-mini[hidden],.wt-silenced[hidden]{display:none}
+.wt-silenced{display:flex;align-items:center;gap:6px;margin:8px 13px 0;padding:7px 10px;border-radius:12px;background:rgba(148,163,184,.14);color:var(--shc-dim);font-size:12px;font-weight:750}
+.wt-ask{font-size:14px;line-height:1.5;color:var(--shc-text);margin:2px 0 14px}
+.wt-btns{display:flex;gap:10px;justify-content:flex-end}
+.wt-btns .wt-mini{margin-left:0;color:var(--shc-text);padding:8px 14px}
+.wt-btns .wt-yes{background:#0ea5e9;border-color:#0ea5e9;color:#fff}
+.wt-seg2{display:inline-flex;border:1px solid var(--shc-border);border-radius:10px;overflow:hidden}
+.wt-opt{border:0;background:transparent;color:var(--shc-text);font:inherit;font-size:13px;font-weight:800;padding:7px 14px;cursor:pointer}
+.wt-opt.on{background:#0ea5e9;color:#fff}
 .wt-sec.t-night{--wt-t:#6366f1}
 .wt-sec.t-vac{--wt-t:#14b8a6}
 .wt-sec.t-ctx{--wt-t:#d97706}
@@ -24099,6 +24160,10 @@ class ShcWaterCard extends HTMLElement {
     for (const k of Object.keys(SHC_WT_HELPERS)) {
       const v = config[k];
       this._h[k] = v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : SHC_WT_HELPERS[k];
+    }
+    for (const k of Object.keys(SHC_WT_ALARM)) {
+      const v = config[k];
+      this._h[k] = v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : SHC_WT_ALARM[k];
     }
     // situazioni (facoltative) e helper delle soglie per situazione: nome scelto, predefinito, o false/"none"
     this._cx = {};
@@ -24244,7 +24309,9 @@ class ShcWaterCard extends HTMLElement {
             </svg></div>
             <div class="wt-flowbox"><span class="wt-flowcap">${T("flow")}</span><span class="wt-flowval"><b class="wt-flow">—</b><i>L/min</i></span></div>
           </div>
-          <div class="shc-ap-warn" hidden><ha-icon icon="mdi:water-alert" style="--mdc-icon-size:20px"></ha-icon><span class="wt-warn-t"></span></div>
+          <div class="shc-ap-warn" hidden><ha-icon icon="mdi:water-alert" style="--mdc-icon-size:20px"></ha-icon><span class="wt-warn-t"></span><button type="button" class="wt-mini wt-silence" hidden></button></div>
+          <div class="shc-ap-warn wt-sig" hidden><ha-icon icon="mdi:alarm-light" style="--mdc-icon-size:20px"></ha-icon><span class="wt-sig-t"></span><button type="button" class="wt-mini wt-sig-reset"></button></div>
+          <div class="wt-silenced" hidden><ha-icon icon="mdi:bell-sleep" style="--mdc-icon-size:16px"></ha-icon><span class="wt-silenced-t"></span><button type="button" class="wt-mini wt-unsilence"></button></div>
           <div class="wt-grid">${tile("hour", this._T("p_hour"))}${tile("day", this._T("p_day"))}${tile("week", this._T("p_week"))}${tile("month", this._T("p_month"))}${tile("year", this._T("p_year"))}${tile("life", this._T("p_life"))}</div>
           <div class="wt-chart">
             <div class="wt-chead"><span class="wt-ctitle">${T("chart")}</span>
@@ -24258,6 +24325,18 @@ class ShcWaterCard extends HTMLElement {
         </div>
       </article>`;
     this._q(".shc-ap-name").textContent = this._config.name || this._T("name");
+    this._q(".wt-silence").addEventListener("click", (e) => {
+      e.stopPropagation();
+      this._confirmSilence();
+    });
+    this._q(".wt-unsilence").addEventListener("click", (e) => {
+      e.stopPropagation();
+      this._hass?.callService("input_datetime", "set_datetime", { entity_id: this._h.silence_entity, datetime: this._fmtLocal(new Date()) });
+    });
+    this._q(".wt-sig-reset").addEventListener("click", (e) => {
+      e.stopPropagation();
+      this._confirmReset();
+    });
     this._q(".wt-gear").addEventListener("click", (e) => {
       e.stopPropagation();
       this._openSettings();
@@ -24322,7 +24401,7 @@ class ShcWaterCard extends HTMLElement {
 
   _setSig() {
     const vac = this._cx?.vacation_entity;
-    return [...Object.keys(SHC_WT_HELPERS), ...this._ctxHelpers()].map((k) => `${this._hs(k)?.state}`).join("|") + `|${vac ? this._hass?.states[vac]?.state : ""}`;
+    return [...Object.keys(SHC_WT_HELPERS), ...Object.keys(SHC_WT_ALARM), ...this._ctxHelpers()].map((k) => `${this._hs(k)?.state}`).join("|") + `|${vac ? this._hass?.states[vac]?.state : ""}`;
   }
 
   // il pop-up si ridisegna da solo quando un helper cambia (anche da un altro dispositivo), mai mentre si scrive
@@ -24343,6 +24422,60 @@ class ShcWaterCard extends HTMLElement {
       <span class="wt-numbox"><input type="number" class="wt-num" data-num="${esc(id)}" inputmode="numeric" value="${esc(Math.round(Number(st.state)))}"> ${esc(unit)}</span>
       <button type="button" class="shc-at-pm" data-step="${esc(id)}" data-dir="1">+</button>
     </span>`;
+  }
+
+  // "YYYY-MM-DD HH:MM:SS" nell'ora locale (per input_datetime.set_datetime)
+  _fmtLocal(d) {
+    const z = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:00`;
+  }
+
+  // inizio della prossima notte: il prossimo "dalle" dopo adesso (dentro la fascia = domani sera)
+  _nextNightStart() {
+    const mins = this._eff().night_from;
+    const now = new Date();
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Math.floor(mins / 60), mins % 60, 0);
+    if (d <= now) d.setDate(d.getDate() + 1);
+    return d;
+  }
+
+  _silencedUntil() {
+    const st = this._hs("silence_entity");
+    const ts = Number(st?.attributes?.timestamp);
+    return Number.isFinite(ts) && ts * 1000 > Date.now() ? new Date(ts * 1000) : null;
+  }
+
+  _confirmDialog(title, text, yesLabel, onYes) {
+    const T = (k) => this._T(k);
+    const overlay = this._openDialog(title, `<p class="shc-zb-note wt-ask">${esc(text)}</p><div class="wt-btns"><button type="button" class="wt-mini wt-no">${esc(T("silence_no"))}</button><button type="button" class="wt-mini wt-yes">${esc(yesLabel)}</button></div>`);
+    this._setOpen = false;
+    overlay.querySelector(".wt-no").addEventListener("click", (e) => {
+      e.stopPropagation();
+      this._closeSettings();
+    });
+    overlay.querySelector(".wt-yes").addEventListener("click", (e) => {
+      e.stopPropagation();
+      onYes();
+      this._closeSettings();
+    });
+  }
+
+  _fmtWhen(d) {
+    return d.toLocaleString(this._lang === "en" ? "en-GB" : this._lang === "nl" ? "nl-NL" : "it-IT", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  }
+
+  _confirmSilence() {
+    if (!this._hs("silence_entity")) return;
+    const until = this._nextNightStart();
+    this._confirmDialog(this._T("silence_title"), this._T("silence_ask", { t: this._fmtWhen(until) }), this._T("silence_yes"), () =>
+      this._hass?.callService("input_datetime", "set_datetime", { entity_id: this._h.silence_entity, datetime: this._fmtLocal(until) }),
+    );
+  }
+
+  _confirmReset() {
+    const id = this._h.signal_entity;
+    if (!id) return;
+    this._confirmDialog(this._T("sig_reset_title"), this._T("sig_reset_ask"), this._T("sig_reset_yes"), () => this._hass?.callService("homeassistant", "turn_off", { entity_id: id }));
   }
 
   _openSettings() {
@@ -24376,6 +24509,18 @@ class ShcWaterCard extends HTMLElement {
             "vac",
           )
         : "";
+    // sezione Segnale di allarme (solo se il package ha creato gli helper)
+    const mst = this._hs("signal_mode_entity");
+    const opt = (v, label) => `<button type="button" class="wt-opt${mst && mst.state === v ? " on" : ""}" data-sel="${esc(this._h.signal_mode_entity)}" data-opt="${v}">${esc(label)}</button>`;
+    const sigHtml = mst
+      ? sec(
+          T("set_sig"),
+          this._row(T("set_sig_mode"), `<span class="wt-seg2">${opt("fisso", T("set_sig_fixed"))}${opt("impulso", T("set_sig_pulse"))}</span>`) +
+            (mst.state === "impulso" && this._hs("signal_seconds_entity") ? this._row(T("set_sig_secs"), this._numHtml("signal_seconds_entity", "s")) : ""),
+          T("set_sig_note"),
+          "sig",
+        )
+      : "";
     const ctxRows = SHC_WT_CTX.filter((c) => c.k !== "vacation" && (this._hs(`${c.p}_minutes_entity`) || this._hs(`${c.p}_liters_entity`)));
     const html =
       sec(T("set_leak"), this._row(T("set_leak_min"), this._numHtml("leak_minutes_entity", "min")) + this._row(T("set_leak_l"), this._numHtml("leak_liters_entity", "L")), T("set_leak_note"), "leak") +
@@ -24388,6 +24533,7 @@ class ShcWaterCard extends HTMLElement {
         "night",
       ) +
       vacHtml +
+      sigHtml +
       (ctxRows.length
         ? sec(
             T("set_ctx"),
@@ -24401,6 +24547,12 @@ class ShcWaterCard extends HTMLElement {
     this._setOpen = true;
     this._setSigOld = this._setSig();
     const call = (d, svc, data) => this._hass?.callService(d, svc, data);
+    overlay.querySelectorAll("[data-sel]").forEach((b) =>
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        call("input_select", "select_option", { entity_id: b.dataset.sel, option: b.dataset.opt });
+      }),
+    );
     overlay.querySelectorAll("[data-toggle]").forEach((b) =>
       b.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -24700,7 +24852,9 @@ class ShcWaterCard extends HTMLElement {
     const flow = unavailable ? null : this._flow();
     const leakMin = this._leakMinutes();
     const eff = this._eff();
-    const nightOver = eff.night_enabled && this._night && cfg.night_limit > 0 && this._nightL() > cfg.night_limit;
+    const nightRaw = eff.night_enabled && this._night && cfg.night_limit > 0 && this._nightL() > cfg.night_limit;
+    const silencedUntil = nightRaw ? this._silencedUntil() : null;
+    const nightOver = nightRaw && !silencedUntil;
     const running = flow !== null && flow > 0;
     card.className = `shc-ap-card shc-wt-card ${unavailable ? "is-unavailable" : running ? "is-run" : "is-off"}${leakMin || nightOver ? " has-alarm" : ""}`;
     if (unavailable) this._setBadge("unavailable", this._T("unavailable"));
@@ -24717,7 +24871,25 @@ class ShcWaterCard extends HTMLElement {
       warn.hidden = false;
       this._q(".wt-warn-t").textContent = this._T("warn_night", { v: this._fmtVol(this._nightL()), l: this._fmtVol(cfg.night_limit) });
     } else warn.hidden = true;
-    this._q(".wt-gear").hidden = !Object.keys(SHC_WT_HELPERS).some((k) => this._hs(k)) && !this._ctxHelpers().length;
+    // tacita (solo avviso notturno, mai le perdite)
+    const sb = this._q(".wt-silence");
+    sb.hidden = !(nightOver && !leakMin && this._hs("silence_entity"));
+    sb.textContent = this._T("silence");
+    const sn = this._q(".wt-silenced");
+    sn.hidden = !silencedUntil;
+    if (silencedUntil) {
+      this._q(".wt-silenced-t").textContent = this._T("silenced", { t: this._fmtWhen(silencedUntil) });
+      this._q(".wt-unsilence").textContent = this._T("silence_undo");
+    }
+    // segnale di allarme acceso: messaggio + Reset
+    const sg = this._h.signal_entity ? hass.states[this._h.signal_entity] : null;
+    const sgBox = this._q(".wt-sig");
+    sgBox.hidden = !(sg && sg.state === "on");
+    if (!sgBox.hidden) {
+      this._q(".wt-sig-t").textContent = this._T("sig_on");
+      this._q(".wt-sig-reset").textContent = this._T("sig_reset");
+    }
+    this._q(".wt-gear").hidden = !Object.keys(SHC_WT_HELPERS).some((k) => this._hs(k)) && !this._ctxHelpers().length && !this._hs("signal_mode_entity");
     // pulsante unita'
     this._q(".wt-unit b").textContent = { auto: "auto", L: "L", m3: "m³" }[this._unitPref];
     // tessere
