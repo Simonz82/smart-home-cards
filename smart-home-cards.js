@@ -15381,7 +15381,7 @@ class ShcClimateCard extends HTMLElement {
             <button type="button" class="shc-ap-tool shc-ap-settings" title="${esc(shcT(this._hass, "climate.schedule"))}" data-i18n-title="climate.schedule">${ICON_GEAR}</button>
             <button type="button" class="shc-ap-tool shc-ap-stats" title="${esc(shcT(this._hass, "nas.consumption"))}" data-i18n-title="nas.consumption">${ICON_CHART}</button>
             <button type="button" class="shc-ap-tool shc-ap-graph" title="${esc(shcT(this._hass, "fritz.graphs"))}" data-i18n-title="fritz.graphs">${ICON_GRAPH}</button>
-            <button type="button" class="shc-ap-tool shc-cl-vane" hidden><ha-icon icon="mdi:door-closed"></ha-icon></button>
+            <button type="button" class="shc-ap-tool shc-cl-vane" hidden><ha-icon icon="mdi:blinds-horizontal-closed"></ha-icon></button>
             <button type="button" class="shc-ap-tool shc-cl-fan" title="${esc(shcT(this._hass, "climate.fan_and_vanes"))}" data-i18n-title="climate.fan_and_vanes"><ha-icon icon="mdi:fan"></ha-icon></button>
             <button type="button" class="shc-ap-tool shc-cl-info" title="${esc(shcT(this._hass, "climate.status_and_diagnostics"))}" data-i18n-title="climate.status_and_diagnostics">${ICON_INFO}</button>
           </span>
@@ -15728,7 +15728,7 @@ class ShcClimateCard extends HTMLElement {
     if (vs) {
       const vOpen = ["on", "open", "opening"].includes(String(vs.state).toLowerCase());
       const vOk = !["unavailable", "unknown"].includes(vs.state);
-      vaneBtn.querySelector("ha-icon").setAttribute("icon", vOpen ? "mdi:door-open" : "mdi:door-closed");
+      vaneBtn.querySelector("ha-icon").setAttribute("icon", vOpen ? "mdi:blinds-horizontal" : "mdi:blinds-horizontal-closed");
       vaneBtn.style.color = vOpen ? "#22c55e" : "";
       vaneBtn.style.opacity = vOk ? "" : ".45";
       vaneBtn.title = `${cfg.vane_name || vs.attributes.friendly_name || ""} ${vOpen ? shcT(this._hass, "climatecard.vane_open") : shcT(this._hass, "climatecard.vane_closed")}`.trim();

@@ -1,5 +1,9 @@
 # Changelog
 
+## UNRELEASED - next
+
+- **`shc-climate-card` - vane sensor icon (issue #43)**: the door icon is replaced by blinds/louvre icons (`mdi:blinds-horizontal` open, `mdi:blinds-horizontal-closed` closed), more coherent for an air conditioner vane.
+
 ## UNRELEASED (prepared 2026-12-16) - 1.44.0: climate vane sensor and temperature tap (#43), water alarm signal and silence button (#32)
 
 - **`shc-climate-card` - vane/door sensor (issue #43, thanks @giandena)**: new optional `vane_entity` (binary_sensor or sensor) shows an open (green) / closed door icon in the card header, for air conditioners that are not Wi-Fi and are driven by IR/Broadlink with a door sensor on the vane; tap = history of the sensor. Optional `vane_name`. Visual editor field included (it/en/nl).
