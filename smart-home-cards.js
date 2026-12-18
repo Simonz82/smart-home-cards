@@ -23864,7 +23864,7 @@ const SHC_WT_I18N = {
     name: "Consumo acqua", flow: "Portata adesso", running: "In uso", idle: "Ferma", leak: "Perdita?", unavailable: "Non disponibile",
     p_hour: "Quest'ora", p_day: "Oggi", p_week: "Settimana", p_month: "Mese", p_year: "Anno", p_life: "Totale",
     chart: "Consumo al giorno", d7: "7 giorni", d30: "30 giorni", avg: "Media: {v} al giorno", cost: "Costo",
-    night: "Notte {a}-{b}", warn_leak: "L'acqua scorre da almeno {n} minuti senza fermarsi. Controlla rubinetti, sciacquoni e tubi.",
+    night: "Notte dalle {a} alle {b}", warn_leak: "L'acqua scorre da almeno {n} minuti senza fermarsi. Controlla rubinetti, sciacquoni e tubi.",
     warn_night: "Di notte hai usato {v} (limite {l}). Controlla se c'è una perdita.",
     warn_leak_l: "L'acqua scorre da almeno {n} minuti senza fermarsi ({v} usati). Controlla rubinetti, sciacquoni e tubi.",
     set_title: "Impostazioni avvisi acqua", set_leak: "Perdita", set_leak_min: "Flusso continuo per", set_leak_l: "Litri in quel tempo (0 = solo durata)",
@@ -23872,7 +23872,7 @@ const SHC_WT_I18N = {
     ctx_vacation: "Modalità vacanza", ctx_away: "Casa vuota", ctx_away_washer: "Casa vuota con lavatrice in funzione", ctx_away_dishwasher: "Casa vuota con lavastoviglie in funzione", set_ctx: "Soglie per situazione", set_ctx_min: "minuti", set_ctx_l: "litri", set_ctx_note: "Facoltativo. 0 = vale la soglia standard qui sopra. La card sceglie la soglia in base alla situazione di adesso (vacanza, casa vuota, lavatrice o lavastoviglie in funzione).", ed_ctx: "Soglie per situazione (facoltativo)", ed_ctx_hint: "Facoltativo: se non scegli niente la card funziona come prima. Con il package aggiornato le situazioni sono già collegate. Soglia 0 o vuota = vale quella standard.", ed_ctx_away: "Casa vuota (on / not_home / 0 persone)", ed_ctx_washer: "Lavatrice in funzione", ed_ctx_dish: "Lavastoviglie in funzione", ed_ctx_vac: "Modalità vacanza (on)",
     set_vac: "Modalità vacanza", set_vac_on: "Modalità vacanza attiva", set_vac_auto: "Automatica (sensore)", set_vac_note: "Con la vacanza accesa, card e avvisi usano queste soglie al posto di quelle standard (0 = vale la standard). Spegni l'interruttore al rientro.",
     set_night: "Sorveglianza notturna", set_night_on: "Sorveglianza notturna attiva", set_night_from: "Dalle ore", set_night_to: "Alle ore",
-    set_night_note: "Di notte la card mostra il consumo e ti avvisa. Le notifiche usano gli stessi valori.", set_na: "non disponibile",
+    set_night_limit: "Avviso se di notte passano più di (L)", set_night_note: "Di notte la card mostra il consumo e ti avvisa. Le notifiche usano gli stessi valori.", set_na: "non disponibile",
     silence: "Tacita fino alla prossima notte", silence_title: "Tacita l'avviso", silence_ask: "Vuoi tacitare l'avviso di consumo notturno? Resta muto (card, notifiche e segnale di allarme) fino all'inizio della sorveglianza notturna successiva: {t}. Le perdite non si possono tacitare.", silence_yes: "Sì, tacita", silence_no: "Annulla", silenced: "Avviso notturno tacitato fino a {t}", silence_undo: "Riattiva",
     sig_on: "Segnale di allarme attivo", sig_reset: "Reset", sig_reset_title: "Reset del segnale di allarme", sig_reset_ask: "Spegnere il segnale di allarme? Se l'acqua continua a scorrere può riaccendersi con il prossimo avviso.", sig_reset_yes: "Sì, reset",
     set_sig: "Segnale di allarme", set_sig_mode: "Modo", set_sig_fixed: "Fisso", set_sig_pulse: "Impulso", set_sig_secs: "Durata impulso", set_sig_note: "Un solo segnale si accende per ogni allarme (perdita, secondo avviso, valvola chiusa, consumo di notte). Fisso: resta acceso finché non premi Reset sulla card. Impulso: si spegne da solo dopo i secondi scelti (5-20). Lo leggi da Node-RED, PLC o automazioni.",
@@ -23897,14 +23897,14 @@ const SHC_WT_I18N = {
     ed_helpers: "Impostazioni dal pop-up (helper)",
     ed_helpers_hint: "Con l'ingranaggio della card cambi minuti, litri e orari della notte; i valori restano salvati in questi helper e valgono anche per le notifiche (package consumi_acqua.yaml). Se lasci vuoto la card cerca i nomi predefiniti; se un helper non esiste usa i valori scritti qui sopra.",
     ed_h_leak_min: "Helper minuti di perdita (input_number)", ed_h_leak_l: "Helper litri di perdita (input_number)", ed_h_night_on: "Helper sorveglianza notturna (input_boolean)",
-    ed_h_night_from: "Helper inizio notte (input_datetime)", ed_h_night_to: "Helper fine notte (input_datetime)",
+    ed_h_night_limit: "Helper limite litri notte (input_number)", ed_h_night_from: "Helper inizio notte (input_datetime)", ed_h_night_to: "Helper fine notte (input_datetime)",
     ed_currency: "Simbolo della valuta",
   },
   en: {
     name: "Water usage", flow: "Flow now", running: "In use", idle: "Idle", leak: "Leak?", unavailable: "Unavailable",
     p_hour: "This hour", p_day: "Today", p_week: "Week", p_month: "Month", p_year: "Year", p_life: "Total",
     chart: "Usage per day", d7: "7 days", d30: "30 days", avg: "Average: {v} per day", cost: "Cost",
-    night: "Night {a}-{b}", warn_leak: "Water has been running for at least {n} minutes without a break. Check taps, toilets and pipes.",
+    night: "Night {a} to {b}", warn_leak: "Water has been running for at least {n} minutes without a break. Check taps, toilets and pipes.",
     warn_night: "You used {v} during the night (limit {l}). Check for a leak.",
     warn_leak_l: "Water has been running for at least {n} minutes without a break ({v} used). Check taps, toilets and pipes.",
     set_title: "Water alert settings", set_leak: "Leak", set_leak_min: "Continuous flow for", set_leak_l: "Litres in that time (0 = duration only)",
@@ -23912,7 +23912,7 @@ const SHC_WT_I18N = {
     ctx_vacation: "Vacation mode", ctx_away: "Nobody home", ctx_away_washer: "Nobody home, washing machine running", ctx_away_dishwasher: "Nobody home, dishwasher running", set_ctx: "Thresholds by situation", set_ctx_min: "minutes", set_ctx_l: "litres", set_ctx_note: "Optional. 0 = the standard threshold above applies. The card picks the threshold for the situation right now (vacation, nobody home, washing machine or dishwasher running).", ed_ctx: "Thresholds by situation (optional)", ed_ctx_hint: "Optional: if you choose nothing the card works as before. With the updated package the situations are already linked. A threshold of 0 or empty = the standard one applies.", ed_ctx_away: "Nobody home (on / not_home / 0 people)", ed_ctx_washer: "Washing machine running", ed_ctx_dish: "Dishwasher running", ed_ctx_vac: "Vacation mode (on)",
     set_vac: "Vacation mode", set_vac_on: "Vacation mode on", set_vac_auto: "Automatic (sensor)", set_vac_note: "While vacation mode is on, the card and the alerts use these thresholds instead of the standard ones (0 = standard applies). Turn the switch off when you are back.",
     set_night: "Night watch", set_night_on: "Night watch on", set_night_from: "From", set_night_to: "Until",
-    set_night_note: "At night the card shows the usage and warns you. Notifications use the same values.", set_na: "not available",
+    set_night_limit: "Warn if more than (L) flows at night", set_night_note: "At night the card shows the usage and warns you. Notifications use the same values.", set_na: "not available",
     silence: "Silence until next night", silence_title: "Silence the alert", silence_ask: "Silence the night usage alert? It stays quiet (card, notifications and alarm signal) until the next night watch starts: {t}. Leaks cannot be silenced.", silence_yes: "Yes, silence", silence_no: "Cancel", silenced: "Night alert silenced until {t}", silence_undo: "Turn back on",
     sig_on: "Alarm signal active", sig_reset: "Reset", sig_reset_title: "Reset the alarm signal", sig_reset_ask: "Turn the alarm signal off? If water keeps flowing it can switch on again with the next alert.", sig_reset_yes: "Yes, reset",
     set_sig: "Alarm signal", set_sig_mode: "Mode", set_sig_fixed: "Latched", set_sig_pulse: "Pulse", set_sig_secs: "Pulse length", set_sig_note: "One signal turns on for every alarm (leak, second alert, valve closed, night usage). Latched: stays on until you press Reset on the card. Pulse: turns off by itself after the chosen seconds (5-20). Read it from Node-RED, a PLC or automations.",
@@ -23937,14 +23937,14 @@ const SHC_WT_I18N = {
     ed_helpers: "Settings from the pop-up (helpers)",
     ed_helpers_hint: "With the card gear you change leak minutes, litres and the night hours; the values stay saved in these helpers and also apply to notifications (package consumi_acqua.yaml). If left empty the card looks for the default names; if a helper does not exist it uses the values written above.",
     ed_h_leak_min: "Leak minutes helper (input_number)", ed_h_leak_l: "Leak litres helper (input_number)", ed_h_night_on: "Night watch helper (input_boolean)",
-    ed_h_night_from: "Night start helper (input_datetime)", ed_h_night_to: "Night end helper (input_datetime)",
+    ed_h_night_limit: "Night litres limit helper (input_number)", ed_h_night_from: "Night start helper (input_datetime)", ed_h_night_to: "Night end helper (input_datetime)",
     ed_currency: "Currency symbol",
   },
   nl: {
     name: "Waterverbruik", flow: "Debiet nu", running: "In gebruik", idle: "Stil", leak: "Lek?", unavailable: "Niet beschikbaar",
     p_hour: "Dit uur", p_day: "Vandaag", p_week: "Week", p_month: "Maand", p_year: "Jaar", p_life: "Totaal",
     chart: "Verbruik per dag", d7: "7 dagen", d30: "30 dagen", avg: "Gemiddeld: {v} per dag", cost: "Kosten",
-    night: "Nacht {a}-{b}", warn_leak: "Het water stroomt al minstens {n} minuten zonder te stoppen. Controleer kranen, toiletten en leidingen.",
+    night: "Nacht van {a} tot {b}", warn_leak: "Het water stroomt al minstens {n} minuten zonder te stoppen. Controleer kranen, toiletten en leidingen.",
     warn_night: "Je hebt 's nachts {v} gebruikt (limiet {l}). Controleer of er een lek is.",
     warn_leak_l: "Het water stroomt al minstens {n} minuten zonder te stoppen ({v} gebruikt). Controleer kranen, toiletten en leidingen.",
     set_title: "Water-meldingen instellen", set_leak: "Lek", set_leak_min: "Ononderbroken debiet gedurende", set_leak_l: "Liters in die tijd (0 = alleen duur)",
@@ -23952,7 +23952,7 @@ const SHC_WT_I18N = {
     ctx_vacation: "Vakantiemodus", ctx_away: "Niemand thuis", ctx_away_washer: "Niemand thuis, wasmachine bezig", ctx_away_dishwasher: "Niemand thuis, vaatwasser bezig", set_ctx: "Drempels per situatie", set_ctx_min: "minuten", set_ctx_l: "liters", set_ctx_note: "Optioneel. 0 = de standaarddrempel hierboven geldt. De kaart kiest de drempel voor de situatie van nu (vakantie, niemand thuis, wasmachine of vaatwasser bezig).", ed_ctx: "Drempels per situatie (optioneel)", ed_ctx_hint: "Optioneel: kies je niets, dan werkt de kaart zoals voorheen. Met het bijgewerkte package zijn de situaties al gekoppeld. Drempel 0 of leeg = de standaarddrempel geldt.", ed_ctx_away: "Niemand thuis (on / not_home / 0 personen)", ed_ctx_washer: "Wasmachine bezig", ed_ctx_dish: "Vaatwasser bezig", ed_ctx_vac: "Vakantiemodus (on)",
     set_vac: "Vakantiemodus", set_vac_on: "Vakantiemodus aan", set_vac_auto: "Automatisch (sensor)", set_vac_note: "Met vakantiemodus aan gebruiken kaart en meldingen deze drempels in plaats van de standaardwaarden (0 = standaard). Zet de schakelaar uit als je terug bent.",
     set_night: "Nachtbewaking", set_night_on: "Nachtbewaking aan", set_night_from: "Van", set_night_to: "Tot",
-    set_night_note: "'s Nachts toont de kaart het verbruik en waarschuwt je. De meldingen gebruiken dezelfde waarden.", set_na: "niet beschikbaar",
+    set_night_limit: "Melding bij meer dan (L) 's nachts", set_night_note: "'s Nachts toont de kaart het verbruik en waarschuwt je. De meldingen gebruiken dezelfde waarden.", set_na: "niet beschikbaar",
     silence: "Dempen tot de volgende nacht", silence_title: "Melding dempen", silence_ask: "De nachtelijke verbruiksmelding dempen? Kaart, meldingen en alarmsignaal blijven stil tot de volgende nachtbewaking begint: {t}. Lekkages kunnen niet worden gedempt.", silence_yes: "Ja, dempen", silence_no: "Annuleren", silenced: "Nachtmelding gedempt tot {t}", silence_undo: "Weer aan",
     sig_on: "Alarmsignaal actief", sig_reset: "Reset", sig_reset_title: "Alarmsignaal resetten", sig_reset_ask: "Het alarmsignaal uitzetten? Blijft het water stromen, dan kan het bij de volgende melding weer aangaan.", sig_reset_yes: "Ja, reset",
     set_sig: "Alarmsignaal", set_sig_mode: "Modus", set_sig_fixed: "Vast", set_sig_pulse: "Puls", set_sig_secs: "Pulsduur", set_sig_note: "Eén signaal gaat aan bij elk alarm (lekkage, tweede melding, afsluiter dicht, nachtverbruik). Vast: blijft aan tot je op Reset drukt op de kaart. Puls: gaat zelf uit na de gekozen seconden (5-20). Lees het uit Node-RED, een PLC of automatiseringen.",
@@ -23977,7 +23977,7 @@ const SHC_WT_I18N = {
     ed_helpers: "Instellingen uit de pop-up (helpers)",
     ed_helpers_hint: "Met het tandwiel van de kaart wijzig je lekminuten, liters en de nachturen; de waarden blijven in deze helpers bewaard en gelden ook voor de meldingen (package consumi_acqua.yaml). Laat je dit leeg, dan zoekt de kaart de standaardnamen; bestaat een helper niet, dan gelden de waarden hierboven.",
     ed_h_leak_min: "Helper lekminuten (input_number)", ed_h_leak_l: "Helper lekliters (input_number)", ed_h_night_on: "Helper nachtbewaking (input_boolean)",
-    ed_h_night_from: "Helper begin nacht (input_datetime)", ed_h_night_to: "Helper einde nacht (input_datetime)",
+    ed_h_night_limit: "Helper limiet liters nacht (input_number)", ed_h_night_from: "Helper begin nacht (input_datetime)", ed_h_night_to: "Helper einde nacht (input_datetime)",
     ed_currency: "Valutasymbool",
   },
 };
@@ -24002,6 +24002,7 @@ const SHC_WT_ALARM = {
   signal_entity: "input_boolean.acqua_allarme",
   signal_mode_entity: "input_select.acqua_allarme_modo",
   signal_seconds_entity: "input_number.acqua_allarme_secondi",
+  night_limit_entity: "input_number.acqua_notte_litri",
 };
 // soglie perdita per situazione (facoltative): vacanza > casa vuota + lavatrice > casa vuota + lavastoviglie > casa vuota > standard.
 // Un valore 0 o assente = usa quello standard; senza entita' delle situazioni la card si comporta come prima.
@@ -24025,6 +24026,12 @@ function shcWtMinutes(v) {
   const n = Number(v);
   return Number.isFinite(n) ? Math.min(1440, Math.max(0, Math.round(n * 60))) : null;
 }
+// sempre HH:MM (per le etichette di orario)
+function shcWtClock(min) {
+  const m = ((Math.round(min) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}
+
 function shcWtHM(min) {
   if (min === 1440) return "24";
   const m = ((Math.round(min) % 1440) + 1440) % 1440;
@@ -24265,6 +24272,7 @@ class ShcWaterCard extends HTMLElement {
       night_enabled: on ? on.state === "on" : c.night_enabled,
       night_from: f === null ? Math.round(c.night_from * 60) : f,
       night_to: t === null ? Math.round(c.night_to * 60) : t,
+      night_limit: Math.max(0, Number(this._hs("night_limit_entity")?.state) > 0 ? Number(this._hs("night_limit_entity").state) : c.night_limit),
     };
   }
 
@@ -24528,7 +24536,8 @@ class ShcWaterCard extends HTMLElement {
         T("set_night"),
         this._row(T("set_night_on"), sw ? `<button type="button" class="shc-ap-switch${sw.state === "on" ? " on" : ""}" data-toggle="${esc(this._h.night_enabled_entity)}" aria-pressed="${sw.state === "on"}"></button>` : `<span class="shc-ap-row-val">${esc(T("set_na"))}</span>`) +
           timeRow(T("set_night_from"), "night_from_entity") +
-          timeRow(T("set_night_to"), "night_to_entity"),
+          timeRow(T("set_night_to"), "night_to_entity") +
+          (this._hs("night_limit_entity") ? this._row(T("set_night_limit"), this._numHtml("night_limit_entity", "L")) : ""),
         T("set_night_note"),
         "night",
       ) +
@@ -24630,6 +24639,11 @@ class ShcWaterCard extends HTMLElement {
       this._lastStats = 0;
     }
     this._nightKey = nk;
+    // inizio/fine della finestra notturna (o cambio di interruttore/orari): ricarica subito, senza aspettare i 5 minuti
+    const ws = e.night_enabled ? this._nightWin(e, new Date(now)) : null;
+    const wsig = ws ? `${ws.ns.getTime()}|${ws.inside}` : "";
+    if (this._winSig !== undefined && wsig !== this._winSig) this._lastStats = 0;
+    this._winSig = wsig;
     if (this._leakKey !== null && e.leak_max > Number(this._leakKey)) this._lastHist = 0;
     this._leakKey = String(e.leak_max);
     if (this._resolved && this._hass?.callWS) {
@@ -24723,26 +24737,24 @@ class ShcWaterCard extends HTMLElement {
         const dt = new Date(y, m, d - (n - 1) + i);
         bars.push({ date: dt, raw: byDay[`${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`] || 0 });
       }
-      // notte: ultima finestra [dalle, alle) iniziata (orari al minuto)
+      // notte: ultima finestra [dalle, alle) iniziata (orari al minuto); se l'utente accende l'interruttore o cambia gli orari
+      // dentro la finestra, il conteggio riparte da quel momento
       const ef = this._eff();
       let npack = null;
       let ne = null;
       if (ef.night_enabled) {
-        const nf = ef.night_from;
-        const nt = ef.night_to;
-        let ns = new Date(y, m, d, 0, nf);
-        if (ns.getTime() > now.getTime()) ns = new Date(y, m, d - 1, 0, nf);
-        const len = (((nt - nf) % 1440) + 1440) % 1440 || 1440;
-        ne = new Date(ns.getTime() + len * 60000);
-        const aligned = nf % 60 === 0 && len % 60 === 0;
-        const ns5 = aligned ? ns : new Date(Math.floor(ns.getTime() / 300000) * 300000);
+        const w = this._nightWin(ef, now);
+        const ns = w.ns;
+        ne = w.ne;
+        const aligned = w.aligned;
+        const ns5 = aligned ? ns : w.ns5;
         const nrows = aligned ? await q("hour", ns, 2 * H, ne) : await q("5minute", ns5, 10 * 60000, ne);
         npack = pack(nrows.filter((r) => r.t < ne.getTime()), ns5);
       }
       if (id !== this._resolved) return;
       this._per = per;
       this._chart = { bars, last: lastRow ? lastRow.st : null };
-      this._night = !ef.night_enabled ? null : npack ? { sum: npack.sum, last: npack.last, live: now.getTime() < ne.getTime() } : { sum: 0, last: null, live: false, empty: true };
+      this._night = !ef.night_enabled ? null : npack ? { sum: npack.sum, last: npack.last, live: now.getTime() < ne.getTime() } : { sum: 0, last: null, live: now.getTime() < ne.getTime(), empty: true };
       this._statsErr = false;
     } catch (e) {
       this._statsErr = true;
@@ -24750,6 +24762,36 @@ class ShcWaterCard extends HTMLElement {
       this._statsBusy = false;
       this._update();
     }
+  }
+
+  // finestra notturna corrente o ultima iniziata: { ns inizio, ne fine, ns5 inizio su 5 minuti, aligned, inside }
+  _nightWin(ef, now) {
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const d = now.getDate();
+    const nf = ef.night_from;
+    const nt = ef.night_to;
+    let ns = new Date(y, m, d, 0, nf);
+    if (ns.getTime() > now.getTime()) ns = new Date(y, m, d - 1, 0, nf);
+    const len = (((nt - nf) % 1440) + 1440) % 1440 || 1440;
+    const ne = new Date(ns.getTime() + len * 60000);
+    const inside = now.getTime() < ne.getTime();
+    let aligned = nf % 60 === 0 && len % 60 === 0;
+    let ns5 = new Date(Math.floor(ns.getTime() / 300000) * 300000);
+    if (inside) {
+      // ultimo cambio di interruttore/orari dentro la finestra: da li' si riparte da zero (statistiche a 5 minuti, bucket intero successivo)
+      let lc = 0;
+      for (const k of ["night_enabled_entity", "night_from_entity", "night_to_entity"]) {
+        const t = Date.parse(this._hs(k)?.last_changed || "");
+        if (Number.isFinite(t) && t > lc) lc = t;
+      }
+      if (lc > ns.getTime() && lc < now.getTime()) {
+        ns = new Date(lc);
+        ns5 = new Date(Math.ceil(lc / 300000) * 300000);
+        aligned = false;
+      }
+    }
+    return { ns, ne, ns5, aligned, inside };
   }
 
   // ---- numeri -------------------------------------------------------------
@@ -24852,7 +24894,7 @@ class ShcWaterCard extends HTMLElement {
     const flow = unavailable ? null : this._flow();
     const leakMin = this._leakMinutes();
     const eff = this._eff();
-    const nightRaw = eff.night_enabled && this._night && cfg.night_limit > 0 && this._nightL() > cfg.night_limit;
+    const nightRaw = eff.night_enabled && this._night && eff.night_limit > 0 && this._night.live && this._nightL() > eff.night_limit;
     const silencedUntil = nightRaw ? this._silencedUntil() : null;
     const nightOver = nightRaw && !silencedUntil;
     const running = flow !== null && flow > 0;
@@ -24869,7 +24911,7 @@ class ShcWaterCard extends HTMLElement {
       this._q(".wt-warn-t").textContent = (eff.leak_liters > 0 ? this._T("warn_leak_l", { n: leakMin, v: this._fmtVol(this._leakVol) }) : this._T("warn_leak", { n: leakMin })) + (eff.ctx ? ` (${this._T("ctx_" + eff.ctx)})` : "");
     } else if (nightOver) {
       warn.hidden = false;
-      this._q(".wt-warn-t").textContent = this._T("warn_night", { v: this._fmtVol(this._nightL()), l: this._fmtVol(cfg.night_limit) });
+      this._q(".wt-warn-t").textContent = this._T("warn_night", { v: this._fmtVol(this._nightL()), l: this._fmtVol(eff.night_limit) });
     } else warn.hidden = true;
     // tacita (solo avviso notturno, mai le perdite)
     const sb = this._q(".wt-silence");
@@ -24921,7 +24963,7 @@ class ShcWaterCard extends HTMLElement {
     nb.hidden = !this._night || !eff.night_enabled;
     if (this._night && eff.night_enabled) {
       nb.classList.toggle("bad", !!nightOver);
-      this._q(".wt-night-l").textContent = this._T("night", { a: shcWtHM(eff.night_from), b: shcWtHM(eff.night_to) });
+      this._q(".wt-night-l").textContent = this._T("night", { a: shcWtClock(eff.night_from), b: shcWtClock(eff.night_to) });
       this._q(".wt-night-v").textContent = this._fmtVol(this._nightL());
     }
     const note = this._q(".wt-note");
@@ -25060,6 +25102,7 @@ class ShcWaterCardEditor extends ShcSimpleCardEditorBase {
         { key: "night_enabled_entity", label: T("ed_h_night_on"), domain: ["input_boolean"] },
         { key: "night_from_entity", label: T("ed_h_night_from"), domain: ["input_datetime"] },
         { key: "night_to_entity", label: T("ed_h_night_to"), domain: ["input_datetime"] },
+        { key: "night_limit_entity", label: T("ed_h_night_limit"), domain: ["input_number"] },
       ]},
       { title: T("ed_ctx"), fields: [
         { key: "_hint", kind: "hint", label: T("ed_ctx_hint") },

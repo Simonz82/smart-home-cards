@@ -96,6 +96,7 @@ Nella card: `entity` = "Acqua totale", `flow_entity` = "Acqua portata". Il total
 | `leak_liters_entity` | Helper `input_number` dei litri di perdita | `input_number.acqua_perdita_litri` |
 | `night_enabled_entity` | Helper `input_boolean` della sorveglianza notturna | `input_boolean.acqua_sorveglianza_notturna` |
 | `night_from_entity`, `night_to_entity` | Helper `input_datetime` (solo ora) di inizio e fine notte | `input_datetime.acqua_notte_dalle`, `input_datetime.acqua_notte_alle` |
+| `night_limit_entity` | Helper `input_number` del limite di litri di notte (dal pop-up). Se è maggiore di 0 vale al posto di `night_limit` | `input_number.acqua_notte_litri` |
 | `night_limit` | Litri di notte oltre i quali scatta l'avviso; `0` = solo il numero | 0 |
 | `price_per_m3` | Prezzo dell'acqua in euro per m³ (mostra il costo di mese e anno) | spento |
 | `currency` | Simbolo della valuta | € |
@@ -106,7 +107,7 @@ Nella card: `entity` = "Acqua totale", `flow_entity` = "Acqua portata". Il total
 Con il package [`packages/consumi_acqua.yaml`](../packages/consumi_acqua.yaml) la card ha un **ingranaggio** in alto (accanto al pulsante dell'unità). Il pop-up si apre sopra la card e ha:
 
 - **Perdita**: *Flusso continuo per* (minuti, predefinito 120) e *Litri in quel tempo* (predefinito 0). L'avviso scatta se l'acqua scorre senza fermarsi per quei minuti **e**, se metti dei litri, in quel tempo ne passano almeno quelli (esempio: "più di 300 litri in 120 minuti di flusso continuo"). 0 minuti = avviso spento; 0 litri = conta solo la durata. Si cambia con **−** / **+** o scrivendo il numero.
-- **Sorveglianza notturna**: un **interruttore** per accendere o spegnere il controllo di notte e gli orari **Dalle ore** / **Alle ore** (anche a minuti, per esempio 22:30-06:00, a cavallo della mezzanotte).
+- **Sorveglianza notturna**: un **interruttore** per accendere o spegnere il controllo di notte e gli orari **Dalle ore** / **Alle ore** (anche a minuti, per esempio 22:30-06:00, a cavallo della mezzanotte) e **Avviso se di notte passano più di (L)**: il limite di litri della notte (0 = nessun limite sulla card; nelle notifiche del package 0 = avviso a ogni litro). Il conteggio della notte **parte da zero** all'inizio della fascia e **riparte da zero** quando accendi l'interruttore o cambi gli orari durante la notte. L'avviso rosso della card compare solo **mentre la fascia notturna è in corso**; fuori fascia la card mostra solo i litri dell'ultima notte, senza allarme. Il riquadro mostra sempre gli orari interi, per esempio "Notte dalle 19:30 alle 06:00".
 
 I valori restano **salvati in Home Assistant** (negli helper del package) e valgono anche per le **notifiche**: l'avviso perdita e l'avviso del consumo di notte del package usano gli stessi minuti, litri, orari e interruttore. Le notifiche rispettano gli interruttori `notifiche_push` e `notifiche_telegram` di [`notifiche_canali.yaml`](../packages/notifiche_canali.yaml): push spenta = niente push, Telegram acceso = anche Telegram.
 

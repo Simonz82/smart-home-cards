@@ -143,6 +143,15 @@ input_number:
     unit_of_measurement: s
     mode: box
     icon: mdi:timer-outline
+  # limite litri di notte: avviso solo quando i litri della notte superano questo valore (0 = avviso a ogni litro, come prima)
+  acqua_notte_litri:
+    name: "Acqua: avviso notte oltre (L, 0 = ogni litro)"
+    min: 0
+    max: 5000
+    step: 5
+    unit_of_measurement: L
+    mode: box
+    icon: mdi:weather-night
   # appoggio interno: totale acqua all'inizio del flusso (serve a contare i litri della perdita)
   acqua_flusso_inizio_litri:
     name: "Acqua: totale a inizio flusso (interno)"
@@ -215,6 +224,11 @@ sensor:
       minutes: 5
     sampling_size: 500
     keep_last_sample: true
+
+# litri della notte in corso: parte da zero all'inizio della notte e quando accendi la sorveglianza o cambi gli orari (vedi automazione sotto)
+utility_meter:
+  acqua_notte_consumo:
+    source: sensor.acqua_totale_litri
 
 template:
   - binary_sensor:
@@ -526,6 +540,25 @@ automation:
               title: "<b>{{ msg_title }}</b>"
               message: "{{ msg_body }}"
 
+  # Azzera i litri della notte all'inizio della finestra e quando cambi interruttore o orari
+  - id: acqua_notte_azzera
+    alias: "Acqua: azzera litri della notte"
+    mode: restart
+    triggers:
+      - trigger: time
+        at: input_datetime.acqua_notte_dalle
+      - trigger: state
+        entity_id:
+          - input_boolean.acqua_sorveglianza_notturna
+          - input_datetime.acqua_notte_dalle
+          - input_datetime.acqua_notte_alle
+    actions:
+      - action: utility_meter.calibrate
+        target:
+          entity_id: sensor.acqua_notte_consumo
+        data:
+          value: "0"
+
   # Consumo di notte: se la sorveglianza e' accesa e l'acqua sale tra "dalle" e "alle", al massimo un avviso all'ora
   - id: acqua_consumo_notturno
     alias: "Acqua: consumo di notte"
@@ -550,6 +583,11 @@ automation:
       # non tacitato dalla card (input_datetime.acqua_tacita_fino nel futuro = tacitato)
       - condition: template
         value_template: "{{ as_timestamp(now()) >= (state_attr('input_datetime.acqua_tacita_fino', 'timestamp') | float(0)) }}"
+      # limite di litri della notte (0 = avviso a ogni litro)
+      - condition: template
+        value_template: >-
+          {% set lim = states('input_number.acqua_notte_litri') | float(0) %}
+          {{ lim <= 0 or states('sensor.acqua_notte_consumo') | float(0) > lim }}
     actions:
       - action: script.turn_on
         target:
