@@ -144,7 +144,7 @@ Replace the entity with yours. Every card has a guide with all options, examples
 ### Guides, one per card
 - [Appliances (washer, dryer, dishwasher, oven, TV, fridge and more)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/elettrodomestici.md)
 - [Home Energy](https://github.com/Simonz82/smart-home-cards/blob/main/docs/energia.md)
-- [Air conditioner](https://github.com/Simonz82/smart-home-cards/blob/main/docs/clima.md) - optional max fan speed and room target separate from the split setpoint (1.43.0), vane/door sensor icon (1.44.0)
+- [Air conditioner](https://github.com/Simonz82/smart-home-cards/blob/main/docs/clima.md) - optional max fan speed and room target separate from the split setpoint (1.43.0), vane sensor icon (1.44.0, blinds icon 1.45.0)
 - [Heater](https://github.com/Simonz82/smart-home-cards/blob/main/docs/stufetta.md)
 - [Fan](https://github.com/Simonz82/smart-home-cards/blob/main/docs/ventilatore.md)
 - [Boiler and radiators](https://github.com/Simonz82/smart-home-cards/blob/main/docs/caldaia.md)
@@ -340,7 +340,7 @@ Sostituisci l'entità con la tua. Ogni card ha una guida con tutte le opzioni, e
 ### Le guide, una per card
 - [Elettrodomestici (lavatrice, asciugatrice, lavastoviglie, forno, TV, frigo e altri)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/elettrodomestici.md)
 - [Energia Casa](https://github.com/Simonz82/smart-home-cards/blob/main/docs/energia.md)
-- [Climatizzatore](https://github.com/Simonz82/smart-home-cards/blob/main/docs/clima.md) - facoltativi: velocità massima ventola e obiettivo stanza separato dal setpoint dello split (1.43.0), icona sensore alette/porta (1.44.0)
+- [Climatizzatore](https://github.com/Simonz82/smart-home-cards/blob/main/docs/clima.md) - facoltativi: velocità massima ventola e obiettivo stanza separato dal setpoint dello split (1.43.0), icona sensore alette (1.44.0, icona veneziana 1.45.0)
 - [Stufetta](https://github.com/Simonz82/smart-home-cards/blob/main/docs/stufetta.md)
 - [Ventilatore](https://github.com/Simonz82/smart-home-cards/blob/main/docs/ventilatore.md)
 - [Caldaia e caloriferi](https://github.com/Simonz82/smart-home-cards/blob/main/docs/caldaia.md)
@@ -364,7 +364,7 @@ Sostituisci l'entità con la tua. Ogni card ha una guida con tutte le opzioni, e
 - [Router / Gateway, qualsiasi marca (UniFi, FRITZ!Box, TP-Link, OpenWrt, GL.iNet...): trova da sola il router e le sue entità; sensori di sistema (temperatura, CPU, RAM, ventola, client VPN, porte), interruttori e pop-up Speedtest](https://github.com/Simonz82/smart-home-cards/blob/main/docs/router.md)
 - [Auto parcheggiata, fino a 3 auto per famiglia, una card per auto (mappa, indirizzo, distanza, "Portami all'auto", salvataggio automatico allo scollegamento di Bluetooth, Android Auto o CarPlay)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/auto-parcheggiata.md)
 - [Registro scuola (Nuvola): voti, compiti, lezioni, eventi, assenze, note, comunicazioni e pagamenti, foto, notifiche, frequenza di aggiornamento e calendario scolastico](https://github.com/Simonz82/smart-home-cards/blob/main/docs/scuola-nuvola.md) — funziona con l'integrazione Nuvola Registro di [@Gapman1980](https://github.com/Gapman1980) (non inclusa)
-- [Consumi acqua, un solo sensore (ora, giorno, settimana, mese, anno, totale, portata, grafico, avviso perdita, notte, costo) + package per contatore a impulsi](https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md)
+- [Consumi acqua, un solo sensore (ora, giorno, settimana, mese, anno, totale, portata, grafico, avviso perdita, notte con limite litri, costo) + package per contatore a impulsi](https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md)
 - [Robot aspirapolvere (qualsiasi entità vacuum.*: robot animato, batteria, avvia / pausa / stop / base / trova, potenza di aspirazione, area e durata, usura spazzole e filtro, mappa)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/robot-aspirapolvere.md)
 - [Opzioni comuni: `automation_entities` e `image_scale` su molte card](https://github.com/Simonz82/smart-home-cards/blob/main/docs/opzioni-comuni.md)
 

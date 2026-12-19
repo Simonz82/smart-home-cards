@@ -1,11 +1,11 @@
 # Changelog
 
-## UNRELEASED - next
+## 1.45.0 (prepared 2026-12-19): water night watch fixes (#32), climate vane blinds icon (#43)
 
 - **`shc-water-card` + `packages/consumi_acqua.yaml` - night watch fixes (issue #32, thanks @rbattistella1974)**: (1) the red night alert no longer shows outside the night window (it was showing the previous night's total as soon as you enabled the watch); (2) the night counter now restarts from zero at the start of the window (the card reloads at that moment instead of waiting up to 5 minutes) and when you switch the watch on or change the hours during the night; (3) new **night litres limit** in the gear pop-up (`input_number.acqua_notte_litri`, option `night_limit_entity`), also used by the package: the night notification now fires only above the limit (0 = every litre, as before), using the new `utility_meter` `sensor.acqua_notte_consumo` reset by the new automation `acqua_notte_azzera`; (4) the night label shows full times ("Notte dalle 19:30 alle 06:00"). After updating the package do a full restart.
 - **`shc-climate-card` - vane sensor icon (issue #43)**: the door icon is replaced by blinds/louvre icons (`mdi:blinds-horizontal` open, `mdi:blinds-horizontal-closed` closed), more coherent for an air conditioner vane.
 
-## UNRELEASED (prepared 2026-12-16) - 1.44.0: climate vane sensor and temperature tap (#43), water alarm signal and silence button (#32)
+## 1.44.0 (released 2026-12-16): climate vane sensor and temperature tap (#43), water alarm signal and silence button (#32)
 
 - **`shc-climate-card` - vane/door sensor (issue #43, thanks @giandena)**: new optional `vane_entity` (binary_sensor or sensor) shows an open (green) / closed door icon in the card header, for air conditioners that are not Wi-Fi and are driven by IR/Broadlink with a door sensor on the vane; tap = history of the sensor. Optional `vane_name`. Visual editor field included (it/en/nl).
 - **`shc-climate-card` - tap on the room temperature (issue #43)**: with an external `temperature_entity` the tap on the temperature line now opens that sensor's history (more-info) instead of the climate dialog. New option `temperature_tap: climate` keeps the old behaviour.

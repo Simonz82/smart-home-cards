@@ -1,4 +1,4 @@
-// smart-home-cards 1.44.0
+// smart-home-cards 1.45.0
 // Card per Home Assistant di Simonz82: elettrodomestici (lavatrice, asciugatrice, lavastoviglie,
 // forno, TV), FritzBox, climatizzatore, server Home Assistant, NAS Synology, Proxmox, UPS, energia casa, raccolta
 // differenziata e rete Zigbee. Popup Impostazioni/Statistiche/Grafici presi dai package "Centro Controllo".
