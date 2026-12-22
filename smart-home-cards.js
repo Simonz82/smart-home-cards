@@ -12531,6 +12531,22 @@ class ShcProxmoxCard extends HTMLElement {
       e.stopPropagation();
       this._openMeterChart(this._sens(this._hass).gpu_pct, "GPU", "#a855f7");
     });
+    // dischi aggiuntivi (config `disks`, voci dal 2 in poi con `usage`): una barra ciascuna dopo "Disco", come i volumi della card NAS
+    const dks = Array.isArray(this._config.disks) ? this._config.disks.filter((d) => d && typeof d === "object") : [];
+    if (dks[0] && dks[0].label) this._root.querySelector(".shc-px-meter-disk .shc-ap-meter-row span").textContent = dks[0].label;
+    this._extraDisks = [];
+    let anchor = this._root.querySelector(".shc-px-meter-disk");
+    dks.slice(1).forEach((d, i) => {
+      if (!d.usage) return;
+      const label = d.label || d.name || `Disco ${i + 2}`;
+      const el = document.createElement("div");
+      el.className = "shc-ap-meter shc-c-meter-clickable";
+      el.innerHTML = `<div class="shc-ap-meter-row"><span>${esc(label)}</span><strong>0%</strong></div><div class="shc-ap-bar"><i style="width:0%"></i></div>`;
+      el.addEventListener("click", (e) => { e.stopPropagation(); this._openMeterChart(d.usage, label, "#eab308"); });
+      anchor.after(el);
+      anchor = el;
+      this._extraDisks.push({ el, entity: d.usage });
+    });
   }
 
   // sensori validi: quelli scritti nella config, poi quelli trovati da soli (cache: il registro cambia di rado)
@@ -13104,6 +13120,14 @@ class ShcProxmoxCard extends HTMLElement {
     const diskBar = this._root.querySelector(".shc-px-disk-bar");
     diskBar.style.width = `${Math.min(100, Math.max(0, diskVal))}%`;
     diskBar.style.background = meterSeverityColor(diskVal);
+    for (const x of this._extraDisks || []) {
+      const v = Number(hass.states[x.entity]?.state);
+      const val = Number.isFinite(v) ? v : 0;
+      x.el.querySelector("strong").textContent = `${val.toFixed(0)}%`;
+      const bar = x.el.querySelector(".shc-ap-bar i");
+      bar.style.width = `${Math.min(100, Math.max(0, val))}%`;
+      bar.style.background = meterSeverityColor(val);
+    }
 
     const powerCfg = cfg.power || {};
     const power = powerCfg.power ? Number(hass.states[powerCfg.power]?.state) : NaN;
