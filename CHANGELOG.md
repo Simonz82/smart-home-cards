@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.46.0 (prepared 2026-12-22): Proxmox card - one meter bar per extra disk
+
+- **`shc-proxmox-card` - extra disk bars on the front**: every entry of `disks:` from the second one on that has a `usage` sensor now gets its own meter bar right after "Disk" (same look and tap-for-history as the NAS volumes; label = `label`, else `name`, else "Disco 2", ...). New optional key **`disks[0].label`** renames the first bar (default "Disco"). Nothing changes without these options: the Statistics popup and the old `disk_health2` / `sensors.disk2_*` configs work as before.
+- Climate vane blinds icon (#43) was already in 1.45.0.
+
 ## 1.45.0 (prepared 2026-12-19): water night watch fixes (#32), climate vane blinds icon (#43)
 
 - **`shc-water-card` + `packages/consumi_acqua.yaml` - night watch fixes (issue #32, thanks @rbattistella1974)**: (1) the red night alert no longer shows outside the night window (it was showing the previous night's total as soon as you enabled the watch); (2) the night counter now restarts from zero at the start of the window (the card reloads at that moment instead of waiting up to 5 minutes) and when you switch the watch on or change the hours during the night; (3) new **night litres limit** in the gear pop-up (`input_number.acqua_notte_litri`, option `night_limit_entity`), also used by the package: the night notification now fires only above the limit (0 = every litre, as before), using the new `utility_meter` `sensor.acqua_notte_consumo` reset by the new automation `acqua_notte_azzera`; (4) the night label shows full times ("Notte dalle 19:30 alle 06:00"). After updating the package do a full restart.
