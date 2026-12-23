@@ -1,0 +1,94 @@
+# GitHub sentinella (per shc-github-card): helper, sensore, script e automazione.
+# GitHub sentinel (for shc-github-card): helpers, sensor, script and automation.
+#
+# IT: la card legge un file JSON /config/.github_sentinella/summary.json che scrive UNO SCRIPT TUO
+#     (/config/scripts/github_sentinella.py: non e' incluso in questo repository, vedi docs/github-sentinella.md,
+#     sezione "Il file summary.json"). Questo package crea solo: interruttore, ogni quante ore, fascia oraria,
+#     sensore che legge il file, script "Controlla ora" e l'automazione oraria.
+# EN: the card reads a JSON file /config/.github_sentinella/summary.json written by YOUR OWN SCRIPT
+#     (/config/scripts/github_sentinella.py: not included here, see docs/github-sentinella.md, section
+#     "The summary.json file"). This package only creates: switch, every-N-hours, time window, the sensor that
+#     reads the file, the "Check now" script and the hourly automation.
+#
+# Gli helper NON hanno "initial": i valori scelti dalla card restano dopo un riavvio.
+# The helpers have NO "initial": values set from the card survive a restart.
+shell_command:
+  github_sentinella: "python3 /config/scripts/github_sentinella.py"
+
+input_boolean:
+  github_sentinella_attiva:
+    name: Sentinella GitHub attiva
+    icon: mdi:github
+
+input_number:
+  github_sentinella_ogni_ore:
+    name: Sentinella GitHub ogni (ore)
+    min: 1
+    max: 12
+    step: 1
+    mode: box
+    unit_of_measurement: h
+    icon: mdi:timer-sand
+
+input_datetime:
+  github_sentinella_inizio:
+    name: Sentinella GitHub inizio fascia
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+  github_sentinella_fine:
+    name: Sentinella GitHub fine fascia
+    has_date: false
+    has_time: true
+    icon: mdi:clock-end
+
+command_line:
+  - sensor:
+      name: GitHub sentinella
+      unique_id: github_sentinella
+      icon: mdi:github
+      command: "cat /config/.github_sentinella/summary.json 2>/dev/null || echo '{}'"
+      scan_interval: 60
+      command_timeout: 10
+      value_template: "{{ value_json['items'] | length if value_json['items'] is defined else 'unknown' }}"
+      json_attributes:
+        - last_run
+        - last_error
+        - items
+        - mie
+        - altri
+        - altri_vecchie
+
+script:
+  github_sentinella_controlla_ora:
+    alias: "GitHub sentinella: controlla ora"
+    description: "Controllo subito (anche se la sentinella e' spenta) e aggiorna il riepilogo"
+    mode: single
+    sequence:
+      - action: shell_command.github_sentinella
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.github_sentinella
+
+automation:
+  - id: github_sentinella_controllo_orario
+    alias: "GitHub sentinella controllo orario"
+    description: "Ogni ora piena, se attiva e dentro fascia/intervallo scelti dalla card"
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: 0
+    conditions:
+      - condition: state
+        entity_id: input_boolean.github_sentinella_attiva
+        state: "on"
+      - condition: template
+        value_template: >-
+          {% set h = now().hour %}
+          {% set i = state_attr('input_datetime.github_sentinella_inizio', 'hour') | int(8) %}
+          {% set f = state_attr('input_datetime.github_sentinella_fine', 'hour') | int(0) %}
+          {% set n = states('input_number.github_sentinella_ogni_ore') | int(4) %}
+          {% set dentro = (i <= h <= f) if f > i else (h >= i or h <= f) %}
+          {{ dentro and ((h - i) % 24) % n == 0 }}
+    actions:
+      - action: script.github_sentinella_controlla_ora

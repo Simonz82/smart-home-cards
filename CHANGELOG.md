@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.47.0 (prepared 2026-12-24): new GitHub sentinel card
+
+- **New card `shc-github-card` ("GitHub sentinella")**: switch for an automatic GitHub check, "every N hours" with + / - and the time window ("from ... to ...", end <= start crosses midnight) with a live preview of the hours it will run, last / next check (the next one is computed with the same rule as the automation), discreet error line, list of waiting issues, pull requests and discussions in two groups ("My repos" / "Other people's repos", each row opens GitHub in a new tab), **Check now** button (with a short busy / done feedback) and **Open GitHub notifications** button. Every entity is optional: a missing one hides only its part. Visual editor (it / en / nl) and new package `packages/github_sentinella.yaml` (helpers, sensor reading `summary.json`, check script, hourly automation). The script that writes `summary.json` is yours (not included). Guide for beginners: `docs/github-sentinella.md`.
+
 ## 1.46.0 (prepared 2026-12-22): Proxmox card - one meter bar per extra disk
 
 - **`shc-proxmox-card` - extra disk bars on the front**: every entry of `disks:` from the second one on that has a `usage` sensor now gets its own meter bar right after "Disk" (same look and tap-for-history as the NAS volumes; label = `label`, else `name`, else "Disco 2", ...). New optional key **`disks[0].label`** renames the first bar (default "Disco"). Nothing changes without these options: the Statistics popup and the old `disk_health2` / `sensors.disk2_*` configs work as before.

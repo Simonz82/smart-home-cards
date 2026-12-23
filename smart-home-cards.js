@@ -26018,6 +26018,436 @@ window.customCards.push({
 });
 // ===== shc-school-card END =====
 
+// ===== shc-github-card BEGIN =====
+// -----------------------------------------------------------------------
+// shc-github-card (1.47.0): "sentinella GitHub" di Home Assistant in una card.
+// Interruttore del controllo automatico, ogni quante ore e in che fascia oraria gira, elenco di cio' che e' in attesa
+// (issue, pull request, discussioni), "Controlla ora" e link alle notifiche GitHub. Backend: packages/github_sentinella.yaml.
+// Ogni entita' e' opzionale: se manca, la sua parte sparisce.
+// -----------------------------------------------------------------------
+const SHC_GH_I18N = {
+  it: {
+    title: "GitHub", missing: "Sentinella GitHub non trovata. Crea il package github_sentinella.yaml (vedi la guida), riavvia Home Assistant e controlla i nomi delle entita' nella card.",
+    last: "Ultimo controllo", never: "mai", next: "Prossimo", off_txt: "Sentinella spenta", now: "adesso", today: "oggi", tomorrow: "domani", yesterday: "ieri", days_ago: "{n} giorni fa",
+    err: "Ultimo controllo con errore", sched: "Programmazione", every: "Ogni", hours: "ore", hour1: "ora", from: "dalle", to: "alle", preview: "Gira alle", no_slot: "Nessun orario con queste impostazioni",
+    mine: "I miei repo", others: "Repo di altri", empty: "Niente in attesa", old_hidden: "{n} vecchie di altri non mostrate", pending: "in attesa", on_off: "Attiva o spegni il controllo automatico",
+    check: "Controlla ora", checking: "Controllo in corso...", done: "Fatto", open: "Apri notifiche GitHub", less: "Meno ore", more: "Piu' ore",
+    t_ISSUE: "Issue", t_PR: "PR", t_DISC: "Discussione", last_by: "ultimo", author: "autore", waiting: "Attesa dati...",
+    ed_basic: "Card", ed_title: "Titolo", ed_enable: "Interruttore (input_boolean)", ed_interval: "Ogni quante ore (input_number)", ed_start: "Ora di inizio (input_datetime)", ed_end: "Ora di fine (input_datetime)",
+    ed_sensor: "Sensore voci in attesa", ed_script: "Script \"controlla ora\"", ed_url: "Indirizzo delle notifiche", ed_hint: "Se lasci vuoto, la card usa i nomi del package github_sentinella.yaml.",
+    name: "GitHub sentinella", card_desc: "Controllo automatico di issue, pull request e discussioni GitHub: interruttore, orari, elenco in attesa, Controlla ora",
+  },
+  en: {
+    title: "GitHub", missing: "GitHub sentinel not found. Create the github_sentinella.yaml package (see the guide), restart Home Assistant and check the entity names in the card.",
+    last: "Last check", never: "never", next: "Next", off_txt: "Sentinel is off", now: "just now", today: "today", tomorrow: "tomorrow", yesterday: "yesterday", days_ago: "{n} days ago",
+    err: "Last check failed", sched: "Schedule", every: "Every", hours: "hours", hour1: "hour", from: "from", to: "to", preview: "Runs at", no_slot: "No time with these settings",
+    mine: "My repos", others: "Other people's repos", empty: "Nothing waiting", old_hidden: "{n} old ones from others hidden", pending: "waiting", on_off: "Switch the automatic check on or off",
+    check: "Check now", checking: "Checking...", done: "Done", open: "Open GitHub notifications", less: "Fewer hours", more: "More hours",
+    t_ISSUE: "Issue", t_PR: "PR", t_DISC: "Discussion", last_by: "last", author: "author", waiting: "Waiting for data...",
+    ed_basic: "Card", ed_title: "Title", ed_enable: "Switch (input_boolean)", ed_interval: "Every how many hours (input_number)", ed_start: "Start hour (input_datetime)", ed_end: "End hour (input_datetime)",
+    ed_sensor: "Waiting items sensor", ed_script: "\"Check now\" script", ed_url: "Notifications address", ed_hint: "If left empty, the card uses the names from the github_sentinella.yaml package.",
+    name: "GitHub sentinel", card_desc: "Automatic check of GitHub issues, pull requests and discussions: switch, hours, waiting list, Check now",
+  },
+  nl: {
+    title: "GitHub", missing: "GitHub-wachter niet gevonden. Maak het package github_sentinella.yaml (zie de gids), herstart Home Assistant en controleer de entiteitsnamen in de kaart.",
+    last: "Laatste controle", never: "nooit", next: "Volgende", off_txt: "Wachter staat uit", now: "zojuist", today: "vandaag", tomorrow: "morgen", yesterday: "gisteren", days_ago: "{n} dagen geleden",
+    err: "Laatste controle mislukt", sched: "Planning", every: "Elke", hours: "uur", hour1: "uur", from: "van", to: "tot", preview: "Draait om", no_slot: "Geen tijdstip met deze instellingen",
+    mine: "Mijn repo's", others: "Repo's van anderen", empty: "Niets in afwachting", old_hidden: "{n} oude van anderen verborgen", pending: "wachtend", on_off: "Automatische controle aan of uit",
+    check: "Nu controleren", checking: "Bezig...", done: "Klaar", open: "Open GitHub-meldingen", less: "Minder uren", more: "Meer uren",
+    t_ISSUE: "Issue", t_PR: "PR", t_DISC: "Discussie", last_by: "laatste", author: "auteur", waiting: "Wachten op gegevens...",
+    ed_basic: "Kaart", ed_title: "Titel", ed_enable: "Schakelaar (input_boolean)", ed_interval: "Om de hoeveel uur (input_number)", ed_start: "Beginuur (input_datetime)", ed_end: "Einduur (input_datetime)",
+    ed_sensor: "Sensor wachtende items", ed_script: "Script \"nu controleren\"", ed_url: "Adres van de meldingen", ed_hint: "Leeg laten = namen uit het package github_sentinella.yaml.",
+    name: "GitHub wachter", card_desc: "Automatische controle van GitHub issues, pull requests en discussies",
+  },
+};
+function shcGh(hass, key, vars) {
+  const l = shcLang(hass);
+  let t = SHC_GH_I18N[l]?.[key] ?? SHC_GH_I18N.en[key] ?? key;
+  if (vars) for (const k of Object.keys(vars)) t = t.split("{" + k + "}").join(String(vars[k]));
+  return t;
+}
+const SHC_GH_DEFAULTS = {
+  enable: "input_boolean.github_sentinella_attiva",
+  interval: "input_number.github_sentinella_ogni_ore",
+  start: "input_datetime.github_sentinella_inizio",
+  end: "input_datetime.github_sentinella_fine",
+  sensor: "sensor.github_sentinella",
+  check_script: "script.github_sentinella_controlla_ora",
+  notifications_url: "https://github.com/notifications",
+};
+const SHC_GH_ICON = '<svg viewBox="0 0 16 16" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
+const SHC_GH_STYLE = `
+.shc-gh-card{padding-bottom:12px}
+.shc-gh-chip{color:var(--shc-text)}
+.shc-gh-sw{position:relative;width:46px;height:26px;flex:0 0 auto;border:0;border-radius:999px;background:var(--shc-border);cursor:pointer;padding:0;transition:background .2s}
+.shc-gh-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.3);transition:transform .2s}
+.shc-gh-sw[aria-checked="true"]{background:var(--shc-blue)}.shc-gh-sw[aria-checked="true"]::after{transform:translateX(20px)}
+.shc-gh-sw:focus-visible,.shc-gh-btn:focus-visible,.shc-gh-step:focus-visible,.shc-gh-row:focus-visible{outline:2px solid var(--shc-blue);outline-offset:2px}
+.shc-gh-miss{padding:16px;font-size:13px;line-height:1.4;color:var(--shc-dim)}
+.shc-gh-stat{display:flex;flex-direction:column;gap:3px;padding:0 13px 10px;font-size:13px;color:var(--shc-dim)}
+.shc-gh-stat b{color:var(--shc-text);font-weight:800}
+.shc-gh-stat.is-off b.off{color:var(--shc-dim)}
+.shc-gh-err{display:flex;align-items:flex-start;gap:6px;margin:0 13px 10px;padding:7px 10px;border-radius:12px;font-size:12px;line-height:1.35;color:var(--error-color,#b91c1c);background:rgba(239,68,68,.10);box-shadow:inset 0 0 0 1px rgba(239,68,68,.25);word-break:break-word}
+.shc-gh-sec{margin:0 13px 10px;padding:10px 12px;border-radius:16px;background:var(--shc-soft)}
+.shc-gh-cap{font-size:11px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:var(--shc-dim);margin-bottom:8px}
+.shc-gh-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--shc-text);margin-bottom:6px}
+.shc-gh-step{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--shc-border);border-radius:10px;background:var(--shc-card);color:var(--shc-text);font:inherit;font-size:17px;font-weight:900;line-height:1;cursor:pointer;padding:0}
+.shc-gh-step:disabled{opacity:.4;cursor:default}
+.shc-gh-n{min-width:26px;text-align:center;font-size:16px;font-weight:900}
+.shc-gh-sel{padding:6px 8px;border-radius:10px;border:1px solid var(--shc-border);background:var(--shc-card);color:var(--shc-text);font:inherit;font-size:13px;font-weight:700}
+.shc-gh-prev{font-size:12.5px;color:var(--shc-dim)}.shc-gh-prev b{color:var(--shc-text);font-weight:800;letter-spacing:.2px}
+.shc-gh-grp{margin:0 13px 10px}
+.shc-gh-grp .shc-gh-cap{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.shc-gh-cnt{padding:1px 7px;border-radius:999px;background:var(--shc-soft);color:var(--shc-text);font-size:10.5px}
+.shc-gh-list{display:flex;flex-direction:column;gap:6px}
+.shc-gh-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:13px;border:1px solid var(--shc-border);background:var(--shc-card);color:var(--shc-text);text-decoration:none;min-width:0}
+.shc-gh-row:hover{border-color:var(--shc-blue)}
+.shc-gh-tp{flex:0 0 auto;width:76px;box-sizing:border-box;text-align:center;padding:3px 6px;border-radius:8px;font-size:9.5px;font-weight:900;letter-spacing:.3px;text-transform:uppercase;background:rgba(14,165,233,.12);color:var(--shc-blue-deep)}
+.shc-gh-tp.PR{background:rgba(34,197,94,.14);color:#15803d}.shc-gh-tp.DISC{background:rgba(245,158,11,.16);color:#b45309}
+.shc-gh-bd{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.shc-gh-rp{font-size:11px;font-weight:800;color:var(--shc-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shc-gh-ti{font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shc-gh-mt{font-size:11.5px;color:var(--shc-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shc-gh-empty{padding:8px 2px;font-size:13px;color:var(--shc-dim)}
+.shc-gh-note{font-size:11.5px;color:var(--shc-dim);margin:0 15px 8px}
+.shc-gh-acts{display:flex;gap:8px;flex-wrap:wrap;padding:0 13px}
+.shc-gh-btn{flex:1 1 150px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;border-radius:12px;border:1px solid var(--shc-border);background:var(--shc-card);color:var(--shc-text);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.shc-gh-btn.pri{background:var(--shc-blue);border-color:var(--shc-blue);color:#fff}
+.shc-gh-btn.busy{opacity:.75;cursor:default}.shc-gh-btn.ok{background:#22c55e;border-color:#22c55e;color:#fff}
+@keyframes shc_gh_spin{to{transform:rotate(360deg)}}
+.shc-gh-btn.busy ha-icon{animation:shc_gh_spin 1s linear infinite}
+[data-theme-dark] .shc-gh-tp.PR,:host-context([data-theme="dark"]) .shc-gh-tp.PR{color:#4ade80}
+[data-theme-dark] .shc-gh-tp.DISC,:host-context([data-theme="dark"]) .shc-gh-tp.DISC{color:#fbbf24}
+[data-theme-dark] .shc-gh-err,:host-context([data-theme="dark"]) .shc-gh-err{color:#fca5a5}
+`;
+
+class ShcGithubCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { ...config };
+    this._root = this._root || this.attachShadow({ mode: "open" });
+    this._root.innerHTML = `<style>${STYLE}${SHC_GH_STYLE}</style><div class="gh-body"></div>`;
+    this._body = this._root.querySelector(".gh-body");
+    this._sig = null;
+    this._body.addEventListener("click", (e) => this._click(e));
+    this._body.addEventListener("change", (e) => this._change(e));
+    if (this._hass) this.hass = this._hass;
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    const sig = this._signature();
+    if (sig !== this._sig) {
+      this._sig = sig;
+      this._render();
+    }
+  }
+
+  getCardSize() {
+    return 6;
+  }
+
+  static getConfigElement() {
+    return document.createElement("shc-github-card-editor");
+  }
+
+  static getStubConfig() {
+    return {};
+  }
+
+  // ------------------------------------------------------------ dati
+  _id(k) {
+    return this._config[k] || SHC_GH_DEFAULTS[k];
+  }
+
+  _S(k) {
+    return this._hass?.states?.[this._id(k)] || null;
+  }
+
+  _T(k, v) {
+    return shcGh(this._hass, k, v);
+  }
+
+  _signature() {
+    const parts = [shcLang(this._hass), JSON.stringify(this._config), Math.floor(Date.now() / 60000), this._busy ? "b" : "", this._done ? "d" : ""];
+    for (const k of ["enable", "interval", "start", "end", "sensor"]) {
+      const s = this._S(k);
+      parts.push(s ? s.last_updated + s.state : "-");
+    }
+    return parts.join("|");
+  }
+
+  _loc() {
+    return shcLoc(this._hass);
+  }
+
+  _hm(d) {
+    return d.toLocaleTimeString(this._loc(), { hour: "2-digit", minute: "2-digit", hour12: false });
+  }
+
+  // ora (0-23) di un input_datetime
+  _hour(k) {
+    const s = this._S(k);
+    if (!s) return null;
+    const a = s.attributes?.hour;
+    if (typeof a === "number") return a;
+    const m = /(\d{1,2}):(\d{2})/.exec(String(s.state));
+    return m ? Number(m[1]) : null;
+  }
+
+  _interval() {
+    const s = this._S("interval");
+    const n = s ? Number(s.state) : NaN;
+    return Number.isFinite(n) && n >= 1 ? Math.round(n) : null;
+  }
+
+  // stessa regola dell'automazione: ore piene, ora dentro [inizio, fine] (fine <= inizio = attraversa mezzanotte), (ora - inizio) mod ogni_ore == 0
+  _runsAt(h, s, e, n) {
+    const inside = e <= s ? h >= s || h <= e : h >= s && h <= e;
+    return inside && (((h - s) % 24) + 24) % 24 % n === 0;
+  }
+
+  _hours(s, e, n) {
+    const out = [];
+    for (let i = 0; i < 24; i++) {
+      const h = (s + i) % 24;
+      if (this._runsAt(h, s, e, n)) out.push(h);
+    }
+    return out;
+  }
+
+  _next(s, e, n) {
+    const now = new Date();
+    const t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1, 0, 0, 0);
+    for (let i = 0; i < 48; i++) {
+      if (this._runsAt(t.getHours(), s, e, n)) return t;
+      t.setHours(t.getHours() + 1);
+    }
+    return null;
+  }
+
+  _dayWord(d) {
+    const a = new Date();
+    const dd = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((dd(d) - dd(a)) / 864e5);
+    if (diff === 0) return this._T("today");
+    if (diff === 1) return this._T("tomorrow");
+    if (diff === -1) return this._T("yesterday");
+    if (diff < 0 && diff > -7) return this._T("days_ago", { n: -diff });
+    return d.toLocaleDateString(this._loc(), { day: "numeric", month: "short" }).replace(/\./g, "");
+  }
+
+  _when(d) {
+    if (Math.abs(Date.now() - d.getTime()) < 60000) return this._T("now");
+    return `${this._dayWord(d)} ${this._hm(d)}`;
+  }
+
+  _safeUrl(u) {
+    return /^https?:\/\//i.test(String(u || "")) ? String(u) : "";
+  }
+
+  _itemDate(v) {
+    if (!v) return "";
+    const d = new Date(v);
+    if (isNaN(d)) return String(v);
+    return /T|:/.test(String(v)) ? this._when(d) : `${this._dayWord(d)}`;
+  }
+
+  // ------------------------------------------------------------ disegno
+  _render() {
+    const sen = this._S("sensor");
+    const en = this._S("enable");
+    const iv = this._S("interval");
+    const stS = this._S("start");
+    const enD = this._S("end");
+    const scr = this._S("check_script");
+    const title = this._config.title || this._config.name || this._T("title");
+    if (!sen && !en && !iv && !stS && !enD && !scr) {
+      this._body.innerHTML = `<article class="shc-ap-card"><div class="shc-gh-miss">${esc(this._T("missing"))}</div></article>`;
+      return;
+    }
+    const attr = sen?.attributes || {};
+    const items = Array.isArray(attr.items) ? attr.items : [];
+    const nPend = sen ? (Number.isFinite(Number(sen.state)) ? Number(sen.state) : items.length) : null;
+    const on = en ? en.state === "on" : true;
+    const n = this._interval();
+    const s = this._hour("start");
+    const e = this._hour("end");
+    const canNext = n !== null && s !== null && e !== null;
+
+    // testata
+    const badge = nPend === null ? "" : `<span class="shc-ap-badge ${nPend > 0 ? "pending" : "off"}" title="${esc(this._T("pending"))}">${nPend}</span>`;
+    const sw = en ? `<button type="button" class="shc-gh-sw" role="switch" aria-checked="${on}" aria-label="${esc(this._T("on_off"))}" title="${esc(this._T("on_off"))}" data-act="toggle"></button>` : "";
+    let html = `<article class="shc-ap-card shc-gh-card${on ? "" : " is-off"}">
+      <div class="shc-ap-top">
+        <span class="shc-ap-chip shc-gh-chip">${SHC_GH_ICON}</span>
+        <span class="shc-ap-headings"><span class="shc-ap-name">${esc(title)}</span></span>
+        ${badge}${sw}
+      </div>`;
+
+    // stato
+    if (sen || canNext || en) {
+      let last = "";
+      if (sen) {
+        const d = attr.last_run ? new Date(attr.last_run) : null;
+        last = `<div>${esc(this._T("last"))}: <b>${d && !isNaN(d) ? esc(this._when(d)) : esc(this._T("never"))}</b></div>`;
+      }
+      let next = "";
+      if (!on) next = `<div><b class="off">${esc(this._T("off_txt"))}</b></div>`;
+      else if (canNext) {
+        const t = this._next(s, e, n);
+        next = `<div>${esc(this._T("next"))}: <b>${t ? esc(this._dayWord(t) + " " + this._hm(t)) : "—"}</b></div>`;
+      }
+      if (last || next) html += `<div class="shc-gh-stat${on ? "" : " is-off"}">${last}${next}</div>`;
+    }
+    if (attr.last_error) html += `<div class="shc-gh-err" role="alert"><ha-icon icon="mdi:alert-circle-outline" style="--mdc-icon-size:16px;flex:0 0 auto"></ha-icon><span><b>${esc(this._T("err"))}:</b> ${esc(String(attr.last_error))}</span></div>`;
+
+    // programmazione
+    if (iv || stS || enD) {
+      const hourSel = (key, cur) => `<select class="shc-gh-sel" data-hsel="${key}" aria-label="${esc(this._T(key === "start" ? "from" : "to"))}">${Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === cur ? " selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("")}</select>`;
+      let sec = `<div class="shc-gh-cap">${esc(this._T("sched"))}</div>`;
+      if (iv) {
+        const a = iv.attributes || {};
+        const mn = Number.isFinite(Number(a.min)) ? Number(a.min) : 1;
+        const mx = Number.isFinite(Number(a.max)) ? Number(a.max) : 12;
+        const cur = n ?? mn;
+        sec += `<div class="shc-gh-line">${esc(this._T("every"))}
+          <button type="button" class="shc-gh-step" data-step="-1" aria-label="${esc(this._T("less"))}"${cur <= mn ? " disabled" : ""}>&minus;</button>
+          <span class="shc-gh-n">${cur}</span>
+          <button type="button" class="shc-gh-step" data-step="1" aria-label="${esc(this._T("more"))}"${cur >= mx ? " disabled" : ""}>+</button>
+          ${esc(cur === 1 ? this._T("hour1") : this._T("hours"))}</div>`;
+      }
+      if (stS || enD) {
+        sec += `<div class="shc-gh-line">${stS ? `${esc(this._T("from"))} ${hourSel("start", s ?? 0)}` : ""} ${enD ? `${esc(this._T("to"))} ${hourSel("end", e ?? 0)}` : ""}</div>`;
+      }
+      if (canNext) {
+        const hs = this._hours(s, e, n);
+        sec += `<div class="shc-gh-prev">${hs.length ? `${esc(this._T("preview"))}: <b>${hs.map((h) => (h === 0 ? "00" : String(h))).join(" · ")}</b>` : esc(this._T("no_slot"))}</div>`;
+      }
+      html += `<div class="shc-gh-sec">${sec}</div>`;
+    }
+
+    // elenco
+    if (sen) {
+      const mine = items.filter((x) => x && x.own);
+      const others = items.filter((x) => x && !x.own);
+      const grp = (label, arr) => `<div class="shc-gh-grp"><div class="shc-gh-cap">${esc(label)}<span class="shc-gh-cnt">${arr.length}</span></div>
+        ${arr.length ? `<div class="shc-gh-list">${arr.map((x) => this._row(x)).join("")}</div>` : `<div class="shc-gh-empty">${esc(this._T("empty"))}</div>`}</div>`;
+      html += grp(this._T("mine"), mine) + grp(this._T("others"), others);
+      const old = Number(attr.altri_vecchie);
+      if (Number.isFinite(old) && old > 0) html += `<div class="shc-gh-note">${esc(this._T("old_hidden", { n: old }))}</div>`;
+    }
+
+    // pulsanti
+    const url = this._safeUrl(this._id("notifications_url"));
+    html += `<div class="shc-gh-acts">
+      ${scr ? `<button type="button" class="shc-gh-btn pri${this._busy ? " busy" : ""}${this._done ? " ok" : ""}" data-act="check"${this._busy ? " disabled" : ""}><ha-icon icon="${this._done ? "mdi:check" : "mdi:refresh"}" style="--mdc-icon-size:18px"></ha-icon>${esc(this._busy ? this._T("checking") : this._done ? this._T("done") : this._T("check"))}</button>` : ""}
+      ${url ? `<button type="button" class="shc-gh-btn" data-act="notif"><ha-icon icon="mdi:bell-outline" style="--mdc-icon-size:18px"></ha-icon>${esc(this._T("open"))}</button>` : ""}
+    </div></article>`;
+    this._body.innerHTML = html;
+  }
+
+  _row(x) {
+    const tipo = ["ISSUE", "PR", "DISC"].includes(String(x.tipo).toUpperCase()) ? String(x.tipo).toUpperCase() : "ISSUE";
+    const url = this._safeUrl(x.url);
+    const meta = [x.last ? `${this._T("last_by")}: ${x.last}` : "", this._itemDate(x.data)].filter(Boolean).join(" · ");
+    const tip = [x.titolo, x.autore ? `${this._T("author")}: ${x.autore}` : "", meta].filter(Boolean).join("\n");
+    const inner = `<span class="shc-gh-tp ${tipo}">${esc(this._T("t_" + tipo))}</span>
+      <span class="shc-gh-bd"><span class="shc-gh-rp">${esc(x.repo || "")}${x.num !== undefined && x.num !== null && x.num !== "" ? "#" + esc(String(x.num)) : ""}</span>
+      <span class="shc-gh-ti">${esc(x.titolo || "")}</span><span class="shc-gh-mt">${esc(meta)}</span></span>`;
+    return url
+      ? `<a class="shc-gh-row" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(tip)}">${inner}</a>`
+      : `<div class="shc-gh-row" title="${esc(tip)}">${inner}</div>`;
+  }
+
+  // ------------------------------------------------------------ azioni
+  _call(domain, service, data) {
+    return this._hass.callService(domain, service, data).catch((err) => console.warn("shc-github-card", domain + "." + service, err));
+  }
+
+  _click(e) {
+    const t = e.target.closest("[data-act],[data-step]");
+    if (!t) return;
+    if (t.dataset.step) {
+      const iv = this._S("interval");
+      if (!iv) return;
+      const a = iv.attributes || {};
+      const mn = Number.isFinite(Number(a.min)) ? Number(a.min) : 1;
+      const mx = Number.isFinite(Number(a.max)) ? Number(a.max) : 12;
+      const v = Math.min(mx, Math.max(mn, (this._interval() ?? mn) + Number(t.dataset.step)));
+      this._call("input_number", "set_value", { entity_id: iv.entity_id, value: v });
+      return;
+    }
+    const act = t.dataset.act;
+    if (act === "toggle") {
+      const en = this._S("enable");
+      if (en) this._call("input_boolean", en.state === "on" ? "turn_off" : "turn_on", { entity_id: en.entity_id });
+    } else if (act === "check") {
+      if (this._busy) return;
+      const scr = this._S("check_script");
+      if (!scr) return;
+      this._busy = true;
+      this._render();
+      this._call("script", "turn_on", { entity_id: scr.entity_id }).then(() => {
+        setTimeout(() => {
+          this._busy = false;
+          this._done = true;
+          this._sig = null;
+          if (this._hass) this.hass = this._hass;
+          setTimeout(() => {
+            this._done = false;
+            this._sig = null;
+            if (this._hass) this.hass = this._hass;
+          }, 2500);
+        }, 4000);
+      });
+    } else if (act === "notif") {
+      const url = this._safeUrl(this._id("notifications_url"));
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  _change(e) {
+    const sel = e.target.closest("[data-hsel]");
+    if (!sel) return;
+    const ent = this._S(sel.dataset.hsel);
+    if (!ent) return;
+    const h = String(Math.min(23, Math.max(0, Number(sel.value)))).padStart(2, "0");
+    this._call("input_datetime", "set_datetime", { entity_id: ent.entity_id, time: `${h}:00:00` });
+  }
+}
+
+class ShcGithubCardEditor extends ShcSimpleCardEditorBase {
+  _autoValue(key) {
+    return SHC_GH_DEFAULTS[key] || "";
+  }
+  get schema() {
+    const T = (k) => shcGh(this._hass, k);
+    return [
+      { title: T("ed_basic"), fields: [
+        { key: "_hint", kind: "hint", label: T("ed_hint") },
+        { key: "title", label: T("ed_title"), kind: "text" },
+        { key: "enable", label: T("ed_enable"), domain: ["input_boolean"] },
+        { key: "interval", label: T("ed_interval"), domain: ["input_number"] },
+        { key: "start", label: T("ed_start"), domain: ["input_datetime"] },
+        { key: "end", label: T("ed_end"), domain: ["input_datetime"] },
+        { key: "sensor", label: T("ed_sensor"), domain: ["sensor"] },
+        { key: "check_script", label: T("ed_script"), domain: ["script"] },
+        { key: "notifications_url", label: T("ed_url"), kind: "text" },
+      ]},
+    ];
+  }
+}
+customElements.define("shc-github-card-editor", ShcGithubCardEditor);
+customElements.define("shc-github-card", ShcGithubCard);
+window.customCards = window.customCards || [];
+window.customCards.push({
+  type: "shc-github-card",
+  name: "GitHub sentinella",
+  description: "Controllo automatico di issue, pull request e discussioni GitHub: interruttore, orari, elenco in attesa, Controlla ora",
+  author: "Simonz82",
+});
+// ===== shc-github-card END =====
+
 // -----------------------------------------------------------------------
 // Opzioni comuni (1.30.0): image_scale su tutte le card con immagine/disegno (.shc-ap-hero),
 // campi comuni dell'editor visuale. Senza image_scale la card e' identica a prima.
