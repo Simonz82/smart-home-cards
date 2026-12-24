@@ -1,19 +1,23 @@
 # GitHub sentinella (per shc-github-card): helper, sensore, script e automazione.
 # GitHub sentinel (for shc-github-card): helpers, sensor, script and automation.
 #
-# IT: la card legge un file JSON /config/.github_sentinella/summary.json che scrive UNO SCRIPT TUO
-#     (/config/scripts/github_sentinella.py: non e' incluso in questo repository, vedi docs/github-sentinella.md,
-#     sezione "Il file summary.json"). Questo package crea solo: interruttore, ogni quante ore, fascia oraria,
-#     sensore che legge il file, script "Controlla ora" e l'automazione oraria.
-# EN: the card reads a JSON file /config/.github_sentinella/summary.json written by YOUR OWN SCRIPT
-#     (/config/scripts/github_sentinella.py: not included here, see docs/github-sentinella.md, section
-#     "The summary.json file"). This package only creates: switch, every-N-hours, time window, the sensor that
-#     reads the file, the "Check now" script and the hourly automation.
+# IT: lo script che scrive il file e' incluso: scripts/github_sentinella.py (copialo in /config/scripts/).
+#     Guida passo per passo (token compreso): docs/github-sentinella.md.
+#     CAMBIA "TUO_LOGIN_GITHUB" nella riga shell_command qui sotto con il tuo nome utente GitHub.
+#     Il token sta in /config/.github_sentinella/token (mai in questo file).
+#     Questo package crea: interruttore, ogni quante ore, fascia oraria, sensore che legge summary.json,
+#     script "Controlla ora" (con notifica opzionale) e l'automazione oraria.
+# EN: the script that writes the file is included: scripts/github_sentinella.py (copy it to /config/scripts/).
+#     Step by step guide (token included): docs/github-sentinella.md.
+#     CHANGE "TUO_LOGIN_GITHUB" in the shell_command line below to your GitHub username.
+#     The token lives in /config/.github_sentinella/token (never in this file).
+#     This package creates: switch, every-N-hours, time window, the sensor that reads summary.json,
+#     the "Check now" script (with optional notification) and the hourly automation.
 #
 # Gli helper NON hanno "initial": i valori scelti dalla card restano dopo un riavvio.
 # The helpers have NO "initial": values set from the card survive a restart.
 shell_command:
-  github_sentinella: "python3 /config/scripts/github_sentinella.py"
+  github_sentinella: "python3 /config/scripts/github_sentinella.py --owner TUO_LOGIN_GITHUB --notify"
 
 input_boolean:
   github_sentinella_attiva:
@@ -62,10 +66,25 @@ command_line:
 script:
   github_sentinella_controlla_ora:
     alias: "GitHub sentinella: controlla ora"
-    description: "Controllo subito (anche se la sentinella e' spenta) e aggiorna il riepilogo"
+    description: "Controllo subito (anche se la sentinella e' spenta), notifica opzionale se ci sono novita', poi aggiorna il riepilogo"
     mode: single
     sequence:
       - action: shell_command.github_sentinella
+        response_variable: esito
+      # IT: notifica OPZIONALE. Togli il # dalle righe sotto e sostituisci notify.notify con il TUO servizio
+      #     (per esempio notify.mobile_app_il_tuo_telefono, notify.telegram, ...).
+      #     Trovi i nomi in Strumenti per sviluppatori > Azioni, cercando "notify".
+      # EN: OPTIONAL notification. Remove the # from the lines below and replace notify.notify with YOUR
+      #     service (e.g. notify.mobile_app_your_phone, notify.telegram, ...).
+      #     Find the names in Developer tools > Actions, searching "notify".
+      # - if:
+      #     - condition: template
+      #       value_template: "{{ (esito.stdout | default('')) | trim | length > 0 }}"
+      #   then:
+      #     - action: notify.notify
+      #       data:
+      #         title: "GitHub"
+      #         message: "{{ esito.stdout | trim }}"
       - action: homeassistant.update_entity
         target:
           entity_id: sensor.github_sentinella
