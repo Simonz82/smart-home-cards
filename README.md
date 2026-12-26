@@ -109,6 +109,9 @@ Tap a card to open its guide.
     <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/acqua.gif" width="100%" alt="💧 Water usage (one sensor: hour to year, flow, chart, leak alert)"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md">💧 Water usage (one sensor: hour to year, flow, chart, leak alert)</a></b></sub></td>
     <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/robot-aspirapolvere.md"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/robot-aspirapolvere.gif" width="100%" alt="🤖 Robot vacuum"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/robot-aspirapolvere.md">🤖 Robot vacuum</a></b></sub></td>
   </tr>
+  <tr>
+    <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/tende-da-sole.gif" width="100%" alt="🪟 Sun awning"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md">🪟 Sun awning</a></b></sub></td>
+  </tr>
 </table>
 
 <sub>All previews are animated and show the cards switched on, with sample data.</sub>
@@ -171,6 +174,7 @@ Replace the entity with yours. Every card has a guide with all options, examples
 - [GitHub sentinel: switch, hours, list of issues, pull requests and discussions waiting, "Check now" button](https://github.com/Simonz82/smart-home-cards/blob/main/docs/github-sentinella.md) — includes the Python script that feeds it (`scripts/github_sentinella.py`, no token inside) and a guide on how to create your own GitHub token
 - [Water usage, one sensor (hour, day, week, month, year, total, flow, daily chart, leak alert, night usage, cost) + pulse-meter package](https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md)
 - [Robot vacuum (any vacuum.* entity: animated robot, battery, start / pause / stop / dock / find, suction power, area and time, brush and filter wear, map)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/robot-aspirapolvere.md)
+- [Sun awning (any cover.* entity: animated awning or roller blind, open / stop / close, position and tilt sliders when supported, status, optional wind and sun readings)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md)
 - [Common options: `automation_entities` and `image_scale` on many cards](https://github.com/Simonz82/smart-home-cards/blob/main/docs/opzioni-comuni.md)
 
 Example, coffee machine on a smart plug (states from the power draw, thresholds in W, capsule stock counted in Home Assistant by `packages/coffee_capsule.yaml`):
@@ -306,6 +310,9 @@ Tocca una card per aprire la sua guida.
     <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/acqua.gif" width="100%" alt="💧 Consumi acqua (un solo sensore: da ora ad anno, portata, grafico, avviso perdita)"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md">💧 Consumi acqua (un solo sensore: da ora ad anno, portata, grafico, avviso perdita)</a></b></sub></td>
     <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/robot-aspirapolvere.md"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/robot-aspirapolvere.gif" width="100%" alt="🤖 Robot aspirapolvere"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/robot-aspirapolvere.md">🤖 Robot aspirapolvere</a></b></sub></td>
   </tr>
+  <tr>
+    <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/tende-da-sole.gif" width="100%" alt="🪟 Tende da sole"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md">🪟 Tende da sole</a></b></sub></td>
+  </tr>
 </table>
 
 <sub>Tutte le anteprime sono animate e mostrano le card accese, con dati di esempio.</sub>
@@ -368,6 +375,7 @@ Sostituisci l'entità con la tua. Ogni card ha una guida con tutte le opzioni, e
 - [Sentinella GitHub: interruttore, orari, elenco di issue, pull request e discussioni in attesa, tasto "Controlla ora"](https://github.com/Simonz82/smart-home-cards/blob/main/docs/github-sentinella.md) — include lo script Python che la alimenta (`scripts/github_sentinella.py`, nessun token dentro) e la guida per creare il tuo token GitHub
 - [Consumi acqua, un solo sensore (ora, giorno, settimana, mese, anno, totale, portata, grafico, avviso perdita, notte con limite litri, costo) + package per contatore a impulsi](https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md)
 - [Robot aspirapolvere (qualsiasi entità vacuum.*: robot animato, batteria, avvia / pausa / stop / base / trova, potenza di aspirazione, area e durata, usura spazzole e filtro, mappa)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/robot-aspirapolvere.md)
+- [Tende da sole (qualsiasi entità cover.*: tenda o tapparella animata, apri / stop / chiudi, cursori di posizione e inclinazione se supportati, stato, vento e sole facoltativi)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md)
 - [Opzioni comuni: `automation_entities` e `image_scale` su molte card](https://github.com/Simonz82/smart-home-cards/blob/main/docs/opzioni-comuni.md)
 
 Esempio, macchina del caffè su presa smart (stati dalla potenza, soglie in W, scorta capsule contata in Home Assistant da `packages/coffee_capsule.yaml`):

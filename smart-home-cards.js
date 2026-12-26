@@ -26448,6 +26448,364 @@ window.customCards.push({
 });
 // ===== shc-github-card END =====
 
+// ===== shc-awning-card BEGIN =====
+// -----------------------------------------------------------------------
+// shc-awning-card (1.48.0, issue #46): tende da sole (e tapparelle / veneziane) con entita' cover.
+// Disegno SVG animato (tenda laterale che si apre o tapparella che scende), Apri / Stop / Chiudi, cursore posizione e
+// inclinazione secondo supported_features, stato. Vento e sole sono facoltativi e solo da mostrare: la card non
+// comanda mai nulla da sola. Base ShcXaBase (stesso stile di purificatore e robot aspirapolvere).
+// -----------------------------------------------------------------------
+Object.assign(SHC_I18N.it, {
+  "aw.name": "Tende da sole",
+  "aw.entity_required": "Imposta entity con la tenda (cover.…)",
+  "aw.position": "Posizione",
+  "aw.tilt": "Inclinazione",
+  "aw.wind": "Vento",
+  "aw.sun": "Sole",
+  "aw.open": "Apri",
+  "aw.close": "Chiudi",
+  "aw.stop": "Stop",
+  "aw.tilt_open": "Inclina apri",
+  "aw.tilt_close": "Inclina chiudi",
+  "aw.st_open": "Aperta",
+  "aw.st_closed": "Chiusa",
+  "aw.st_opening": "In apertura",
+  "aw.st_closing": "In chiusura",
+  "aw.st_partial": "Aperta {n}%",
+  "aw.wind_warn": "Vento forte: valuta di ritirare la tenda",
+  "aw.ed_entity": "Tenda (cover)",
+  "aw.ed_style": "Disegno",
+  "aw.style_awning": "Tenda da sole (si estende)",
+  "aw.style_blind": "Tapparella / veneziana (scende)",
+  "aw.ed_invert": "Inverti il disegno (se la tenda si muove al contrario)",
+  "aw.ed_wind": "Sensore vento (facoltativo, solo mostrato)",
+  "aw.ed_wind_warn": "Vento forte da (facoltativo: evidenzia soltanto)",
+  "aw.ed_sun": "Sensore sole / luce (facoltativo, solo mostrato)",
+  "aw.sec_sensors": "Vento e sole (facoltativi)",
+});
+Object.assign(SHC_I18N.en, {
+  "aw.name": "Sun awning",
+  "aw.entity_required": "Set entity to the awning (cover.…)",
+  "aw.position": "Position",
+  "aw.tilt": "Tilt",
+  "aw.wind": "Wind",
+  "aw.sun": "Sun",
+  "aw.open": "Open",
+  "aw.close": "Close",
+  "aw.stop": "Stop",
+  "aw.tilt_open": "Tilt open",
+  "aw.tilt_close": "Tilt close",
+  "aw.st_open": "Open",
+  "aw.st_closed": "Closed",
+  "aw.st_opening": "Opening",
+  "aw.st_closing": "Closing",
+  "aw.st_partial": "Open {n}%",
+  "aw.wind_warn": "Strong wind: consider retracting the awning",
+  "aw.ed_entity": "Awning (cover)",
+  "aw.ed_style": "Drawing",
+  "aw.style_awning": "Sun awning (extends)",
+  "aw.style_blind": "Roller blind / shutter (comes down)",
+  "aw.ed_invert": "Invert the drawing (if the awning moves the other way)",
+  "aw.ed_wind": "Wind sensor (optional, display only)",
+  "aw.ed_wind_warn": "Strong wind from (optional: highlight only)",
+  "aw.ed_sun": "Sun / light sensor (optional, display only)",
+  "aw.sec_sensors": "Wind and sun (optional)",
+});
+Object.assign(SHC_I18N.nl, {
+  "aw.name": "Zonnescherm",
+  "aw.entity_required": "Stel entity in op het zonnescherm (cover.…)",
+  "aw.position": "Positie",
+  "aw.tilt": "Kanteling",
+  "aw.wind": "Wind",
+  "aw.sun": "Zon",
+  "aw.open": "Open",
+  "aw.close": "Dicht",
+  "aw.stop": "Stop",
+  "aw.tilt_open": "Kantel open",
+  "aw.tilt_close": "Kantel dicht",
+  "aw.st_open": "Open",
+  "aw.st_closed": "Dicht",
+  "aw.st_opening": "Opent",
+  "aw.st_closing": "Sluit",
+  "aw.st_partial": "Open {n}%",
+  "aw.wind_warn": "Harde wind: overweeg het scherm in te rollen",
+  "aw.ed_entity": "Zonnescherm (cover)",
+  "aw.ed_style": "Tekening",
+  "aw.style_awning": "Zonnescherm (rolt uit)",
+  "aw.style_blind": "Rolluik / jaloezie (gaat omlaag)",
+  "aw.ed_invert": "Tekening omkeren (als het scherm andersom beweegt)",
+  "aw.ed_wind": "Windsensor (optioneel, alleen weergave)",
+  "aw.ed_wind_warn": "Harde wind vanaf (optioneel: alleen markeren)",
+  "aw.ed_sun": "Zon- / lichtsensor (optioneel, alleen weergave)",
+  "aw.sec_sensors": "Wind en zon (optioneel)",
+});
+
+const AW_STYLE = `
+@keyframes aw-gust{0%{transform:translateX(-14px);opacity:0}40%{opacity:.85}100%{transform:translateX(16px);opacity:0}}
+@keyframes aw-flap{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes aw-glow{0%,100%{opacity:.25}50%{opacity:1}}
+.aw-fab{transform-origin:44px 0;transform:scaleX(var(--aw-lvl,.001));transition:transform .9s ease}
+.aw-bar{transform:translateX(calc(var(--aw-lvl,.001) * 140px));transition:transform .9s ease}
+.aw-shade{transform-origin:0 26px;transform:scaleY(var(--aw-lvl,.001));transition:transform .9s ease}
+.aw-barb{transform:translateY(calc(var(--aw-lvl,.001) * 108px));transition:transform .9s ease}
+.aw-rays{transform-box:fill-box;transform-origin:center}
+.shc-ap-card.is-run .aw-rays{animation:xa-spin 18s linear infinite}
+.aw-wind path{fill:none;stroke:#94a3b8;stroke-width:2;stroke-linecap:round;opacity:0}
+.shc-ap-card.aw-windy .aw-wind path{animation:aw-gust 1.6s ease-in-out infinite}
+.shc-ap-card.aw-windy .aw-wind path:nth-child(2){animation-delay:.5s}
+.shc-ap-card.aw-windy .aw-wind path:nth-child(3){animation-delay:1s}
+.aw-val{transform-box:fill-box;transform-origin:50% 0}
+.shc-ap-card.aw-windy .aw-val{animation:aw-flap .45s ease-in-out infinite alternate}
+.aw-glowbar{opacity:0}
+.shc-ap-card.aw-moving .aw-glowbar{animation:aw-glow 1s ease-in-out infinite}
+.aw-btns{gap:6px}
+.aw-b{border:0;padding:6px 13px;border-radius:999px;background:var(--shc-soft);color:var(--shc-text);font-weight:850;font-size:12px;cursor:pointer;white-space:nowrap}
+.aw-b.go{background:var(--shc-blue);color:#fff}
+.aw-b:disabled{opacity:.4;cursor:default}
+.aw-b:focus-visible,.aw-sl input:focus-visible{outline:2px solid var(--shc-blue);outline-offset:2px}
+.aw-sl{display:flex;align-items:center;gap:8px;width:100%;max-width:250px;font-size:11px;font-weight:800;color:var(--shc-dim)}
+.aw-sl span{min-width:62px}
+.aw-sl input{flex:1;min-width:0;accent-color:var(--shc-blue)}
+.aw-sl b{min-width:36px;text-align:right;color:var(--shc-text)}
+.aw-sl[hidden],.aw-tiltbtns[hidden]{display:none}
+`;
+
+function awHeroSvg(id, style) {
+  const head = `<svg class="shc-dv-svg" viewBox="0 0 240 160" preserveAspectRatio="xMidYMid meet" role="img" aria-hidden="true">
+    <defs>
+      <filter id="shca-blur-${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
+      <linearGradient id="shca-wall-${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d6d3d1"/><stop offset="1" stop-color="#f5f5f4"/></linearGradient>
+      <linearGradient id="shca-glass-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#e0f2fe"/></linearGradient>
+      <pattern id="shca-str-${id}" width="20" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#f97316"/><rect x="10" width="10" height="10" fill="#fff7ed"/></pattern>
+      <pattern id="shca-slat-${id}" width="120" height="6" patternUnits="userSpaceOnUse"><rect width="120" height="6" fill="#f1f5f9"/><rect y="4.6" width="120" height="1.4" fill="#cbd5e1"/></pattern>
+    </defs>
+    <rect x="0" y="138" width="240" height="22" fill="#cbd5e1" opacity=".7"/>`;
+  const sun = (x, y, r) => `<g transform="translate(${x} ${y})"><g class="aw-rays" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path transform="rotate(${a})" d="M0 ${-(r + 4)}V${-(r + 9)}"/>`).join("")}</g><circle r="${r}" fill="#fbbf24"/></g>`;
+  const wind = `<g class="aw-wind"><path d="M70 22h34"/><path d="M84 32h40"/><path d="M62 42h30"/></g>`;
+  if (style === "blind") {
+    return `${head}
+    ${wind}
+    <rect x="40" y="8" width="160" height="132" rx="6" fill="url(#shca-wall-${id})"/>
+    <rect x="58" y="24" width="124" height="112" rx="4" fill="url(#shca-glass-${id})" stroke="#94a3b8" stroke-width="1.6"/>
+    ${sun(150, 56, 9)}
+    <path d="M120 24v112M58 80h124" stroke="#94a3b8" stroke-width="1.2" opacity=".55"/>
+    <g class="aw-shade"><rect x="60" y="26" width="120" height="108" fill="url(#shca-slat-${id})"/></g>
+    <g class="aw-barb"><rect x="58" y="25" width="124" height="6" rx="2.5" fill="#64748b"/><rect class="aw-glowbar" x="58" y="25" width="124" height="6" rx="2.5" fill="#38bdf8"/></g>
+    <rect x="54" y="14" width="132" height="12" rx="5" fill="#94a3b8" stroke="#64748b" stroke-width="1"/>
+    <rect x="54" y="136" width="132" height="6" rx="2" fill="#cbd5e1" stroke="#94a3b8" stroke-width=".8"/>
+  </svg>`;
+  }
+  return `${head}
+    ${sun(206, 30, 11)}
+    ${wind}
+    <rect class="aw-fab" x="44" y="137" width="140" height="6" rx="3" fill="#0f172a" opacity=".2" filter="url(#shca-blur-${id})"/>
+    <rect x="8" y="6" width="36" height="134" fill="url(#shca-wall-${id})"/>
+    <rect x="12" y="72" width="28" height="56" rx="2" fill="url(#shca-glass-${id})" stroke="#94a3b8" stroke-width="1.4"/>
+    <path d="M26 72v56M12 100h28" stroke="#94a3b8" stroke-width="1.1"/>
+    <g class="aw-fab">
+      <line x1="44" y1="98" x2="184" y2="70" stroke="#64748b" stroke-width="2.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      <polygon points="44,34 184,62 184,70 44,42" fill="url(#shca-str-${id})" stroke="#c2410c" stroke-opacity=".5" stroke-width=".8" vector-effect="non-scaling-stroke"/>
+    </g>
+    <g class="aw-bar">
+      <rect x="40" y="60" width="8" height="12" rx="3" fill="#475569"/>
+      <g class="aw-val"><path d="M40 72h8v9q-2 4-4 0-2 4-4 0z" fill="#f97316"/></g>
+      <rect class="aw-glowbar" x="40" y="60" width="8" height="12" rx="3" fill="#38bdf8"/>
+    </g>
+    <rect x="38" y="30" width="16" height="16" rx="5" fill="#94a3b8" stroke="#64748b" stroke-width="1.2"/>
+  </svg>`;
+}
+
+class ShcAwningCard extends ShcXaBase {
+  setConfig(config) {
+    if (!config.entity || typeof config.entity !== "string") throw new Error(shcT(this._hass, "aw.entity_required"));
+    this._style = config.style === "blind" ? "blind" : "awning";
+    this._config = { name: shcT(this._hass, "aw.name"), layout: "centrato", ...config };
+    const T = (k) => esc(shcT(this._hass, k));
+    this._build({
+      cls: "shc-aw-card",
+      icon: this._style === "blind" ? "mdi:roller-shade" : "mdi:awning-outline",
+      nameKey: "aw.name",
+      style: AW_STYLE,
+      hero: awHeroSvg(this._uid || (this._uid = Math.random().toString(36).slice(2, 8)), this._style),
+      ctrl: `<div class="xa-line aw-btns">
+          <button type="button" class="aw-b go" data-act="open_cover" data-i18n="aw.open">${T("aw.open")}</button>
+          <button type="button" class="aw-b" data-act="stop_cover" data-i18n="aw.stop">${T("aw.stop")}</button>
+          <button type="button" class="aw-b" data-act="close_cover" data-i18n="aw.close">${T("aw.close")}</button>
+        </div>
+        <label class="aw-sl aw-pos" hidden><span data-i18n="aw.position">${T("aw.position")}</span><input type="range" min="0" max="100" step="1"><b>0%</b></label>
+        <label class="aw-sl aw-tilt" hidden><span data-i18n="aw.tilt">${T("aw.tilt")}</span><input type="range" min="0" max="100" step="1"><b>0%</b></label>
+        <div class="xa-line aw-tiltbtns" hidden>
+          <button type="button" class="aw-b" data-act="open_cover_tilt" data-i18n="aw.tilt_open">${T("aw.tilt_open")}</button>
+          <button type="button" class="aw-b" data-act="close_cover_tilt" data-i18n="aw.tilt_close">${T("aw.tilt_close")}</button>
+        </div>`,
+      rows: [["aw-r-state", "mdi:awning-outline", "cf.state"], ["aw-r-pos", "mdi:arrow-expand-horizontal", "aw.position"], ["aw-r-tilt", "mdi:angle-acute", "aw.tilt"], ["aw-r-wind", "mdi:weather-windy", "aw.wind"], ["aw-r-sun", "mdi:white-balance-sunny", "aw.sun"]],
+    });
+    this._root.querySelectorAll(".aw-b").forEach((b) =>
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this._call("cover", b.dataset.act, { entity_id: this._config.entity });
+      }),
+    );
+    [["pos", "set_cover_position", "position"], ["tilt", "set_cover_tilt_position", "tilt_position"]].forEach(([cls, svc, field]) => {
+      const lab = this._q(".aw-" + cls);
+      const r = lab.querySelector("input");
+      lab.addEventListener("click", (e) => e.stopPropagation());
+      r.addEventListener("pointerdown", () => (this._drag = true));
+      r.addEventListener("input", () => (lab.querySelector("b").textContent = `${r.value}%`));
+      r.addEventListener("change", () => {
+        this._drag = false;
+        this._call("cover", svc, { entity_id: this._config.entity, [field]: Number(r.value) });
+      });
+    });
+  }
+
+  _num(v) {
+    return v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null;
+  }
+
+  _graphSeries() {
+    const c = this._config;
+    const s = [];
+    if (c.wind_entity) s.push({ key: "wind", entity: c.wind_entity, label: shcT(this._hass, "aw.wind"), color: "#0ea5e9" });
+    if (c.sun_entity) s.push({ key: "sun", entity: c.sun_entity, label: shcT(this._hass, "aw.sun"), color: "#f59e0b" });
+    return s;
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    shcApplyI18n(this);
+    if (!this._config) return;
+    applyLayoutChoice(this._root, this._config, hass);
+    const cfg = this._config;
+    const q = (s) => this._q(s);
+    const T = (k, v) => shcT(hass, k, v);
+    const st = this._st();
+    const unav = !st || ["unavailable", "unknown"].includes(st.state);
+    const a = st?.attributes || {};
+    const state = st?.state;
+    const moving = state === "opening" || state === "closing";
+    const f = a.supported_features === undefined || a.supported_features === null ? 11 : Number(a.supported_features) || 0;
+    const pos = this._num(a.current_position);
+    const tilt = this._num(a.current_tilt_position);
+    let open01 = pos !== null ? Math.min(1, Math.max(0, pos / 100)) : state === "closed" ? 0 : state === "open" ? 1 : 0.5;
+    if (cfg.invert) open01 = 1 - open01;
+    const lvl = Math.max(0.001, this._style === "blind" ? 1 - open01 : open01);
+    const wind = this._val(cfg.wind_entity);
+    const warn = this._num(cfg.wind_warn);
+    const windy = !unav && wind !== null && warn !== null && wind >= warn;
+
+    const card = q(".shc-ap-card");
+    card.classList.remove("is-run", "is-off", "is-closed", "is-unavailable", "aw-moving", "aw-windy", "xa-alert");
+    card.classList.add(unav ? "is-unavailable" : state === "closed" ? "is-closed" : "is-run");
+    if (moving) card.classList.add("aw-moving");
+    if (windy) card.classList.add("aw-windy", "xa-alert");
+    card.style.setProperty("--aw-lvl", lvl.toFixed(3));
+
+    let label = T("aw.st_open");
+    if (state === "opening") label = T("aw.st_opening");
+    else if (state === "closing") label = T("aw.st_closing");
+    else if (state === "closed") label = T("aw.st_closed");
+    else if (pos !== null && pos > 0 && pos < 100) label = T("aw.st_partial", { n: Math.round(pos) });
+    this._setBadge(unav ? "unavailable" : state === "closed" ? "off" : "run", unav ? "OFFLINE" : label);
+
+    const btn = (act) => q(`.aw-b[data-act="${act}"]`);
+    const show = (el, on) => (el.hidden = !on);
+    show(btn("open_cover"), !!(f & 1));
+    show(btn("close_cover"), !!(f & 2));
+    show(btn("stop_cover"), !!(f & 8));
+    btn("open_cover").disabled = unav || (state === "open" && (pos === null || pos >= 100));
+    btn("close_cover").disabled = unav || state === "closed";
+    btn("stop_cover").disabled = unav;
+    const hasTiltBtn = !!(f & 16) || !!(f & 32);
+    show(q(".aw-tiltbtns"), hasTiltBtn && !(f & 128 && tilt !== null));
+    btn("open_cover_tilt").hidden = !(f & 16);
+    btn("close_cover_tilt").hidden = !(f & 32);
+    q(".aw-tiltbtns").querySelectorAll(".aw-b").forEach((b) => (b.disabled = unav));
+    const sl = (cls, on, v) => {
+      const lab = q(".aw-" + cls);
+      lab.hidden = !on;
+      const r = lab.querySelector("input");
+      r.disabled = unav;
+      if (on && !this._drag) {
+        r.value = v;
+        lab.querySelector("b").textContent = `${Math.round(v)}%`;
+      }
+    };
+    sl("pos", !!(f & 4) && pos !== null, pos);
+    sl("tilt", !!(f & 128) && tilt !== null, tilt);
+
+    q(".aw-r-state").textContent = unav ? "—" : label;
+    this._setRow("aw-r-pos", pos !== null ? `${Math.round(pos)}%` : "—", pos !== null);
+    this._setRow("aw-r-tilt", tilt !== null ? `${Math.round(tilt)}%` : "—", tilt !== null);
+    this._setRow("aw-r-wind", this._numText(cfg.wind_entity, 0), !!cfg.wind_entity);
+    this._setRow("aw-r-sun", this._numText(cfg.sun_entity, 0), !!cfg.sun_entity);
+    q(".shc-ap-graph").style.display = this._graphSeries().length ? "" : "none";
+    this._setWarn(unav ? T("xa.unreachable") : windy ? T("aw.wind_warn") : "");
+    this._liveRefresh([cfg.entity, cfg.wind_entity, cfg.sun_entity]);
+  }
+
+  _openInfo() {
+    const cfg = this._config;
+    const a = this._st()?.attributes || {};
+    const pos = this._num(a.current_position);
+    const tilt = this._num(a.current_tilt_position);
+    this._openInfoRows("aw.name", (more) => [
+      pos !== null ? this._row(shcT(this._hass, "aw.position"), this._valHtml(`${Math.round(pos)}%`)) : "",
+      tilt !== null ? this._row(shcT(this._hass, "aw.tilt"), this._valHtml(`${Math.round(tilt)}%`)) : "",
+      more(shcT(this._hass, "aw.wind"), cfg.wind_entity, this._numText(cfg.wind_entity, 0)),
+      more(shcT(this._hass, "aw.sun"), cfg.sun_entity, this._numText(cfg.sun_entity, 0)),
+    ]);
+  }
+
+  static getConfigElement() {
+    return document.createElement("shc-awning-card-editor");
+  }
+
+  static getStubConfig(hass) {
+    const e = Object.keys(hass?.states || {}).find((x) => x.startsWith("cover.")) || "cover.tenda_terrazzo";
+    return { name: shcT(hass, "aw.name"), entity: e };
+  }
+}
+
+class ShcAwningCardEditor extends ShcSimpleCardEditorBase {
+  get schema() {
+    const T = (k) => shcT(this._hass, k);
+    return [
+      { title: T("fritzcard.basic"), fields: [
+        { key: "name", label: T("fritzcard.name"), kind: "text", placeholder: T("aw.name") },
+        { key: "entity", label: T("aw.ed_entity"), domain: ["cover"], required: true },
+        { key: "style", label: T("aw.ed_style"), kind: "select", options: [{ value: "awning", label: T("aw.style_awning") }, { value: "blind", label: T("aw.style_blind") }] },
+        { key: "invert", label: T("aw.ed_invert"), kind: "bool" },
+        { key: "icon", label: T("xa.ed_icon"), kind: "text", placeholder: "mdi:awning-outline" },
+      ]},
+      { title: T("aw.sec_sensors"), fields: [
+        { key: "wind_entity", label: T("aw.ed_wind"), domain: ["sensor"] },
+        { key: "wind_warn", label: T("aw.ed_wind_warn"), kind: "number" },
+        { key: "sun_entity", label: T("aw.ed_sun"), domain: ["sensor"] },
+      ]},
+      { title: T("xa.sec_extra"), fields: [
+        { key: "automation_entity", label: T("xa.ed_automation"), domain: ["automation"] },
+        { key: "automation_entities", label: T("upscard.more_automations"), kind: "list", itemFields: [
+          { key: "entity", label: T("upscard.automation"), kind: "entity", domain: ["automation"] },
+          { key: "name", label: T("fritzcard.name"), kind: "text" },
+        ]},
+      ]},
+      { title: T("climatecard.other"), fields: [
+        { key: "layout_entity", label: T("fritzcard.layout_menu_classiccentered"), domain: ["input_select"] },
+      ]},
+    ];
+  }
+}
+customElements.define("shc-awning-card-editor", ShcAwningCardEditor);
+customElements.define("shc-awning-card", ShcAwningCard);
+window.customCards.push({
+  type: "shc-awning-card",
+  name: "Tende da sole",
+  description: "Tenda da sole o tapparella (entità cover): disegno animato, Apri / Stop / Chiudi, posizione e inclinazione, stato, vento e sole facoltativi da mostrare",
+  author: "Simonz82",
+});
+// ===== shc-awning-card END =====
+
 // -----------------------------------------------------------------------
 // Opzioni comuni (1.30.0): image_scale su tutte le card con immagine/disegno (.shc-ap-hero),
 // campi comuni dell'editor visuale. Senza image_scale la card e' identica a prima.
@@ -26483,5 +26841,5 @@ window.customCards.push({
     if (E) E.commonFields = list;
   });
   common(["shc-router-card-editor", "shc-fritz-card-editor", "shc-server-card-editor", "shc-nas-card-editor", "shc-proxmox-card-editor", "shc-energy-card-editor", "shc-garbage-card-editor"], ["automation_entities", "image_scale"]);
-  common(["shc-ups-card-editor", "shc-coffee-card-editor", "shc-heater-card-editor", "shc-fan-card-editor", "shc-boiler-card-editor", "shc-water-heater-card-editor", "shc-climate-card-editor", "shc-zigbee-card-editor", "shc-purifier-card-editor", "shc-dehumidifier-card-editor", "shc-printer-card-editor", "shc-vacuum-card-editor"], ["image_scale"]);
+  common(["shc-ups-card-editor", "shc-coffee-card-editor", "shc-heater-card-editor", "shc-fan-card-editor", "shc-boiler-card-editor", "shc-water-heater-card-editor", "shc-climate-card-editor", "shc-zigbee-card-editor", "shc-purifier-card-editor", "shc-dehumidifier-card-editor", "shc-printer-card-editor", "shc-vacuum-card-editor", "shc-awning-card-editor"], ["image_scale"]);
 })();

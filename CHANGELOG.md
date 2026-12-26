@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.48.0 (prepared 2026-12-27): new sun awning card (#46)
+
+- **New card `shc-awning-card` ("Tende da sole", issue #46, thanks @ambaradaus-bit)**: any `cover.*` entity as a sun awning (extends) or roller blind (`style: blind`, comes down). Animated drawing that follows the real position, Open / Stop / Close, position slider and tilt (slider or open/close buttons) only when the entity supports them, status (open, open 60%, opening, closing, closed), optional `wind_entity` / `sun_entity` (display only, with history graph) and optional `wind_warn` (only highlights a message, never sends a command), `invert` for covers that move the other way. Visual editor, it/en/nl. Guide: `docs/tende-da-sole.md`.
+
 ## 1.47.0 (prepared 2026-12-24): new GitHub sentinel card + the script that feeds it
 
 - **New card `shc-github-card` ("GitHub sentinella")**: switch for an automatic GitHub check, "every N hours" with + / - and the time window ("from ... to ...", end <= start crosses midnight) with a live preview of the hours it will run, last / next check (the next one is computed with the same rule as the automation), discreet error line, list of waiting issues, pull requests and discussions in two groups ("My repos" / "Other people's repos", each row opens GitHub in a new tab), **Check now** button (with a short busy / done feedback) and **Open GitHub notifications** button. Every entity is optional: a missing one hides only its part. Visual editor (it / en / nl) and new package `packages/github_sentinella.yaml` (helpers, sensor reading `summary.json`, check script, hourly automation). 
