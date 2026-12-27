@@ -23903,6 +23903,7 @@ const SHC_WT_I18N = {
     set_missing: "Alcune impostazioni non sono disponibili: manca l'helper. Copia packages/consumi_acqua.yaml (vedi la guida) e riavvia Home Assistant.",
     pick: "Scegli il sensore del contatore acqua nelle impostazioni della card.", missing: "Non trovo il sensore {e}.",
     nostats: "Le statistiche non ci sono ancora: il sensore deve avere state_class total_increasing e servono un paio d'ore di dati.",
+    hist_title: "Storico consumi", h_open: "Tocca per vedere lo storico", h_day: "Giorno", h_week: "Settimana", h_month: "Mese", h_year: "Anno", h_prev: "Periodo precedente", h_next: "Periodo successivo", h_loading: "Caricamento...", h_none: "Nessun dato per questo periodo", h_avg_day: "Media: {v} al giorno", h_avg_month: "Media: {v} al mese", h_avg_hour: "Media: {v} all'ora", h_tap_month: "Tocca un mese per aprirlo",
     unit_tip: "Cambia unità: automatica, litri, m³",
     ed_basic: "Contatore", ed_entity: "Sensore del contatore acqua (totale)",
     ed_entity_hint: "È il sensore che conta tutta l'acqua passata e sale sempre (in litri o in m³). Se non sai quale scegliere, lascia quello già selezionato.",
@@ -23943,6 +23944,7 @@ const SHC_WT_I18N = {
     set_missing: "Some settings are not available: the helper is missing. Copy packages/consumi_acqua.yaml (see the guide) and restart Home Assistant.",
     pick: "Pick the water meter sensor in the card settings.", missing: "Sensor {e} not found.",
     nostats: "No statistics yet: the sensor needs state_class total_increasing and a couple of hours of data.",
+    hist_title: "Usage history", h_open: "Tap to see the history", h_day: "Day", h_week: "Week", h_month: "Month", h_year: "Year", h_prev: "Previous period", h_next: "Next period", h_loading: "Loading...", h_none: "No data for this period", h_avg_day: "Average: {v} per day", h_avg_month: "Average: {v} per month", h_avg_hour: "Average: {v} per hour", h_tap_month: "Tap a month to open it",
     unit_tip: "Change unit: automatic, litres, m³",
     ed_basic: "Meter", ed_entity: "Water meter sensor (total)",
     ed_entity_hint: "The sensor that counts all the water used and only goes up (in litres or m³). If unsure, keep the one already selected.",
@@ -23983,6 +23985,7 @@ const SHC_WT_I18N = {
     set_missing: "Sommige instellingen zijn niet beschikbaar: de helper ontbreekt. Kopieer packages/consumi_acqua.yaml (zie de gids) en herstart Home Assistant.",
     pick: "Kies de watermeter-sensor in de kaartinstellingen.", missing: "Sensor {e} niet gevonden.",
     nostats: "Nog geen statistieken: de sensor heeft state_class total_increasing nodig en een paar uur data.",
+    hist_title: "Verbruiksgeschiedenis", h_open: "Tik voor de geschiedenis", h_day: "Dag", h_week: "Week", h_month: "Maand", h_year: "Jaar", h_prev: "Vorige periode", h_next: "Volgende periode", h_loading: "Laden...", h_none: "Geen gegevens voor deze periode", h_avg_day: "Gemiddeld: {v} per dag", h_avg_month: "Gemiddeld: {v} per maand", h_avg_hour: "Gemiddeld: {v} per uur", h_tap_month: "Tik op een maand om hem te openen",
     unit_tip: "Eenheid wisselen: automatisch, liters, m³",
     ed_basic: "Meter", ed_entity: "Watermeter-sensor (totaal)",
     ed_entity_hint: "De sensor die al het gebruikte water telt en alleen stijgt (in liters of m³). Weet je het niet, laat dan de gekozen sensor staan.",
@@ -24132,6 +24135,29 @@ const SHC_WT_STYLE = `
 .shc-wt-card .wt-empty{margin:12px 13px;padding:16px;text-align:center;border-radius:14px;border:1px dashed var(--shc-border);font-size:13px;font-weight:800;color:var(--shc-dim);line-height:1.4}
 .shc-wt-card .wt-tail{height:13px}
 .shc-wt-card [hidden]{display:none!important}
+.wt-hist{display:flex;flex-direction:column;gap:10px}
+.wt-h-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.wt-h-tabs button{padding:5px 11px;border-radius:999px;border:1px solid var(--shc-border);background:var(--shc-card);color:var(--shc-dim);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.wt-h-tabs button.on{background:var(--shc-blue);border-color:var(--shc-blue);color:#fff}
+.wt-h-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wt-h-nav b{flex:1;text-align:center;font-size:14px;font-weight:850;color:var(--shc-text)}
+.wt-h-arr{width:34px;height:34px;border-radius:10px;border:1px solid var(--shc-border);background:var(--shc-card);color:var(--shc-text);font-size:13px;cursor:pointer}
+.wt-h-arr:disabled{opacity:.35;cursor:default}
+.wt-h-tot{display:flex;flex-direction:column;align-items:center;gap:1px}
+.wt-h-big{font-size:30px;font-weight:900;color:var(--shc-text);letter-spacing:-.5px}
+.wt-h-big small{font-size:14px;font-weight:800;color:var(--shc-dim);margin-left:4px}
+.wt-h-alt{font-size:12px;font-weight:700;color:var(--shc-dim)}
+.wt-h-cost{font-size:13px;font-weight:850;color:#15803d}
+.wt-h-msg{padding:22px 8px;text-align:center;font-size:13px;font-weight:800;color:var(--shc-dim);line-height:1.4}
+.wt-hist .wt-svg{width:100%;height:auto;display:block}
+.wt-hist .wt-bar{fill:#38bdf8;cursor:pointer;transition:fill .2s}
+.wt-hist .wt-bar.today{fill:#0284c7}
+.wt-hist .wt-bar.sel{fill:#0ea5e9;stroke:#0369a1;stroke-width:1}
+.wt-hist .wt-ax{font-size:9.5px;font-weight:700;fill:var(--shc-dim);font-family:inherit}
+.wt-hist .wt-bv{font-size:9.5px;font-weight:800;fill:var(--shc-text);font-family:inherit}
+.wt-hist .wt-cap{min-height:16px;text-align:center;font-size:12px;font-weight:800;color:var(--shc-dim)}
+.shc-wt-card .wt-tile.click:not([data-p="life"]):hover{border-color:var(--shc-blue)}
+.shc-wt-card .wt-tile:focus-visible{outline:2px solid var(--shc-blue);outline-offset:2px}
 .shc-zb-stepper{display:flex;align-items:center;gap:8px}
 .shc-zb-stepper span{min-width:58px;text-align:center;font-size:14px;font-weight:850;color:var(--shc-text)}
 .shc-zb-note{font-size:12px;line-height:1.45;color:var(--shc-dim);margin:6px 0 0}
@@ -24319,7 +24345,7 @@ class ShcWaterCard extends HTMLElement {
   _build() {
     this._lang = shcLang(this._hass);
     const T = (k) => esc(this._T(k));
-    const tile = (key, label) => `<div class="wt-tile${key === "life" ? " click" : ""}" data-p="${key}"><span class="wt-tl">${esc(label)}</span><span class="wt-tv">—</span><span class="wt-ta"></span><span class="wt-tc" hidden></span></div>`;
+    const tile = (key, label) => `<div class="wt-tile${key !== "hour" ? " click" : ""}" data-p="${key}"${key !== "hour" && key !== "life" ? ` role="button" tabindex="0" title="${esc(this._T("h_open"))}"` : ""}><span class="wt-tl">${esc(label)}</span><span class="wt-tv">—</span><span class="wt-ta"></span><span class="wt-tc" hidden></span></div>`;
     this._root.innerHTML = `<style>${STYLE}${SHC_WT_STYLE}</style>
       <article class="shc-ap-card shc-wt-card is-off">
         <div class="shc-ap-top">
@@ -24379,6 +24405,16 @@ class ShcWaterCard extends HTMLElement {
       this._update();
     });
     this._q('.wt-tile[data-p="life"]').addEventListener("click", () => this._moreInfo(this._resolved));
+    ["day", "week", "month", "year"].forEach((k) => {
+      const t = this._q(`.wt-tile[data-p="${k}"]`);
+      t.addEventListener("click", () => this._openHistory(k));
+      t.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          this._openHistory(k);
+        }
+      });
+    });
     this._root.querySelectorAll(".wt-seg button").forEach((b) =>
       b.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -25071,6 +25107,190 @@ class ShcWaterCard extends HTMLElement {
       const avg = (done.length ? done : bars).reduce((a, b) => a + b.l, 0) / (done.length || n);
       cap.textContent = this._T("avg", { v: fmtU(avg) });
     }
+  }
+
+  // ---- storico: pop-up aperto dal tocco su giorno / settimana / mese / anno, con navigazione nel passato ----
+  // Fonte: recorder/statistics_during_period (statistiche a lungo termine, conservate per sempre), tipo change.
+  _histStart(p, d) {
+    const y = d.getFullYear();
+    const m = d.getMonth();
+    const dd = d.getDate();
+    if (p === "year") return new Date(y, 0, 1);
+    if (p === "month") return new Date(y, m, 1);
+    if (p === "week") return new Date(y, m, dd - ((d.getDay() + 6) % 7));
+    return new Date(y, m, dd);
+  }
+
+  // inizio del periodo k passi dopo (o prima, se k e' negativo) quello che comincia in s
+  _histShift(p, s, k) {
+    const y = s.getFullYear();
+    const m = s.getMonth();
+    const d = s.getDate();
+    if (p === "year") return new Date(y + k, 0, 1);
+    if (p === "month") return new Date(y, m + k, 1);
+    if (p === "week") return new Date(y, m, d + 7 * k);
+    return new Date(y, m, d + k);
+  }
+
+  _openHistory(p) {
+    this._hist = { p, s: this._histStart(p, new Date()), sel: null, data: null, err: false, tok: 0 };
+    this._histLoad();
+  }
+
+  async _histLoad() {
+    const h = this._hist;
+    const id = this._resolved;
+    if (!h || !id) return;
+    const tok = ++h.tok;
+    h.data = null;
+    h.err = false;
+    h.sel = null;
+    this._histDraw();
+    const p = h.p;
+    const s = h.s;
+    const e = this._histShift(p, s, 1);
+    try {
+      const res = await this._hass.callWS({
+        type: "recorder/statistics_during_period",
+        start_time: s.toISOString(),
+        end_time: e.toISOString(),
+        statistic_ids: [id],
+        period: { year: "month", month: "day", week: "day", day: "hour" }[p],
+        types: ["change", "state"],
+      });
+      if (tok !== h.tok || this._hist !== h) return;
+      const f = shcWtFactor(this._hass.states[id]?.attributes?.unit_of_measurement);
+      const n = p === "year" ? 12 : p === "month" ? new Date(s.getFullYear(), s.getMonth() + 1, 0).getDate() : p === "week" ? 7 : 24;
+      const idx = (d) => (p === "year" ? d.getMonth() : p === "day" ? d.getHours() : p === "month" ? d.getDate() - 1 : Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - s) / 86400000));
+      const bars = Array.from({ length: n }, () => ({ l: 0 }));
+      const rows = res?.[id] || [];
+      let last = null;
+      for (const r of rows) {
+        const i = idx(new Date(typeof r.start === "number" ? r.start : Date.parse(r.start)));
+        if (i >= 0 && i < n) bars[i].l += (Number(r.change) || 0) * f;
+        if (r.state !== null && r.state !== undefined && Number.isFinite(Number(r.state))) last = Number(r.state);
+      }
+      // periodo in corso: la parte non ancora compilata (come fanno le tessere)
+      const now = new Date();
+      let cur = -1;
+      if (now >= s && now < e) {
+        cur = Math.min(n - 1, Math.max(0, idx(now)));
+        const live = this._liveRaw();
+        if (live !== null && last !== null && live >= last) bars[cur].l += (live - last) * f;
+      }
+      h.data = { bars, cur, has: rows.length > 0 };
+    } catch (err) {
+      if (tok !== h.tok || this._hist !== h) return;
+      h.err = true;
+    }
+    this._histDraw();
+  }
+
+  _histDraw() {
+    const h = this._hist;
+    if (!h) return;
+    const T = (k, v) => this._T(k, v);
+    const loc = shcLoc(this._hass);
+    const price = this._config.price_per_m3;
+    const cur = this._config.currency;
+    const now = new Date();
+    const next = this._histShift(h.p, h.s, 1);
+    const canNext = next <= now;
+    const lab = {
+      year: String(h.s.getFullYear()),
+      month: h.s.toLocaleDateString(loc, { month: "long", year: "numeric" }),
+      week: `${h.s.toLocaleDateString(loc, { day: "numeric", month: "short" })} - ${new Date(h.s.getFullYear(), h.s.getMonth(), h.s.getDate() + 6).toLocaleDateString(loc, { day: "numeric", month: "short", year: "numeric" })}`,
+      day: h.s.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+    }[h.p];
+    const navLab = lab.charAt(0).toUpperCase() + lab.slice(1);
+    const tabs = ["day", "week", "month", "year"].map((k) => `<button type="button" data-hp="${k}" class="${h.p === k ? "on" : ""}">${esc(T("h_" + k))}</button>`).join("");
+    let body = `<div class="wt-hist"><div class="wt-h-tabs">${tabs}</div>
+      <div class="wt-h-nav"><button type="button" class="wt-h-arr" data-hn="-1" aria-label="${esc(T("h_prev"))}">&#9664;</button><b>${esc(navLab)}</b><button type="button" class="wt-h-arr" data-hn="1" aria-label="${esc(T("h_next"))}"${canNext ? "" : " disabled"}>&#9654;</button></div>`;
+    const d = h.data;
+    if (h.err) body += `<div class="wt-h-msg">${esc(T("nostats"))}</div>`;
+    else if (!d) body += `<div class="wt-h-msg">${esc(T("h_loading"))}</div>`;
+    else {
+      const bars = d.bars;
+      const n = bars.length;
+      const total = bars.reduce((a, b) => a + b.l, 0);
+      const max = Math.max(...bars.map((b) => b.l), 1);
+      const unit = this._unitPref === "m3" || (this._unitPref === "auto" && max >= 1000) ? "m3" : "L";
+      const fmtU = (l) => {
+        const o = this._vol(l, unit);
+        return `${o.txt} ${o.unit}`;
+      };
+      const costTxt = (l) => (price > 0 ? ` - ${this._fmt((l / 1000) * price, 2)} ${cur}` : "");
+      if (!d.has && total <= 0) body += `<div class="wt-h-msg">${esc(T("h_none"))}</div>`;
+      else {
+        const o = this._vol(total, unit);
+        body += `<div class="wt-h-tot"><span class="wt-h-big">${esc(o.txt)}<small>${esc(o.unit)}</small></span><span class="wt-h-alt">${esc(o.alt)}</span>${price > 0 ? `<span class="wt-h-cost">${esc(T("cost"))}: ${esc(this._fmt((total / 1000) * price, 2))} ${esc(cur)}</span>` : ""}</div>`;
+        const W = 320;
+        const left = 4;
+        const gw = (W - left * 2) / n;
+        const bw = gw * (n <= 7 ? 0.62 : n <= 12 ? 0.66 : 0.7);
+        const top = 16;
+        const base = 100;
+        const wd = shcWeekdayAbbr(this._hass);
+        const ma = shcMonthAbbr(this._hass);
+        const short = (l) => (unit === "m3" ? this._fmt(l / 1000, l < 1000 ? 2 : 1) : this._fmt(l, 0));
+        let g = `<line x1="${left}" x2="${W - left}" y1="${base}" y2="${base}" stroke="currentColor" stroke-opacity=".18"/>`;
+        bars.forEach((b, i) => {
+          const bh = Math.max(b.l > 0 ? 2 : 0, ((base - top) * b.l) / max);
+          const x = left + i * gw + (gw - bw) / 2;
+          const cx = (x + bw / 2).toFixed(1);
+          g += `<rect class="wt-bar${i === d.cur ? " today" : ""}${h.sel === i ? " sel" : ""}" data-i="${i}" x="${x.toFixed(1)}" y="${(base - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3"></rect>`;
+          if (n <= 7) g += `<text class="wt-bv" x="${cx}" y="${(base - bh - 3).toFixed(1)}" text-anchor="middle">${short(b.l)}</text>`;
+          let ax = "";
+          if (h.p === "year") ax = ma[i];
+          else if (h.p === "week") ax = wd[(i + 1) % 7];
+          else if (h.p === "day") ax = i % 3 === 0 ? String(i) : "";
+          else ax = i === 0 || (i + 1) % 5 === 0 ? String(i + 1) : "";
+          if (ax) g += `<text class="wt-ax" x="${cx}" y="114" text-anchor="middle">${esc(ax)}</text>`;
+        });
+        body += `<svg class="wt-svg wt-h-svg" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet">${g}</svg>`;
+        let cap;
+        if (h.sel !== null && bars[h.sel]) {
+          const t0 = h.p === "year" ? new Date(h.s.getFullYear(), h.sel, 1) : h.p === "day" ? new Date(h.s.getFullYear(), h.s.getMonth(), h.s.getDate(), h.sel) : new Date(h.s.getFullYear(), h.s.getMonth(), h.s.getDate() + h.sel);
+          const nm = h.p === "year" ? t0.toLocaleDateString(loc, { month: "long", year: "numeric" }) : h.p === "day" ? `${String(h.sel).padStart(2, "0")}:00 - ${String((h.sel + 1) % 24).padStart(2, "0")}:00` : t0.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" });
+          cap = `${nm}: ${fmtU(bars[h.sel].l)}${costTxt(bars[h.sel].l)}`;
+        } else {
+          const done = d.cur > 0 ? bars.slice(0, d.cur) : d.cur === 0 ? bars : bars;
+          const avg = done.reduce((a, b) => a + b.l, 0) / done.length;
+          cap = T(h.p === "year" ? "h_avg_month" : h.p === "day" ? "h_avg_hour" : "h_avg_day", { v: fmtU(avg) }) + (h.p === "year" ? `. ${T("h_tap_month")}` : "");
+        }
+        body += `<div class="wt-cap">${esc(cap)}</div>`;
+      }
+    }
+    body += `</div>`;
+    const ov = this._openDialog(T("hist_title"), body);
+    ov.querySelectorAll("[data-hp]").forEach((b) =>
+      b.addEventListener("click", () => {
+        if (h.p === b.dataset.hp) return;
+        // si resta, se possibile, sul periodo che contiene la data che si stava guardando
+        h.s = this._histStart(b.dataset.hp, h.s > now ? now : h.s);
+        h.p = b.dataset.hp;
+        this._histLoad();
+      }),
+    );
+    ov.querySelectorAll("[data-hn]").forEach((b) =>
+      b.addEventListener("click", () => {
+        h.s = this._histShift(h.p, h.s, Number(b.dataset.hn));
+        this._histLoad();
+      }),
+    );
+    ov.querySelectorAll(".wt-h-svg .wt-bar").forEach((r) =>
+      r.addEventListener("click", () => {
+        const i = Number(r.dataset.i);
+        if (h.p === "year") {
+          h.p = "month";
+          h.s = new Date(h.s.getFullYear(), i, 1);
+          this._histLoad();
+        } else {
+          h.sel = h.sel === i ? null : i;
+          this._histDraw();
+        }
+      }),
+    );
   }
 
   getCardSize() {

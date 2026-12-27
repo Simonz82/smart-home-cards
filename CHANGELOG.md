@@ -3,6 +3,7 @@
 ## 1.48.0 (prepared 2026-12-27): new sun awning card (#46)
 
 - **New card `shc-awning-card` ("Tende da sole", issue #46, thanks @ambaradaus-bit)**: any `cover.*` entity as a sun awning (extends) or roller blind (`style: blind`, comes down). Animated drawing that follows the real position, Open / Stop / Close, position slider and tilt (slider or open/close buttons) only when the entity supports them, status (open, open 60%, opening, closing, closed), optional `wind_entity` / `sun_entity` (display only, with history graph) and optional `wind_warn` (only highlights a message, never sends a command), `invert` for covers that move the other way. Visual editor, it/en/nl. Guide: `docs/tende-da-sole.md`.
+- **`shc-water-card` - history pop-up (discussion #32, thanks @rbattistella1974)**: tap the Today / Week / Month / Year tiles to open **Usage history** and browse the past with ◀ ▶ (also after the new year): year = total and 12 monthly bars (tap a month to open it), month = total and daily bars, week = total and 7 daily bars, day = total and 24 hourly bars. Cost shown where a price is set. Data from `recorder/statistics_during_period` (long-term statistics, kept forever): no new helpers, package unchanged. Texts it/en/nl; guide section in `docs/acqua.md`.
 
 ## 1.47.0 (prepared 2026-12-24): new GitHub sentinel card + the script that feeds it
 

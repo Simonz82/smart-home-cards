@@ -20,6 +20,24 @@ Funziona con **un solo sensore**: quello che conta *tutta* l'acqua passata e sal
 
 Il pulsante in alto a destra cambia l'unità grande: **auto** (litri se pochi, m³ se tanti), **L**, **m³**. Sotto ogni numero vedi sempre anche l'altra unità.
 
+## Storico: anni e mesi passati (dalla 1.48.0, discussione #32)
+
+<p align="center"><img src="screenshot/galleria/storico-acqua.gif" width="300" alt="Storico consumi acqua"></p>
+
+Le tessere **Oggi**, **Settimana**, **Mese** e **Anno** mostrano solo il periodo in corso. **Toccale** (sono pulsanti) per aprire il pop-up **Storico consumi** e consultare anche il passato, anche dopo il cambio d'anno:
+
+| Scheda | Cosa vedi | Barre |
+|---|---|---|
+| **Anno** | il totale dell'anno | 12 barre, una per mese. **Tocca un mese** per aprirlo |
+| **Mese** | il totale del mese | una barra per giorno. Tocca una barra per vedere quel giorno |
+| **Settimana** (da lunedì) | il totale della settimana | 7 barre giornaliere con il valore sopra |
+| **Giorno** | il totale del giorno | 24 barre, una per ora |
+
+- Le frecce **◀ ▶** vanno al periodo precedente e successivo (la freccia avanti si ferma al periodo in corso).
+- Le schede in alto cambiano tipo di periodo restando sulla stessa data.
+- Se hai impostato `price_per_m3`, vedi il **costo** del totale e di ogni barra toccata (nelle tessere compare solo per mese e anno).
+- I dati vengono dalle **statistiche a lungo termine** di Home Assistant (`recorder/statistics_during_period`), che non vengono cancellate. Non servono nuovi helper e il package non cambia. Se il sensore è stato aggiunto da poco, i periodi più vecchi risulteranno vuoti ("Nessun dato per questo periodo").
+
 ## Installazione passo per passo
 
 1. Installa **Smart Home Cards** (Marketplace/HACS, vedi [installazione](installazione.md)). Se l'hai già, aggiornala alla versione 1.33.0 o successiva.

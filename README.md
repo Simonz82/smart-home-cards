@@ -111,6 +111,7 @@ Tap a card to open its guide.
   </tr>
   <tr>
     <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/tende-da-sole.gif" width="100%" alt="🪟 Sun awning"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md">🪟 Sun awning</a></b></sub></td>
+    <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md#storico-anni-e-mesi-passati-dalla-1480-discussione-32"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/storico-acqua.gif" width="100%" alt="💧 Water history: past years and months"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md#storico-anni-e-mesi-passati-dalla-1480-discussione-32">💧 Water history: past years and months</a></b></sub></td>
   </tr>
 </table>
 
@@ -172,7 +173,7 @@ Replace the entity with yours. Every card has a guide with all options, examples
 - [Parked car, up to 3 cars per family, one card each (map, address, distance, "Take me to the car", automatic save on Bluetooth, Android Auto or CarPlay disconnect)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/auto-parcheggiata.md)
 - [School register (Nuvola): grades, homework, lessons, events, absences, notes, messages and payments, photo, notifications, refresh frequency and school calendar](https://github.com/Simonz82/smart-home-cards/blob/main/docs/scuola-nuvola.md) — works with the Nuvola Registro integration by [@Gapman1980](https://github.com/Gapman1980) (not included here)
 - [GitHub sentinel: switch, hours, list of issues, pull requests and discussions waiting, "Check now" button](https://github.com/Simonz82/smart-home-cards/blob/main/docs/github-sentinella.md) — includes the Python script that feeds it (`scripts/github_sentinella.py`, no token inside) and a guide on how to create your own GitHub token
-- [Water usage, one sensor (hour, day, week, month, year, total, flow, daily chart, leak alert, night usage, cost) + pulse-meter package](https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md)
+- [Water usage, one sensor (hour, day, week, month, year, total, flow, daily chart, past years and months history, leak alert, night usage, cost) + pulse-meter package](https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md)
 - [Robot vacuum (any vacuum.* entity: animated robot, battery, start / pause / stop / dock / find, suction power, area and time, brush and filter wear, map)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/robot-aspirapolvere.md)
 - [Sun awning (any cover.* entity: animated awning or roller blind, open / stop / close, position and tilt sliders when supported, status, optional wind and sun readings)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md)
 - [Common options: `automation_entities` and `image_scale` on many cards](https://github.com/Simonz82/smart-home-cards/blob/main/docs/opzioni-comuni.md)
@@ -312,6 +313,7 @@ Tocca una card per aprire la sua guida.
   </tr>
   <tr>
     <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/tende-da-sole.gif" width="100%" alt="🪟 Tende da sole"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md">🪟 Tende da sole</a></b></sub></td>
+    <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md#storico-anni-e-mesi-passati-dalla-1480-discussione-32"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/storico-acqua.gif" width="100%" alt="💧 Storico acqua: anni e mesi passati"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md#storico-anni-e-mesi-passati-dalla-1480-discussione-32">💧 Storico acqua: anni e mesi passati</a></b></sub></td>
   </tr>
 </table>
 
@@ -373,7 +375,7 @@ Sostituisci l'entità con la tua. Ogni card ha una guida con tutte le opzioni, e
 - [Auto parcheggiata, fino a 3 auto per famiglia, una card per auto (mappa, indirizzo, distanza, "Portami all'auto", salvataggio automatico allo scollegamento di Bluetooth, Android Auto o CarPlay)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/auto-parcheggiata.md)
 - [Registro scuola (Nuvola): voti, compiti, lezioni, eventi, assenze, note, comunicazioni e pagamenti, foto, notifiche, frequenza di aggiornamento e calendario scolastico](https://github.com/Simonz82/smart-home-cards/blob/main/docs/scuola-nuvola.md) — funziona con l'integrazione Nuvola Registro di [@Gapman1980](https://github.com/Gapman1980) (non inclusa)
 - [Sentinella GitHub: interruttore, orari, elenco di issue, pull request e discussioni in attesa, tasto "Controlla ora"](https://github.com/Simonz82/smart-home-cards/blob/main/docs/github-sentinella.md) — include lo script Python che la alimenta (`scripts/github_sentinella.py`, nessun token dentro) e la guida per creare il tuo token GitHub
-- [Consumi acqua, un solo sensore (ora, giorno, settimana, mese, anno, totale, portata, grafico, avviso perdita, notte con limite litri, costo) + package per contatore a impulsi](https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md)
+- [Consumi acqua, un solo sensore (ora, giorno, settimana, mese, anno, totale, portata, grafico, storico di anni e mesi passati, avviso perdita, notte con limite litri, costo) + package per contatore a impulsi](https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md)
 - [Robot aspirapolvere (qualsiasi entità vacuum.*: robot animato, batteria, avvia / pausa / stop / base / trova, potenza di aspirazione, area e durata, usura spazzole e filtro, mappa)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/robot-aspirapolvere.md)
 - [Tende da sole (qualsiasi entità cover.*: tenda o tapparella animata, apri / stop / chiudi, cursori di posizione e inclinazione se supportati, stato, vento e sole facoltativi)](https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md)
 - [Opzioni comuni: `automation_entities` e `image_scale` su molte card](https://github.com/Simonz82/smart-home-cards/blob/main/docs/opzioni-comuni.md)
