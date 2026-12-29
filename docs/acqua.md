@@ -119,6 +119,8 @@ Nella card: `entity` = "Acqua totale", `flow_entity` = "Acqua portata". Il total
 | `price_per_m3` | Prezzo dell'acqua in euro per m³ (mostra il costo di mese e anno) | spento |
 | `currency` | Simbolo della valuta | € |
 | `flow_minutes` | Minuti usati per calcolare la portata | 2 |
+| `helpers_prefix` | Prefisso dei nomi predefiniti degli helper (es. `acqua_giardino`), per un secondo contatore con il suo package | `acqua` |
+| `helpers` | `false` = nessun helper: niente ingranaggio, solo i valori scritti nella card | attivi |
 
 ## Impostazioni dal pop-up (ingranaggio, dalla 1.37.0)
 
@@ -218,6 +220,41 @@ Servono gli helper nuovi di `packages/consumi_acqua.yaml` (riavvio completo dopo
   - **Impulso**: si spegne da solo dopo da 5 a 20 secondi (helper `input_number.acqua_allarme_secondi`, regolabile dal pop-up).
 - **Tacita fino alla prossima notte**: quando la card mostra l'avviso rosso del consumo notturno compare il pulsante **Tacita fino alla prossima notte**, con una conferma. Fino all'inizio della sorveglianza notturna successiva tacciono card, notifiche e segnale di allarme di quell'avviso; un riquadro grigio dice fino a quando e ha il pulsante **Riattiva**. Le **perdite non si possono tacitare**. Lo stato è in `input_datetime.acqua_tacita_fino`.
 - Se usi nomi diversi per gli helper: `silence_entity`, `signal_entity`, `signal_mode_entity`, `signal_seconds_entity` (o `false` per non usarli).
+
+## Secondo contatore (es. giardino) (dalla 1.48.0)
+
+Puoi avere **una seconda card** per un altro contalitri (giardino, garage, pozzo...). Sono due cose separate:
+
+- **Solo la card (senza ingranaggio e avvisi)**: basta un'altra card con il suo sensore del totale e `helpers: false`. Senza `helpers: false` la seconda card userebbe gli helper del primo contatore (stessi nomi `acqua_*`) e l'ingranaggio cambierebbe le soglie di quello di casa.
+  ```yaml
+  type: custom:shc-water-card
+  name: Giardino
+  entity: sensor.giardino_totale_litri
+  helpers: false
+  ```
+  Le tessere, lo storico, la portata, il grafico, la perdita (`leak_minutes`, `leak_liters`) e la notte (`night_from`, `night_to`) funzionano scritti in YAML, come nella sezione "Se non hai il package".
+
+- **Con ingranaggio, soglie e avvisi propri**: serve una **copia del package con un prefisso diverso** e la card che lo usa con `helpers_prefix`.
+  1. Dal Terminale di Home Assistant (o con un editor di testo: "cerca e sostituisci") crea la copia. Tutti gli helper, i sensori, gli script e le automazioni prendono il prefisso `acqua_giardino_`, i nomi e i titoli delle notifiche diventano "Acqua giardino" / "Giardino":
+     ```bash
+     sed -e 's/acqua_/acqua_giardino_/g' \
+         -e 's/"Acqua: /"Acqua giardino: /' \
+         -e 's/name: Acqua /name: Acqua giardino /' \
+         -e 's/ Acqua - / Giardino - /' \
+         /config/packages/consumi_acqua.yaml > /config/packages/consumi_acqua_giardino.yaml
+     ```
+  2. Apri `consumi_acqua_giardino.yaml` e cambia (cerca "CAMBIA"): il **sensore del totale in litri** (`sensor.acqua_giardino_totale_litri`, scrivi il tuo; se il giardino è a impulsi puoi fare lo stesso `sed` su `examples/acqua_contatore_impulsi.yaml`, cambiando poi la riga `binary_sensor.contatore_acqua_impulso`), l'eventuale **valvola** (`valve.acqua_giardino_principale`), le entità di lavatrice e lavastoviglie (di solito non servono al giardino: lasciale, restano "spente") e il servizio notify.
+  3. **Riavvia Home Assistant** (riavvio completo).
+  4. La card del giardino:
+     ```yaml
+     type: custom:shc-water-card
+     name: Giardino
+     entity: sensor.acqua_giardino_totale_litri
+     helpers_prefix: acqua_giardino
+     ```
+     `helpers_prefix` cambia solo i nomi **predefiniti** degli helper (`input_number.acqua_giardino_perdita_minuti`, `input_boolean.acqua_giardino_vacanza`, `input_datetime.acqua_giardino_notte_dalle`, il segnale di allarme, la tacita, le soglie per situazione...). Se una voce ha un nome diverso, scrivila come sempre (`leak_minutes_entity`, `night_from_entity`...): ha la precedenza.
+
+La card di casa non cambia (senza `helpers_prefix` e senza `helpers: false` usa i nomi `acqua_*` di prima). Le due card sono indipendenti: soglie, orari della notte, vacanza e allarme di ciascuna si cambiano dal suo ingranaggio. Le notifiche Push e Telegram restano comuni ai due (`notifiche_push` e `notifiche_telegram`).
 
 ## Se qualcosa non va
 

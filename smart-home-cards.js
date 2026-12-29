@@ -24213,26 +24213,30 @@ class ShcWaterCard extends HTMLElement {
     this._unitPref = ["L", "m3"].includes(config.unit) ? config.unit : "auto";
     this._days = this._config.chart_days;
     // helper delle impostazioni: nome scelto, predefinito, oppure false/"none" = non usare
+    // secondo contatore: helpers_prefix (es. "acqua_giardino") cambia i nomi predefiniti da acqua_* a <prefisso>_*; helpers: false = nessun helper (card senza ingranaggio)
+    const _pf = typeof config.helpers_prefix === "string" && /^[a-z0-9_]+$/.test(config.helpers_prefix.trim()) ? config.helpers_prefix.trim() : "";
+    const _off = config.helpers === false || config.helpers === "none";
+    const _dn = (id) => (_pf ? id.replace(/^([a-z_]+)\.acqua_/, `$1.${_pf}_`) : id);
     this._h = {};
     for (const k of Object.keys(SHC_WT_HELPERS)) {
       const v = config[k];
-      this._h[k] = v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : SHC_WT_HELPERS[k];
+      this._h[k] = _off || v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : _dn(SHC_WT_HELPERS[k]);
     }
     for (const k of Object.keys(SHC_WT_ALARM)) {
       const v = config[k];
-      this._h[k] = v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : SHC_WT_ALARM[k];
+      this._h[k] = _off || v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : _dn(SHC_WT_ALARM[k]);
     }
     // situazioni (facoltative) e helper delle soglie per situazione: nome scelto, predefinito, o false/"none"
     this._cx = {};
     for (const k of Object.keys(SHC_WT_CTX_ENT)) {
       const v = config[k];
-      this._cx[k] = v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : SHC_WT_CTX_ENT[k];
+      this._cx[k] = _off || v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : _dn(SHC_WT_CTX_ENT[k]);
     }
     for (const c of SHC_WT_CTX) {
       for (const [f, unit] of [["minutes", "minuti"], ["liters", "litri"]]) {
         const hk = `${c.p}_${f}_entity`;
         const v = config[hk];
-        this._h[hk] = v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : `input_number.acqua_perdita_${unit}_${c.suf}`;
+        this._h[hk] = _off || v === false || v === "none" ? null : typeof v === "string" && v.trim() ? v.trim() : _dn(`input_number.acqua_perdita_${unit}_${c.suf}`);
       }
     }
     this._root = this._root || this.attachShadow({ mode: "open" });
