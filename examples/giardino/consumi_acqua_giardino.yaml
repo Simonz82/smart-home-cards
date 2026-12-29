@@ -1,0 +1,544 @@
+# ==============================================================================
+#  ACQUA GIARDINO - impostazioni e avvisi (perdita e consumo di notte)
+#  File 2 di 2 (il file 1 e' acqua_contatore_impulsi_giardino.yaml).
+#  Copia GIA' PRONTA per il secondo contatore: tutti i nomi iniziano con "acqua_giardino_",
+#  quindi non si scontra con il package acqua di casa (consumi_acqua.yaml).
+#  Autore: Simonz82  ·  https://github.com/Simonz82/smart-home-cards  ·  Guida: docs/acqua.md
+#
+#  Cosa fa: crea gli helper che la card shc-water-card del giardino legge e scrive con
+#  l'ingranaggio, e manda gli avvisi di perdita e di consumo notturno. Legge il sensore
+#  sensor.acqua_giardino_totale_litri, che e' creato dal file 1: NON cambiarlo.
+#  Qui non c'e' niente di lavatrice e lavastoviglie (al giardino non servono).
+#
+#  Cosa devi cambiare (cerca la scritta CAMBIA, sono 5 righe):
+#   - notify.mobile_app_il_tuo_telefono -> il tuo servizio notify (4 punti)
+#   - valve.acqua_giardino_principale   -> la tua elettrovalvola, SOLO se ne hai una
+#     (se non ce l'hai lascia com'e': la funzione e' spenta di default e non fa niente)
+#  Poi riavvia Home Assistant (riavvio completo) e metti la card (docs/acqua.md).
+#  Notifiche: usa gli stessi interruttori di casa (notifiche_push / notifiche_telegram).
+#  Home Assistant 2024.10 o piu' recente.
+# ==============================================================================
+input_number:
+  acqua_giardino_perdita_minuti:
+    name: "Acqua giardino: avviso perdita dopo (minuti di flusso continuo)"
+    min: 0
+    max: 720
+    step: 5
+    unit_of_measurement: min
+    mode: box
+    icon: mdi:water-alert
+  acqua_giardino_perdita_litri:
+    name: "Acqua giardino: litri minimi per l'avviso perdita (0 = solo durata)"
+    min: 0
+    max: 5000
+    step: 10
+    unit_of_measurement: L
+    mode: box
+    icon: mdi:water-plus
+  # Soglie per situazione (facoltative): 0 = usa i valori standard qui sopra
+  acqua_giardino_perdita_minuti_fuori:
+    name: "Acqua giardino: perdita dopo (min) - casa vuota (0 = standard)"
+    min: 0
+    max: 720
+    step: 5
+    unit_of_measurement: min
+    mode: box
+    icon: mdi:home-export-outline
+  acqua_giardino_perdita_litri_fuori:
+    name: "Acqua giardino: litri perdita - casa vuota (0 = standard)"
+    min: 0
+    max: 5000
+    step: 10
+    unit_of_measurement: L
+    mode: box
+    icon: mdi:home-export-outline
+  acqua_giardino_perdita_minuti_vacanza:
+    name: "Acqua giardino: perdita dopo (min) - modalita' vacanza (0 = standard)"
+    min: 0
+    max: 720
+    step: 5
+    unit_of_measurement: min
+    mode: box
+    icon: mdi:beach
+  acqua_giardino_perdita_litri_vacanza:
+    name: "Acqua giardino: litri perdita - modalita' vacanza (0 = standard)"
+    min: 0
+    max: 5000
+    step: 10
+    unit_of_measurement: L
+    mode: box
+    icon: mdi:beach
+  # durata dell'impulso del segnale di allarme (modo "impulso"); senza valore salvato parte da 5
+  acqua_giardino_allarme_secondi:
+    name: "Acqua giardino: segnale di allarme, durata impulso"
+    min: 5
+    max: 20
+    step: 1
+    unit_of_measurement: s
+    mode: box
+    icon: mdi:timer-outline
+  # limite litri di notte: avviso solo quando i litri della notte superano questo valore (0 = avviso a ogni litro, come prima)
+  acqua_giardino_notte_litri:
+    name: "Acqua giardino: avviso notte oltre (L, 0 = ogni litro)"
+    min: 0
+    max: 5000
+    step: 5
+    unit_of_measurement: L
+    mode: box
+    icon: mdi:weather-night
+  # appoggio interno: totale acqua all'inizio del flusso (serve a contare i litri della perdita)
+  acqua_giardino_flusso_inizio_litri:
+    name: "Acqua giardino: totale a inizio flusso (interno)"
+    min: 0
+    max: 1000000000
+    step: 1
+    mode: box
+    icon: mdi:flag-checkered
+
+input_boolean:
+  acqua_giardino_sorveglianza_notturna:
+    name: "Acqua giardino: sorveglianza notturna"
+    icon: mdi:weather-night
+  acqua_giardino_vacanza:
+    name: "Acqua giardino: modalita' vacanza"
+    icon: mdi:beach
+  # anti-allagamento (spenti di default)
+  acqua_giardino_escalation_perdita:
+    name: "Acqua giardino: secondo avviso forte se la perdita continua"
+    icon: mdi:bell-alert
+  acqua_giardino_chiusura_valvola:
+    name: "Acqua giardino: chiudi la valvola in caso di perdita (solo casa vuota o vacanza)"
+    icon: mdi:valve-closed
+  # segnale di allarme per automazioni esterne (Node-RED, PLC...): vedi script acqua_giardino_segnale_allarme
+  acqua_giardino_allarme:
+    name: "Acqua giardino: segnale di allarme"
+    icon: mdi:alarm-light
+
+input_select:
+  acqua_giardino_allarme_modo:
+    name: "Acqua giardino: segnale di allarme, modo"
+    options:
+      - fisso
+      - impulso
+    icon: mdi:alarm-light-outline
+
+input_datetime:
+  # fino a quando l'avviso notturno e' tacitato (lo scrive il pulsante Tacita della card)
+  acqua_giardino_tacita_fino:
+    name: "Acqua giardino: avviso notturno tacitato fino a"
+    has_date: true
+    has_time: true
+    icon: mdi:bell-sleep
+  acqua_giardino_notte_dalle:
+    name: "Acqua giardino: notte dalle"
+    has_date: false
+    has_time: true
+    icon: mdi:weather-sunset-down
+  acqua_giardino_notte_alle:
+    name: "Acqua giardino: notte fino alle"
+    has_date: false
+    has_time: true
+    icon: mdi:weather-sunset-up
+
+input_text:
+  # appoggio interno: serve solo a scrivere i valori iniziali UNA volta
+  acqua_giardino_impostazioni_inizializzato:
+    name: "Acqua giardino: impostazioni gia' inizializzate"
+    max: 5
+    icon: mdi:check
+
+sensor:
+  # litri contati negli ultimi 5 minuti: l'acqua e' "in uso" se e' maggiore di 0
+  - platform: statistics
+    name: Acqua giardino litri ultimi 5 minuti
+    unique_id: acqua_giardino_litri_ultimi_5_minuti
+    entity_id: sensor.acqua_giardino_totale_litri
+    state_characteristic: change
+    max_age:
+      minutes: 5
+    sampling_size: 500
+    keep_last_sample: true
+
+# litri della notte in corso: parte da zero all'inizio della notte e quando accendi la sorveglianza o cambi gli orari (vedi automazione sotto)
+utility_meter:
+  acqua_giardino_notte_consumo:
+    source: sensor.acqua_giardino_totale_litri
+
+template:
+  - binary_sensor:
+      - name: Acqua giardino in uso
+        unique_id: acqua_giardino_in_uso
+        icon: mdi:water-pump
+        state: "{{ states('sensor.acqua_giardino_litri_ultimi_5_minuti') | float(0) > 0 }}"
+      # --- Situazioni per le soglie (facoltativo). La card le legge con questi nomi. ---
+      - name: Acqua giardino casa vuota
+        unique_id: acqua_giardino_casa_vuota
+        icon: mdi:home-export-outline
+        # FACOLTATIVO: zone.home conta le persone in casa (0 = nessuno). Alternative:
+        #   {{ is_state('group.persone', 'not_home') }}   oppure   {{ is_state('input_boolean.casa_vuota', 'on') }}
+        state: "{{ states('zone.home') | int(1) == 0 }}"
+  - sensor:
+      - name: Acqua giardino perdita situazione
+        unique_id: acqua_giardino_perdita_situazione
+        icon: mdi:shield-home-outline
+        state: >-
+          {% set f = is_state('binary_sensor.acqua_giardino_casa_vuota', 'on') %}
+          {% if is_state('input_boolean.acqua_giardino_vacanza', 'on') %}vacanza
+          {% elif f %}fuori
+          {% else %}standard{% endif %}
+      # minuti e litri VALIDI ADESSO (soglia della situazione se > 0, altrimenti quella standard)
+      - name: Acqua giardino perdita minuti effettivi
+        unique_id: acqua_giardino_perdita_minuti_effettivi
+        unit_of_measurement: min
+        state: >-
+          {% set k = states('sensor.acqua_giardino_perdita_situazione') %}
+          {% set c = states('input_number.acqua_giardino_perdita_minuti_' ~ k) | float(0) if k != 'standard' else 0 %}
+          {{ (c if c > 0 else states('input_number.acqua_giardino_perdita_minuti') | float(0)) | int }}
+      - name: Acqua giardino perdita litri effettivi
+        unique_id: acqua_giardino_perdita_litri_effettivi
+        unit_of_measurement: L
+        state: >-
+          {% set k = states('sensor.acqua_giardino_perdita_situazione') %}
+          {% set c = states('input_number.acqua_giardino_perdita_litri_' ~ k) | float(0) if k != 'standard' else 0 %}
+          {{ (c if c > 0 else states('input_number.acqua_giardino_perdita_litri') | float(0)) | int }}
+
+script:
+  # Accende il segnale di allarme. "fisso": resta acceso fino al Reset; "impulso": si spegne dopo i secondi scelti.
+  acqua_giardino_segnale_allarme:
+    alias: "Acqua giardino: segnale di allarme"
+    mode: restart
+    sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.acqua_giardino_allarme
+      - if:
+          - condition: state
+            entity_id: input_select.acqua_giardino_allarme_modo
+            state: impulso
+        then:
+          - delay:
+              seconds: "{{ [20, [5, states('input_number.acqua_giardino_allarme_secondi') | int(5)] | max] | min }}"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.acqua_giardino_allarme
+
+automation:
+  # Valori iniziali, una volta sola
+  - id: acqua_giardino_impostazioni_iniziali
+    alias: "Acqua giardino: impostazioni iniziali"
+    description: "Alla prima installazione scrive 120 minuti, 0 litri, notte 01:00-05:00 accesa. Poi non tocca piu' le tue scelte."
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: automation_reloaded
+    conditions:
+      - condition: template
+        value_template: "{{ states('input_text.acqua_giardino_impostazioni_inizializzato') in ['', 'unknown'] }}"
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.acqua_giardino_perdita_minuti
+        data:
+          value: 120
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.acqua_giardino_perdita_litri
+        data:
+          value: 0
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.acqua_giardino_notte_dalle
+        data:
+          time: "01:00:00"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.acqua_giardino_notte_alle
+        data:
+          time: "05:00:00"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.acqua_giardino_sorveglianza_notturna
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.acqua_giardino_impostazioni_inizializzato
+        data:
+          value: "ok"
+
+  # Avviso perdita: l'acqua scorre senza fermarsi per N minuti (e almeno X litri, se X > 0)
+  - id: acqua_giardino_perdita_avviso
+    alias: "Acqua giardino: avviso perdita"
+    description: "Scatta una volta per ogni flusso continuo piu' lungo dei minuti validi adesso (standard o della situazione: casa vuota, lavatrice, lavastoviglie, vacanza; 0 minuti = spento), con i litri minimi validi adesso (0 = conta solo la durata). La situazione si valuta quando l'acqua inizia a scorrere."
+    mode: parallel
+    max: 5
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.acqua_giardino_in_uso
+        from: "off"
+        to: "on"
+        id: inizio
+      - trigger: state
+        entity_id: binary_sensor.acqua_giardino_in_uso
+        from: "off"
+        to: "on"
+        for:
+          minutes: "{{ states('sensor.acqua_giardino_perdita_minuti_effettivi') | int(0) }}"
+        id: perdita
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: inizio
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.acqua_giardino_flusso_inizio_litri
+                data:
+                  value: "{{ states('sensor.acqua_giardino_totale_litri') | float(0) | round(0) }}"
+          - conditions:
+              - condition: trigger
+                id: perdita
+              - condition: template
+                value_template: "{{ states('sensor.acqua_giardino_perdita_minuti_effettivi') | int(0) > 0 }}"
+              - condition: template
+                value_template: >-
+                  {% set usati = states('sensor.acqua_giardino_totale_litri') | float(0) - states('input_number.acqua_giardino_flusso_inizio_litri') | float(0) %}
+                  {{ states('sensor.acqua_giardino_perdita_litri_effettivi') | float(0) <= 0 or usati >= states('sensor.acqua_giardino_perdita_litri_effettivi') | float(0) }}
+            sequence:
+              - action: script.turn_on
+                target:
+                  entity_id: script.acqua_giardino_segnale_allarme
+              - variables:
+                  msg_title: "💧 Giardino - possibile perdita"
+                  msg_body: >-
+                    L'acqua scorre da almeno {{ states('sensor.acqua_giardino_perdita_minuti_effettivi') | int(0) }} minuti senza fermarsi
+                    Controlla rubinetti, sciacquoni e tubi.
+              - if:
+                  - condition: not
+                    conditions:
+                      - condition: state
+                        entity_id: input_boolean.notifiche_push
+                        state: "off"
+                then:
+                  - action: notify.mobile_app_il_tuo_telefono   # <-- CAMBIA con il tuo servizio notify
+                    data:
+                      title: "{{ msg_title }}"
+                      message: "{{ msg_body }}"
+                      data:
+                        color: "#ff0000"
+                        priority: high
+              - if:
+                  - condition: state
+                    entity_id: input_boolean.notifiche_telegram
+                    state: "on"
+                then:
+                  - action: telegram_bot.send_message
+                    continue_on_error: true
+                    data:
+                      parse_mode: html
+                      chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+                      title: "<b>{{ msg_title }}</b>"
+                      message: "{{ msg_body }}"
+
+  # ANTI-ALLAGAMENTO 1 (facoltativo, spento di default): secondo avviso forte se il flusso continua
+  # per il doppio dei minuti validi adesso. Si accende con input_boolean.acqua_giardino_escalation_perdita.
+  - id: acqua_giardino_perdita_escalation
+    alias: "Acqua giardino: perdita ancora in corso (avviso forte)"
+    description: "Solo se acqua_giardino_escalation_perdita e' acceso: dopo il doppio dei minuti della situazione, un secondo avviso ad alta priorita' (canale allarme del telefono)."
+    mode: parallel
+    max: 5
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.acqua_giardino_in_uso
+        from: "off"
+        to: "on"
+        for:
+          minutes: "{{ (states('sensor.acqua_giardino_perdita_minuti_effettivi') | int(0)) * 2 }}"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.acqua_giardino_escalation_perdita
+        state: "on"
+      - condition: template
+        value_template: "{{ states('sensor.acqua_giardino_perdita_minuti_effettivi') | int(0) > 0 }}"
+    actions:
+      - action: script.turn_on
+        target:
+          entity_id: script.acqua_giardino_segnale_allarme
+      - variables:
+          msg_title: "🚨 Giardino - la perdita CONTINUA"
+          msg_body: >-
+            L'acqua scorre ancora senza fermarsi da {{ (states('sensor.acqua_giardino_perdita_minuti_effettivi') | int(0)) * 2 }} minuti.
+            Chiudi il rubinetto generale o la valvola.
+      - if:
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono   # <-- CAMBIA con il tuo servizio notify
+            data:
+              title: "{{ msg_title }}"
+              message: "{{ msg_body }}"
+              data:
+                ttl: 0
+                priority: high
+                channel: alarm_stream
+                color: "#ff0000"
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_telegram
+            state: "on"
+        then:
+          - action: telegram_bot.send_message
+            continue_on_error: true
+            data:
+              parse_mode: html
+              chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+              title: "<b>{{ msg_title }}</b>"
+              message: "{{ msg_body }}"
+
+  # ANTI-ALLAGAMENTO 2 (facoltativo, spento di default): chiude UNA elettrovalvola dell'acqua, ma solo se
+  # la perdita dura il doppio dei minuti validi adesso E la casa e' vuota o c'e' la modalita' vacanza.
+  # Non spegne elettrodomestici ne' corrente; la valvola NON si riapre da sola: la riapri tu.
+  - id: acqua_giardino_perdita_chiudi_valvola
+    alias: "Acqua giardino: chiudi la valvola (casa vuota o vacanza)"
+    description: "Solo se acqua_giardino_chiusura_valvola e' acceso. Cambia valve.acqua_giardino_principale con la tua valvola (o usa switch.turn_off sul suo interruttore)."
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.acqua_giardino_in_uso
+        from: "off"
+        to: "on"
+        for:
+          minutes: "{{ (states('sensor.acqua_giardino_perdita_minuti_effettivi') | int(0)) * 2 }}"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.acqua_giardino_chiusura_valvola
+        state: "on"
+      - condition: template
+        value_template: "{{ states('sensor.acqua_giardino_perdita_minuti_effettivi') | int(0) > 0 }}"
+      - condition: template
+        value_template: "{{ states('sensor.acqua_giardino_perdita_situazione') != 'standard' }}"
+    actions:
+      - action: valve.close_valve
+        target:
+          entity_id: valve.acqua_giardino_principale   # <-- CAMBIA con la tua elettrovalvola
+        continue_on_error: true
+      - action: script.turn_on
+        target:
+          entity_id: script.acqua_giardino_segnale_allarme
+      - variables:
+          msg_title: "🚰 Giardino - valvola chiusa"
+          msg_body: "Perdita in corso a casa vuota: ho chiuso la valvola dell'acqua. Riaprila a mano dopo il controllo."
+      - if:
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono   # <-- CAMBIA con il tuo servizio notify
+            data:
+              title: "{{ msg_title }}"
+              message: "{{ msg_body }}"
+              data:
+                ttl: 0
+                priority: high
+                channel: alarm_stream
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_telegram
+            state: "on"
+        then:
+          - action: telegram_bot.send_message
+            continue_on_error: true
+            data:
+              parse_mode: html
+              chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+              title: "<b>{{ msg_title }}</b>"
+              message: "{{ msg_body }}"
+
+  # Azzera i litri della notte all'inizio della finestra e quando cambi interruttore o orari
+  - id: acqua_giardino_notte_azzera
+    alias: "Acqua giardino: azzera litri della notte"
+    mode: restart
+    triggers:
+      - trigger: time
+        at: input_datetime.acqua_giardino_notte_dalle
+      - trigger: state
+        entity_id:
+          - input_boolean.acqua_giardino_sorveglianza_notturna
+          - input_datetime.acqua_giardino_notte_dalle
+          - input_datetime.acqua_giardino_notte_alle
+    actions:
+      - action: utility_meter.calibrate
+        target:
+          entity_id: sensor.acqua_giardino_notte_consumo
+        data:
+          value: "0"
+
+  # Consumo di notte: se la sorveglianza e' accesa e l'acqua sale tra "dalle" e "alle", al massimo un avviso all'ora
+  - id: acqua_giardino_consumo_notturno
+    alias: "Acqua giardino: consumo di notte"
+    description: "Usa l'interruttore e gli orari scelti nella card. Dalle e alle possono stare a cavallo della mezzanotte."
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: sensor.acqua_giardino_totale_litri
+    conditions:
+      - condition: state
+        entity_id: input_boolean.acqua_giardino_sorveglianza_notturna
+        state: "on"
+      - condition: time
+        after: input_datetime.acqua_giardino_notte_dalle
+        before: input_datetime.acqua_giardino_notte_alle
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none and trigger.from_state.state | float(none) is not none
+             and trigger.to_state.state | float(none) is not none
+             and trigger.to_state.state | float > trigger.from_state.state | float }}
+      # non tacitato dalla card (input_datetime.acqua_giardino_tacita_fino nel futuro = tacitato)
+      - condition: template
+        value_template: "{{ as_timestamp(now()) >= (state_attr('input_datetime.acqua_giardino_tacita_fino', 'timestamp') | float(0)) }}"
+      # limite di litri della notte (0 = avviso a ogni litro)
+      - condition: template
+        value_template: >-
+          {% set lim = states('input_number.acqua_giardino_notte_litri') | float(0) %}
+          {{ lim <= 0 or states('sensor.acqua_giardino_notte_consumo') | float(0) > lim }}
+    actions:
+      - action: script.turn_on
+        target:
+          entity_id: script.acqua_giardino_segnale_allarme
+      - variables:
+          msg_title: "💧 Giardino - consumo di notte"
+          msg_body: "Sta passando acqua di notte. Controlla rubinetti e sciacquoni."
+      - if:
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: input_boolean.notifiche_push
+                state: "off"
+        then:
+          - action: notify.mobile_app_il_tuo_telefono   # <-- CAMBIA con il tuo servizio notify
+            data:
+              title: "{{ msg_title }}"
+              message: "{{ msg_body }}"
+              data:
+                color: "#ff8800"
+      - if:
+          - condition: state
+            entity_id: input_boolean.notifiche_telegram
+            state: "on"
+        then:
+          - action: telegram_bot.send_message
+            continue_on_error: true
+            data:
+              parse_mode: html
+              chat_id: "{{ states('input_text.notifiche_telegram_chat_id').split(',') | map('trim') | map('int', 0) | reject('eq', 0) | list }}"
+              title: "<b>{{ msg_title }}</b>"
+              message: "{{ msg_body }}"
+      - delay:
+          hours: 1

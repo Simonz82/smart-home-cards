@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: docs and examples only (no change to the JS, no release)
+
+- **Discussion #32, second water meter without the terminal**: two ready-made files in `examples/giardino/` (`acqua_contatore_impulsi_giardino.yaml` and `consumi_acqua_giardino.yaml`), already renamed to `acqua_giardino_*` (no clash with the home package), without washing machine / dishwasher parts. Only the lines marked `CAMBIA` are left to edit (pulse sensor, optional valve, notify). `docs/acqua.md` section "Secondo contatore" now starts from these files and gives the card YAML (`helpers_prefix`, `washer_entity: false`, `dishwasher_entity: false`); the `sed` command stays as an advanced alternative.
+
 ## 1.48.0 (prepared 2026-12-27): new sun awning card (#46)
 
 - **New card `shc-awning-card` ("Tende da sole", issue #46, thanks @ambaradaus-bit)**: any `cover.*` entity as a sun awning (extends) or roller blind (`style: blind`, comes down). Animated drawing that follows the real position, Open / Stop / Close, position slider and tilt (slider or open/close buttons) only when the entity supports them, status (open, open 60%, opening, closing, closed), optional `wind_entity` / `sun_entity` (display only, with history graph) and optional `wind_warn` (only highlights a message, never sends a command), `invert` for covers that move the other way. Visual editor, it/en/nl. Guide: `docs/tende-da-sole.md`.

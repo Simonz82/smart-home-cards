@@ -234,25 +234,34 @@ Puoi avere **una seconda card** per un altro contalitri (giardino, garage, pozzo
   ```
   Le tessere, lo storico, la portata, il grafico, la perdita (`leak_minutes`, `leak_liters`) e la notte (`night_from`, `night_to`) funzionano scritti in YAML, come nella sezione "Se non hai il package".
 
-- **Con ingranaggio, soglie e avvisi propri**: serve una **copia del package con un prefisso diverso** e la card che lo usa con `helpers_prefix`.
-  1. Dal Terminale di Home Assistant (o con un editor di testo: "cerca e sostituisci") crea la copia. Tutti gli helper, i sensori, gli script e le automazioni prendono il prefisso `acqua_giardino_`, i nomi e i titoli delle notifiche diventano "Acqua giardino" / "Giardino":
-     ```bash
-     sed -e 's/acqua_/acqua_giardino_/g' \
-         -e 's/"Acqua: /"Acqua giardino: /' \
-         -e 's/name: Acqua /name: Acqua giardino /' \
-         -e 's/ Acqua - / Giardino - /' \
-         /config/packages/consumi_acqua.yaml > /config/packages/consumi_acqua_giardino.yaml
-     ```
-  2. Apri `consumi_acqua_giardino.yaml` e cambia (cerca "CAMBIA"): il **sensore del totale in litri** (`sensor.acqua_giardino_totale_litri`, scrivi il tuo; se il giardino è a impulsi puoi fare lo stesso `sed` su `examples/acqua_contatore_impulsi.yaml`, cambiando poi la riga `binary_sensor.contatore_acqua_impulso`), l'eventuale **valvola** (`valve.acqua_giardino_principale`), le entità di lavatrice e lavastoviglie (di solito non servono al giardino: lasciale, restano "spente") e il servizio notify.
+- **Con ingranaggio, soglie e avvisi propri** (contatore a impulsi): usa i **due file già pronti** nella cartella [`examples/giardino`](../examples/giardino). Hanno già tutti i nomi cambiati (`acqua_giardino_...`), quindi non si scontrano con quelli di casa, e non hanno lavatrice e lavastoviglie. Niente terminale.
+  1. Scarica i due file (apri il link, poi in alto a destra il pulsante "Download raw file", la freccia verso il basso) e mettili nella cartella `/config/packages` di Home Assistant (con File editor, Studio Code Server o Samba; se non li scarichi puoi anche creare un file nuovo con lo stesso nome e incollarci dentro il contenuto):
+     - [`acqua_contatore_impulsi_giardino.yaml`](https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/examples/giardino/acqua_contatore_impulsi_giardino.yaml): conta gli impulsi e crea `sensor.acqua_giardino_totale_litri`;
+     - [`consumi_acqua_giardino.yaml`](https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/examples/giardino/consumi_acqua_giardino.yaml): helper, ingranaggio e avvisi del giardino, leggono quel sensore.
+  2. Cambia **solo le righe con la scritta `CAMBIA`**: nel primo file il sensore dell'impulso (`binary_sensor.contatore_giardino_impulso`), nel secondo il servizio notify (4 punti) e, solo se hai una elettrovalvola, `valve.acqua_giardino_principale` (altrimenti lascia com'è: la funzione è spenta di default). Il resto non si tocca.
   3. **Riavvia Home Assistant** (riavvio completo).
-  4. La card del giardino:
+  4. Aggiungi la card (Modifica dashboard > Aggiungi card > Manuale) e incolla:
      ```yaml
      type: custom:shc-water-card
      name: Giardino
      entity: sensor.acqua_giardino_totale_litri
      helpers_prefix: acqua_giardino
+     washer_entity: false
+     dishwasher_entity: false
      ```
-     `helpers_prefix` cambia solo i nomi **predefiniti** degli helper (`input_number.acqua_giardino_perdita_minuti`, `input_boolean.acqua_giardino_vacanza`, `input_datetime.acqua_giardino_notte_dalle`, il segnale di allarme, la tacita, le soglie per situazione...). Se una voce ha un nome diverso, scrivila come sempre (`leak_minutes_entity`, `night_from_entity`...): ha la precedenza.
+     `helpers_prefix` cambia solo i nomi **predefiniti** degli helper (`input_number.acqua_giardino_perdita_minuti`, `input_boolean.acqua_giardino_vacanza`, `input_datetime.acqua_giardino_notte_dalle`, il segnale di allarme, la tacita...). Se una voce ha un nome diverso, scrivila come sempre (`leak_minutes_entity`, `night_from_entity`...): ha la precedenza. `washer_entity: false` e `dishwasher_entity: false` spengono le situazioni "lavatrice" e "lavastoviglie" (i file del giardino non hanno i loro helper, quindi non compaiono nell'ingranaggio).
+
+  Se il giardino **non è a impulsi** (hai già un sensore del totale in litri), usa solo il secondo file e scrivi il tuo sensore al posto di `sensor.acqua_giardino_totale_litri` (cerca e sostituisci nel file e nella card).
+
+  **Alternativa avanzata (Terminale)**: se preferisci creare tu la copia partendo dal package di casa, dal Terminale di Home Assistant (o con un editor di testo: "cerca e sostituisci") tutti gli helper, i sensori, gli script e le automazioni prendono il prefisso `acqua_giardino_`:
+  ```bash
+  sed -e 's/acqua_/acqua_giardino_/g' \
+      -e 's/"Acqua: /"Acqua giardino: /' \
+      -e 's/name: Acqua /name: Acqua giardino /' \
+      -e 's/ Acqua - / Giardino - /' \
+      /config/packages/consumi_acqua.yaml > /config/packages/consumi_acqua_giardino.yaml
+  ```
+  Lo stesso `sed` vale per `examples/acqua_contatore_impulsi.yaml`. Poi apri il file nuovo e cambia le righe `CAMBIA` (sensore del totale, valvola, notify, lavatrice e lavastoviglie: al giardino di solito non servono, restano "spente").
 
 La card di casa non cambia (senza `helpers_prefix` e senza `helpers: false` usa i nomi `acqua_*` di prima). Le due card sono indipendenti: soglie, orari della notte, vacanza e allarme di ciascuna si cambiano dal suo ingranaggio. Le notifiche Push e Telegram restano comuni ai due (`notifiche_push` e `notifiche_telegram`).
 

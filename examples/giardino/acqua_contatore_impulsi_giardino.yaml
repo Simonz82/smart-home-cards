@@ -1,0 +1,107 @@
+# =====================================================================
+# ACQUA GIARDINO - contatore a impulsi (1 impulso = 1 litro)
+# File 1 di 2 (il file 2 e' consumi_acqua_giardino.yaml).
+# Copia GIA' PRONTA per il secondo contatore: tutti i nomi iniziano con "acqua_giardino_",
+# quindi non si scontra con il package acqua di casa.
+#
+# Cosa fa: conta gli impulsi del contalitri del giardino e crea il sensore
+#   sensor.acqua_giardino_totale_litri  (e' quello che legge il file 2 e la card).
+#
+# Cosa devi cambiare: UNA sola riga, quella con la scritta CAMBIA:
+#   binary_sensor.contatore_giardino_impulso -> il tuo sensore dell'impulso
+# Poi riavvia Home Assistant (riavvio completo) e segui docs/acqua.md.
+# In configuration.yaml deve esserci (una volta sola, di solito c'e' gia'):
+#   homeassistant:
+#     packages: !include_dir_named packages
+# Home Assistant 2024.10 o piu' recente.
+# =====================================================================
+
+counter:
+  acqua_giardino_litri_impulsi:
+    name: Acqua giardino litri (impulsi)
+    step: 1
+    restore: true
+
+automation:
+  # 1 impulso (da spento ad acceso) = +1 litro
+  - id: acqua_giardino_conta_impulso_litro
+    alias: Giardino - conta impulso litro
+    mode: queued
+    max: 100
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.contatore_giardino_impulso   # <-- CAMBIA QUESTA RIGA: il tuo sensore dell'impulso
+        from: "off"
+        to: "on"
+    actions:
+      - action: counter.increment
+        target:
+          entity_id: counter.acqua_giardino_litri_impulsi
+
+  # Gli avvisi (perdita e consumo di notte) sono nel package packages/consumi_acqua.yaml: orari, litri e
+  # interruttore si cambiano dall'ingranaggio della card e rispettano i canali push / Telegram.
+
+template:
+  - sensor:
+      - name: Acqua giardino totale litri
+        unique_id: acqua_giardino_totale_litri
+        unit_of_measurement: L
+        device_class: water
+        state_class: total_increasing
+        state: "{{ states('counter.acqua_giardino_litri_impulsi') | int(0) }}"
+      - name: Acqua giardino totale m3
+        unique_id: acqua_giardino_totale_m3
+        unit_of_measurement: m³
+        device_class: water
+        state_class: total_increasing
+        state: "{{ (states('counter.acqua_giardino_litri_impulsi') | int(0) / 1000) | round(3) }}"
+      # Facoltativo: la card calcola la portata da sola. Serve se vuoi la portata in altre card o automazioni.
+      - name: Acqua giardino portata
+        unique_id: acqua_giardino_portata_l_min
+        unit_of_measurement: L/min
+        state_class: measurement
+        icon: mdi:water-pump
+        state: "{{ states('sensor.acqua_giardino_litri_ultimo_minuto') | float(0) | round(0) }}"
+
+sensor:
+  # litri contati nell'ultimo minuto = portata in L/min
+  - platform: statistics
+    name: Acqua giardino litri ultimo minuto
+    unique_id: acqua_giardino_litri_ultimo_minuto
+    entity_id: sensor.acqua_giardino_totale_litri
+    state_characteristic: change
+    max_age:
+      minutes: 1
+    sampling_size: 500
+    keep_last_sample: true
+
+# Facoltativo: contatori che si azzerano da soli (ora, giorno, settimana, mese, anno).
+# La card NON ne ha bisogno (usa le statistiche di Home Assistant), servono per altre card o automazioni.
+utility_meter:
+  acqua_giardino_ora_litri:
+    source: sensor.acqua_giardino_totale_litri
+    cycle: hourly
+  acqua_giardino_giorno_litri:
+    source: sensor.acqua_giardino_totale_litri
+    cycle: daily
+  acqua_giardino_settimana_litri:
+    source: sensor.acqua_giardino_totale_litri
+    cycle: weekly
+  acqua_giardino_mese_litri:
+    source: sensor.acqua_giardino_totale_litri
+    cycle: monthly
+  acqua_giardino_anno_litri:
+    source: sensor.acqua_giardino_totale_litri
+    cycle: yearly
+  acqua_giardino_giorno_m3:
+    source: sensor.acqua_giardino_totale_m3
+    cycle: daily
+  acqua_giardino_settimana_m3:
+    source: sensor.acqua_giardino_totale_m3
+    cycle: weekly
+  acqua_giardino_mese_m3:
+    source: sensor.acqua_giardino_totale_m3
+    cycle: monthly
+  acqua_giardino_anno_m3:
+    source: sensor.acqua_giardino_totale_m3
+    cycle: yearly
