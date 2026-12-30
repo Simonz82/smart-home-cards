@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: gaming PC in the console artwork (#47)
+
+- **`shc-appliance-clone-card` - `console_model: pc` (issue #47, thanks @flbsoft)**: a brand-free gaming PC tower (original SVG drawing) next to the console models, also in the visual editor. Fans and lights are animated while running; greyed out and still otherwise. The other models do not change.
+- Fix: an unexpected `console_model` value such as `constructor` now falls back to `ps5` instead of breaking the drawing.
+
 ## Unreleased: docs and examples only (no change to the JS, no release)
 
 - **Discussion #32, second water meter without the terminal**: two ready-made files in `examples/giardino/` (`acqua_contatore_impulsi_giardino.yaml` and `consumi_acqua_giardino.yaml`), already renamed to `acqua_giardino_*` (no clash with the home package), without washing machine / dishwasher parts. Only the lines marked `CAMBIA` are left to edit (pulse sensor, optional valve, notify). `docs/acqua.md` section "Secondo contatore" now starts from these files and gives the card YAML (`helpers_prefix`, `washer_entity: false`, `dishwasher_entity: false`); the `sed` command stays as an advanced alternative.

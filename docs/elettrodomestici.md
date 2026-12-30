@@ -835,7 +835,7 @@ Otto nuovi valori per `artwork` nella card Elettrodomestici: `pellet`, `printer3
 | `level_attribute` | attributo di `level_entity` da leggere al posto dello stato (es. `current_position`) |
 | `level_max` | fondo scala del livello (predefinito 100) |
 | `level_invert` | `true` inverte il livello (es. tapparella: 100 = chiusa) |
-| `console_model` | con `artwork: console`: `ps3`, `ps4`, `ps5` (predefinito), `xbox`, `switch` |
+| `console_model` | con `artwork: console`: `ps3`, `ps4`, `ps5` (predefinito), `xbox`, `switch`, `pc` (PC gaming) |
 | `battery_charge_entity` | con `artwork: battery` (facoltativo, dalla 1.39.0): sensore di carica in %; compare la riga **Carica** con la barra e, senza `level_entity`, muove anche il livello del disegno |
 | `battery_power_entity` | con `artwork: battery` (facoltativo): sensore di potenza della batteria (W o kW); compare la riga **Potenza batteria** con "in carica" / "in scarica" (sotto 5 W "ferma") e il disegno si anima di conseguenza |
 | `battery_power_mode` | segno del sensore di potenza: `bidirectional` (predefinito: positivo = carica, negativo = scarica), `bidirectional_inverted` (positivo = scarica, negativo = carica), `charge` (il sensore dà solo la potenza di carica), `discharge` (il sensore dà solo la potenza di scarica) |
@@ -857,6 +857,20 @@ artwork: battery
 battery_charge_entity: sensor.batteria_carica      # %
 battery_power_entity: sensor.batteria_potenza      # W o kW
 battery_power_mode: bidirectional                  # positivo = carica, negativo = scarica
+```
+
+### 🖥️ PC gaming (`console_model: pc`)
+Per un PC fisso: case tower disegnato, senza marchi. Con il PC acceso (potenza sopra `threshold_run`) le ventole girano e le luci si accendono; da spento il disegno è grigio e fermo. Si sceglie anche dall'editor: disegno **Console**, poi **Modello console** → **PC gaming**.
+
+**EN:** for a desktop PC: a brand-free tower case drawing. When the PC is on (power above `threshold_run`) the fans spin and the lights come on; when off it is greyed out and still. Also in the visual editor: artwork **Console**, then **Console model** → **Gaming PC**.
+
+```yaml
+type: custom:shc-appliance-clone-card
+name: PC gaming
+artwork: console
+console_model: pc
+power_entity: sensor.pc_gaming_potenza   # presa con misura dei Watt / smart plug with power metering
+threshold_run: 60
 ```
 
 <table>
