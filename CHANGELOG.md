@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: gaming PC in the console artwork (#47)
+## 1.49.0 (prepared 2026-12-30): gaming PC in the console artwork (#47)
 
 - **`shc-appliance-clone-card` - `console_model: pc` (issue #47, thanks @flbsoft)**: a brand-free gaming PC tower (original SVG drawing) next to the console models, also in the visual editor. Fans and lights are animated while running; greyed out and still otherwise. The other models do not change.
 - Fix: an unexpected `console_model` value such as `constructor` now falls back to `ps5` instead of breaking the drawing.

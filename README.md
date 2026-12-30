@@ -112,6 +112,7 @@ Tap a card to open its guide.
   <tr>
     <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/tende-da-sole.gif" width="100%" alt="🪟 Sun awning"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md">🪟 Sun awning</a></b></sub></td>
     <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md#storico-anni-e-mesi-passati-dalla-1480-discussione-32"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/storico-acqua.gif" width="100%" alt="💧 Water history: past years and months"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md#storico-anni-e-mesi-passati-dalla-1480-discussione-32">💧 Water history: past years and months</a></b></sub></td>
+    <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/elettrodomestici.md#-nuovi-disegni-animati-1200"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/pc-gaming.gif" width="100%" alt="🖥️ Gaming PC"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/elettrodomestici.md#-nuovi-disegni-animati-1200">🖥️ Gaming PC</a></b></sub></td>
   </tr>
 </table>
 
@@ -314,6 +315,7 @@ Tocca una card per aprire la sua guida.
   <tr>
     <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/tende-da-sole.gif" width="100%" alt="🪟 Tende da sole"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/tende-da-sole.md">🪟 Tende da sole</a></b></sub></td>
     <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md#storico-anni-e-mesi-passati-dalla-1480-discussione-32"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/storico-acqua.gif" width="100%" alt="💧 Storico acqua: anni e mesi passati"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/acqua.md#storico-anni-e-mesi-passati-dalla-1480-discussione-32">💧 Storico acqua: anni e mesi passati</a></b></sub></td>
+    <td align="center" valign="top" width="33%"><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/elettrodomestici.md#-nuovi-disegni-animati-1200"><img src="https://raw.githubusercontent.com/Simonz82/smart-home-cards/main/docs/screenshot/galleria/pc-gaming.gif" width="100%" alt="🖥️ PC gaming"></a><br><sub><b><a href="https://github.com/Simonz82/smart-home-cards/blob/main/docs/elettrodomestici.md#-nuovi-disegni-animati-1200">🖥️ PC gaming</a></b></sub></td>
   </tr>
 </table>
 

@@ -887,7 +887,7 @@ threshold_run: 60
   <tr>
     <td align="center" width="33%"><img src="screenshot/elettrodomestici-albero-natale.png" width="260" alt="Albero di Natale"><br><sub><code>xmastree</code></sub></td>
     <td align="center" width="33%"><img src="screenshot/elettrodomestici-console.png" width="260" alt="Console"><br><sub><code>console</code> (foto reali, <a href="../CREDITS.md">crediti</a>)</sub></td>
-    <td></td>
+    <td align="center" width="33%"><img src="screenshot/elettrodomestici-console-pc.png" width="260" alt="PC gaming"><br><sub><code>console</code> + <code>console_model: pc</code></sub></td>
   </tr>
 </table>
 
